@@ -10,7 +10,10 @@ import type { Store } from '@/types/catalogue'
 
 export interface StorePayload {
   name: string
+  name_ar?: string | null
   slug?: string | null
+  description?: string | null
+  description_ar?: string | null
   status?: StoreStatus
   email?: string | null
   phone?: string | null

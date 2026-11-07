@@ -365,8 +365,10 @@ export const ar: Record<MessageKey, string> = {
   'categories.emptySearchTitle': 'لا فئات تطابق بحثك',
   'categories.emptySearchBody': 'جرّب اسمًا أو معرّفًا آخر، أو امسح البحث.',
   'categories.namePlaceholder': 'مثال: الملابس',
+  'categories.namePlaceholderAr': 'مثال: الملابس',
   'categories.slugPlaceholder': 'مثال: clothes',
   'categories.descriptionPlaceholder': 'ما الذي ينتمي إلى هذه الفئة؟',
+  'categories.descriptionPlaceholderAr': 'ما الذي ينتمي إلى هذه الفئة؟',
 
   /* ---------------------------------------------------------------- slugs */
   'slug.checking': 'جارٍ التحقق من التوفر…',
@@ -763,6 +765,10 @@ export const ar: Record<MessageKey, string> = {
   'stores.productsCount': '{count} منتجات',
   'stores.status': 'الحالة',
   'stores.namePlaceholder': 'مثال: المتجر الرئيسي',
+  'stores.namePlaceholderAr': 'مثال: المتجر الرئيسي',
+  'stores.description': 'الوصف',
+  'stores.descriptionPlaceholder': 'بماذا يُعرف هذا المتجر؟',
+  'stores.descriptionPlaceholderAr': 'بماذا يُعرف هذا المتجر؟',
   'stores.slug': 'المعرّف',
   'stores.default': 'افتراضي',
 
@@ -1198,6 +1204,17 @@ export const ar: Record<MessageKey, string> = {
   'language.toggle': 'تغيير اللغة',
   'language.en': 'English',
   'language.ar': 'العربية',
+  'language.english': 'الإنجليزية',
+  'language.arabic': 'العربية',
+
+  /* --------------------------------------------------------------- content */
+  'content.language': 'لغة المحتوى',
+  'content.englishHint': 'الإنجليزية هي النسخة الأساسية التي تظهر عند غياب الترجمة.',
+  'content.arabicHint': 'اختياري. يرى القارئ العربي النسخة الإنجليزية عند ترك الحقل فارغًا.',
+  'content.sharedFacts': 'بيانات التواصل والروابط والمفاتيح مشتركة بين اللغتين.',
+  'content.missingArabic': 'الترجمة العربية ناقصة',
+  'content.missingArabicTitle': 'سيرى القارئ العربي النسخة الإنجليزية لهذا الحقل.',
+  'content.fieldInLanguage': '{field} ({language})',
 
   /* --------------------------------------------------------------- toasts */
   'toast.dismiss': 'إغلاق التنبيه',
@@ -3145,6 +3162,8 @@ export const ar: Record<MessageKey, string> = {
   'shop.admin.storefront.inactiveStore': 'هذا المتجر غير نشط. فعّله قبل أن يتمكن العملاء من التسوق.',
   'shop.admin.storefront.hidden': 'المتجر مخفي. فعّل الظهور لنشره.',
   'shop.admin.storefront.identity': 'هوية المتجر',
+  'shop.admin.storefront.name': 'اسم المتجر',
+  'shop.admin.storefront.nameHint': 'الاسم الذي يراه العملاء في أنحاء المتجر.',
   'shop.admin.storefront.tagline': 'الشعار النصي',
   'shop.admin.storefront.taglineHint': 'سطر قصير يظهر بجانب اسم المتجر.',
   'shop.admin.storefront.logoUrl': 'رابط الشعار',

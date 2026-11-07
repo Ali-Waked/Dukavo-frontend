@@ -17,19 +17,27 @@ export interface StorefrontSocialLinks {
 
 export interface StorefrontSettings {
   tagline?: string | null
+  tagline_ar?: string | null
   about?: string | null
+  about_ar?: string | null
   hero_image_url?: string | null
   contact_email?: string | null
   contact_phone?: string | null
   whatsapp_number?: string | null
   address?: string | null
+  address_ar?: string | null
   social?: StorefrontSocialLinks
   opening_hours?: string | null
+  opening_hours_ar?: string | null
   delivery_note?: string | null
+  delivery_note_ar?: string | null
   return_policy?: string | null
+  return_policy_ar?: string | null
   show_out_of_stock?: boolean
   meta_title?: string | null
+  meta_title_ar?: string | null
   meta_description?: string | null
+  meta_description_ar?: string | null
 }
 
 export interface PublicStorefront {
@@ -44,6 +52,7 @@ export interface PublicStorefront {
   currency_symbol?: string | null
   currency_decimals?: number | null
   timezone?: string | null
+  locale?: string
   settings: StorefrontSettings
 }
 
@@ -52,6 +61,7 @@ export interface PublicCategory {
   name: string
   description?: string | null
   products_count: number
+  locale?: string
 }
 
 export interface PublicProductVariant {
@@ -141,19 +151,28 @@ export interface StorePaymentResponse {
 export interface MerchantStorefrontSettings {
   store_id: number
   name: string
+  name_ar?: string | null
+  localized_name?: string
   slug: string
   status: string
   description?: string | null
+  description_ar?: string | null
+  localized_description?: string | null
   logo_url?: string | null
   storefront_enabled: boolean
   currency: string
+  locale?: string
   settings: StorefrontSettings
+  localized_settings?: StorefrontSettings
   updated_at?: string | null
 }
 
 export interface MerchantStorefrontPayload {
   storefront_enabled?: boolean
+  name?: string
+  name_ar?: string | null
   description?: string | null
+  description_ar?: string | null
   logo_url?: string | null
   settings?: StorefrontSettings
 }

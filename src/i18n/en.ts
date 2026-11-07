@@ -372,8 +372,10 @@ export const en = {
   'categories.emptySearchTitle': 'No categories match your search',
   'categories.emptySearchBody': 'Try a different name or slug, or clear the search.',
   'categories.namePlaceholder': 'e.g. Apparel',
+  'categories.namePlaceholderAr': 'مثال: الملابس',
   'categories.slugPlaceholder': 'e.g. apparel',
   'categories.descriptionPlaceholder': 'What belongs in this category?',
+  'categories.descriptionPlaceholderAr': 'ما الذي ينتمي إلى هذه الفئة؟',
 
   /* ---------------------------------------------------------------- slugs */
   'slug.checking': 'Checking availability…',
@@ -775,6 +777,10 @@ export const en = {
   'stores.productsCount': '{count} products',
   'stores.status': 'Status',
   'stores.namePlaceholder': 'e.g. Main Store',
+  'stores.namePlaceholderAr': 'مثال: المتجر الرئيسي',
+  'stores.description': 'Description',
+  'stores.descriptionPlaceholder': 'What is this store known for?',
+  'stores.descriptionPlaceholderAr': 'بماذا يُعرف هذا المتجر؟',
   'stores.slug': 'Slug',
   'stores.default': 'Default',
 
@@ -1222,6 +1228,17 @@ export const en = {
   'language.toggle': 'Change language',
   'language.en': 'English',
   'language.ar': 'العربية',
+  'language.english': 'English',
+  'language.arabic': 'Arabic',
+
+  /* --------------------------------------------------------------- content */
+  'content.language': 'Content language',
+  'content.englishHint': 'English is the canonical copy shown when a translation is missing.',
+  'content.arabicHint': 'Optional. Arabic readers see the English copy when a field is empty.',
+  'content.sharedFacts': 'Contact details, links and switches apply to both languages.',
+  'content.missingArabic': 'Arabic missing',
+  'content.missingArabicTitle': 'Arabic readers will see the English copy for this field.',
+  'content.fieldInLanguage': '{field} ({language})',
 
   /* --------------------------------------------------------------- toasts */
   'toast.dismiss': 'Dismiss notification',
@@ -3175,6 +3192,8 @@ export const en = {
   'shop.admin.storefront.inactiveStore': 'This store is inactive. Activate it before customers can shop.',
   'shop.admin.storefront.hidden': 'The shop is hidden. Turn visibility on to publish it.',
   'shop.admin.storefront.identity': 'Shop identity',
+  'shop.admin.storefront.name': 'Shop name',
+  'shop.admin.storefront.nameHint': 'The name customers see throughout the shop.',
   'shop.admin.storefront.tagline': 'Tagline',
   'shop.admin.storefront.taglineHint': 'One short line shown beside the shop name.',
   'shop.admin.storefront.logoUrl': 'Logo URL',

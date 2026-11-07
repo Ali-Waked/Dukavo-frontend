@@ -12,9 +12,11 @@ import type { Category } from '@/types/catalogue'
 
 export interface CategoryPayload {
   name: string
+  name_ar?: string | null
   slug?: string
   parent_id?: number | null
   description?: string | null
+  description_ar?: string | null
   is_active?: boolean
   sort_order?: number
 }
@@ -25,16 +27,22 @@ export interface CategorySlugAvailability {
   available: boolean
 }
 
-export function fetchCategories(options: { includeInactive?: boolean } = {}): Promise<Category[]> {
+export function fetchCategories(
+  options: { includeInactive?: boolean; search?: string } = {},
+): Promise<Category[]> {
   return api.get<Category[]>('/tenant/categories', {
     include_inactive: options.includeInactive ? 1 : undefined,
+    search: options.search || undefined,
   })
 }
 
 /** Nested categories, for the tree editor and for cascading selects. */
-export function fetchCategoryTree(options: { includeInactive?: boolean } = {}): Promise<Category[]> {
+export function fetchCategoryTree(
+  options: { includeInactive?: boolean; search?: string } = {},
+): Promise<Category[]> {
   return api.get<Category[]>('/tenant/categories/tree', {
     include_inactive: options.includeInactive ? 1 : undefined,
+    search: options.search || undefined,
   })
 }
 

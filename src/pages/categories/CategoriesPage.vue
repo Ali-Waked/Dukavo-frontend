@@ -18,6 +18,7 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import {
   checkCategorySlug,
@@ -28,6 +29,8 @@ import {
   type CategoryPayload,
 } from '@/services/categoryService'
 import type { Category } from '@/types/catalogue'
+import type { Locale } from '@/types/enums'
+import { pickLocalized } from '@/utils/localizedContent'
 import { statusTone } from '@/utils/status'
 import { formatNumber } from '@/utils/format'
 
@@ -36,12 +39,12 @@ import { formatNumber } from '@/utils/format'
  *
  * The tree endpoint already returns the nested shape the page renders, so the
  * table flattens it once and indents children by depth — the hierarchy stays
- * visible without a bespoke tree control. Search filters the flattened rows on
- * the client: the endpoint takes no query, and a category list is small enough
- * that a round trip per keystroke would be a worse trade than filtering here.
+ * visible without a bespoke tree control. Search runs on the client over both
+ * language columns and keeps the ancestors of a matching child, so an Arabic
+ * name still renders inside its English parent rather than as a stray row.
  */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { store: auth } = useAuth()
 const toast = useToast()
 
@@ -79,6 +82,41 @@ function collectSubtree(category: Category | null, into: Set<number>): void {
   }
 }
 
+/** The copy a merchant should see in the current interface language. */
+function categoryName(category: Category): string {
+  return pickLocalized(category.name, category.name_ar, locale.value)
+}
+
+function hasArabicName(category: Category): boolean {
+  return (category.name_ar ?? '').trim() !== ''
+}
+
+function matchesSearch(category: Category, needle: string): boolean {
+  return [category.name, category.name_ar, category.description, category.description_ar, category.slug].some(
+    (value) => (value ?? '').toLowerCase().includes(needle),
+  )
+}
+
+/**
+ * Keep a matching category and every ancestor needed to render its path.
+ *
+ * Searching the Arabic name of a child must not detach it from its English
+ * parent; the parent is included even when its own copy did not match.
+ */
+function filterTree(categories: Category[], needle: string): Category[] {
+  const result: Category[] = []
+
+  for (const category of categories) {
+    const children = filterTree(category.children ?? [], needle)
+
+    if (matchesSearch(category, needle) || children.length > 0) {
+      result.push({ ...category, children })
+    }
+  }
+
+  return result
+}
+
 const query = ref('')
 const debouncedQuery = useDebounce(query, 300)
 
@@ -91,13 +129,19 @@ const deleting = ref(false)
 
 const formOpen = ref(false)
 const editingId = ref<number | null>(null)
+const activeLanguage = ref<Locale>('en')
 const formName = ref('')
+const formNameAr = ref('')
 const formSlug = ref('')
 const formDescription = ref('')
+const formDescriptionAr = ref('')
 const formParent = ref('')
 const formActive = ref(true)
 const nameError = ref<string | null>(null)
+const nameArError = ref<string | null>(null)
 const slugError = ref<string | null>(null)
+const descriptionError = ref<string | null>(null)
+const descriptionArError = ref<string | null>(null)
 const formError = ref<string | null>(null)
 const saving = ref(false)
 
@@ -128,10 +172,7 @@ const filteredRows = computed<FlatCategory[]>(() => {
   const needle = debouncedQuery.value.trim().toLowerCase()
   if (!needle) return flatRows.value
 
-  return flatRows.value.filter(
-    ({ category }) =>
-      category.name.toLowerCase().includes(needle) || category.slug.toLowerCase().includes(needle),
-  )
+  return flatten(filterTree(tree.value, needle))
 })
 
 const columns = computed<TableColumn[]>(() => [
@@ -154,7 +195,7 @@ const parentOptions = computed(() => {
     if (excluded.has(category.id)) continue
     options.push({
       value: String(category.id),
-      label: `${'· '.repeat(depth)}${category.name}`,
+      label: `${'· '.repeat(depth)}${categoryName(category)}`,
     })
   }
   return options
@@ -185,15 +226,21 @@ async function load(): Promise<void> {
 
 function clearFormErrors(): void {
   nameError.value = null
+  nameArError.value = null
   slugError.value = null
+  descriptionError.value = null
+  descriptionArError.value = null
   formError.value = null
 }
 
 function openCreate(): void {
   editingId.value = null
+  activeLanguage.value = 'en'
   formName.value = ''
+  formNameAr.value = ''
   formSlug.value = ''
   formDescription.value = ''
+  formDescriptionAr.value = ''
   formParent.value = ''
   formActive.value = true
   clearFormErrors()
@@ -202,9 +249,12 @@ function openCreate(): void {
 
 function openEdit(category: Category): void {
   editingId.value = category.id
+  activeLanguage.value = 'en'
   formName.value = category.name
+  formNameAr.value = category.name_ar ?? ''
   formSlug.value = category.slug
   formDescription.value = category.description ?? ''
+  formDescriptionAr.value = category.description_ar ?? ''
   formParent.value = category.parent_id ? String(category.parent_id) : ''
   formActive.value = category.is_active
   clearFormErrors()
@@ -233,7 +283,9 @@ async function submitForm(): Promise<void> {
   saving.value = true
   const payload: CategoryPayload = {
     name: formName.value.trim(),
+    name_ar: formNameAr.value.trim() || null,
     description: formDescription.value.trim() || null,
+    description_ar: formDescriptionAr.value.trim() || null,
     parent_id: formParent.value ? Number(formParent.value) : null,
     is_active: formActive.value,
   }
@@ -255,8 +307,18 @@ async function submitForm(): Promise<void> {
   } catch (caught) {
     if (caught instanceof ApiError && caught.fields) {
       nameError.value = caught.fields['name']?.[0] ?? null
+      nameArError.value = caught.fields['name_ar']?.[0] ?? null
       slugError.value = caught.fields['slug']?.[0] ?? null
-      if (!nameError.value && !slugError.value) {
+      descriptionError.value = caught.fields['description']?.[0] ?? null
+      descriptionArError.value = caught.fields['description_ar']?.[0] ?? null
+
+      if (
+        !nameError.value &&
+        !nameArError.value &&
+        !slugError.value &&
+        !descriptionError.value &&
+        !descriptionArError.value
+      ) {
         formError.value = caught.message || t('error.title')
       }
     } else {
@@ -327,7 +389,15 @@ onMounted(load)
           <td class="px-4 py-3" :class="indentClass(item.depth)">
             <span class="flex items-center gap-2">
               <FolderTree v-if="item.depth === 0" class="size-4 shrink-0 text-muted" />
-              <span class="font-medium text-ink">{{ item.category.name }}</span>
+              <span class="font-medium text-ink">{{ categoryName(item.category) }}</span>
+              <BaseBadge
+                v-if="!hasArabicName(item.category)"
+                size="sm"
+                tone="warning"
+                :title="t('content.missingArabicTitle')"
+              >
+                {{ t('content.missingArabic') }}
+              </BaseBadge>
             </span>
           </td>
 
@@ -434,13 +504,54 @@ onMounted(load)
           {{ formError }}
         </BaseAlert>
 
-        <BaseInput
-          v-model="formName"
-          :label="t('common.name')"
-          :placeholder="t('categories.namePlaceholder')"
-          :error="nameError"
-          required
-        />
+        <div class="space-y-3">
+          <LanguageTabs v-model="activeLanguage" />
+          <p class="text-small text-muted">
+            {{ activeLanguage === 'en' ? t('content.englishHint') : t('content.arabicHint') }}
+          </p>
+        </div>
+
+        <template v-if="activeLanguage === 'en'">
+          <BaseInput
+            v-model="formName"
+            :label="t('common.name')"
+            :placeholder="t('categories.namePlaceholder')"
+            :error="nameError"
+            required
+          />
+
+          <BaseTextarea
+            v-model="formDescription"
+            :label="t('common.description')"
+            :placeholder="t('categories.descriptionPlaceholder')"
+            :error="descriptionError"
+            :rows="3"
+          />
+        </template>
+
+        <template v-else>
+          <BaseInput
+            v-model="formNameAr"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('common.name'), language: t('language.arabic') })"
+            :placeholder="t('categories.namePlaceholderAr')"
+            :error="nameArError"
+          />
+
+          <BaseTextarea
+            v-model="formDescriptionAr"
+            dir="rtl"
+            :label="
+              t('content.fieldInLanguage', {
+                field: t('common.description'),
+                language: t('language.arabic'),
+              })
+            "
+            :placeholder="t('categories.descriptionPlaceholderAr')"
+            :error="descriptionArError"
+            :rows="3"
+          />
+        </template>
 
         <BaseInput
           v-model="formSlug"
@@ -448,13 +559,6 @@ onMounted(load)
           :placeholder="t('categories.slugPlaceholder')"
           :error="slugError"
           :hint="slugHint"
-        />
-
-        <BaseTextarea
-          v-model="formDescription"
-          :label="t('common.description')"
-          :placeholder="t('categories.descriptionPlaceholder')"
-          :rows="3"
         />
 
         <BaseSelect

@@ -59,11 +59,21 @@ export interface Category {
   id: number
   parent_id: number | null
   name: string
+  name_ar?: string | null
+  localized_name?: string
   slug: string
   description?: string | null
+  description_ar?: string | null
+  localized_description?: string | null
   is_active: boolean
   sort_order: number
-  parent?: { id: number; name: string } | null
+  locale?: string
+  parent?: {
+    id: number
+    name: string
+    name_ar?: string | null
+    localized_name?: string
+  } | null
   children?: Category[]
   products_count?: number
   created_at?: string | null
@@ -102,9 +112,17 @@ export interface Store {
   id: number
   tenant_id: number
   name: string
+  name_ar?: string | null
+  localized_name?: string
   slug: string
   status: StoreStatus
   status_label?: string
+  description?: string | null
+  description_ar?: string | null
+  localized_description?: string | null
+  logo_url?: string | null
+  storefront_enabled?: boolean
+  locale?: string
   email?: string | null
   phone?: string | null
   currency: string

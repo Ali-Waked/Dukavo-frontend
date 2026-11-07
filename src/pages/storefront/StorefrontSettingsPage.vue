@@ -17,6 +17,7 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
@@ -27,6 +28,7 @@ import {
   fetchMerchantStorefront,
   updateMerchantStorefront,
 } from '@/services/storefrontService'
+import type { Locale } from '@/types/enums'
 import type {
   MerchantStorefrontPayload,
   MerchantStorefrontSettings,
@@ -60,31 +62,43 @@ const resource = ref<MerchantStorefrontSettings | null>(null)
 const loading = ref(false)
 const loadError = ref<string | null>(null)
 const saving = ref(false)
+const activeLanguage = ref<Locale>('en')
 const fieldErrors = ref<Record<string, string[]>>({})
 
 const form = reactive({
   storefront_enabled: true,
+  name: '',
+  name_ar: '',
   description: '',
+  description_ar: '',
   logo_url: '',
   settings: {
     tagline: '',
+    tagline_ar: '',
     about: '',
+    about_ar: '',
     hero_image_url: '',
     contact_email: '',
     contact_phone: '',
     whatsapp_number: '',
     address: '',
+    address_ar: '',
     social: {
       facebook: '',
       instagram: '',
       tiktok: '',
     },
     opening_hours: '',
+    opening_hours_ar: '',
     delivery_note: '',
+    delivery_note_ar: '',
     return_policy: '',
+    return_policy_ar: '',
     show_out_of_stock: true,
     meta_title: '',
+    meta_title_ar: '',
     meta_description: '',
+    meta_description_ar: '',
   },
 })
 
@@ -113,26 +127,37 @@ function errorFor(key: string): string | null {
 function apply(next: MerchantStorefrontSettings): void {
   resource.value = next
   form.storefront_enabled = next.storefront_enabled
+  form.name = next.name
+  form.name_ar = next.name_ar ?? ''
   form.description = next.description ?? ''
+  form.description_ar = next.description_ar ?? ''
   form.logo_url = next.logo_url ?? ''
 
   const settings = next.settings
   form.settings.tagline = settings.tagline ?? ''
+  form.settings.tagline_ar = settings.tagline_ar ?? ''
   form.settings.about = settings.about ?? ''
+  form.settings.about_ar = settings.about_ar ?? ''
   form.settings.hero_image_url = settings.hero_image_url ?? ''
   form.settings.contact_email = settings.contact_email ?? ''
   form.settings.contact_phone = settings.contact_phone ?? ''
   form.settings.whatsapp_number = settings.whatsapp_number ?? ''
   form.settings.address = settings.address ?? ''
+  form.settings.address_ar = settings.address_ar ?? ''
   form.settings.social.facebook = settings.social?.facebook ?? ''
   form.settings.social.instagram = settings.social?.instagram ?? ''
   form.settings.social.tiktok = settings.social?.tiktok ?? ''
   form.settings.opening_hours = settings.opening_hours ?? ''
+  form.settings.opening_hours_ar = settings.opening_hours_ar ?? ''
   form.settings.delivery_note = settings.delivery_note ?? ''
+  form.settings.delivery_note_ar = settings.delivery_note_ar ?? ''
   form.settings.return_policy = settings.return_policy ?? ''
+  form.settings.return_policy_ar = settings.return_policy_ar ?? ''
   form.settings.show_out_of_stock = settings.show_out_of_stock !== false
   form.settings.meta_title = settings.meta_title ?? ''
+  form.settings.meta_title_ar = settings.meta_title_ar ?? ''
   form.settings.meta_description = settings.meta_description ?? ''
+  form.settings.meta_description_ar = settings.meta_description_ar ?? ''
 }
 
 async function load(): Promise<void> {
@@ -166,27 +191,38 @@ async function load(): Promise<void> {
 function buildPayload(): MerchantStorefrontPayload {
   return {
     storefront_enabled: form.storefront_enabled,
+    name: form.name.trim(),
+    name_ar: nullable(form.name_ar),
     description: nullable(form.description),
+    description_ar: nullable(form.description_ar),
     logo_url: nullable(form.logo_url),
     settings: {
       tagline: nullable(form.settings.tagline),
+      tagline_ar: nullable(form.settings.tagline_ar),
       about: nullable(form.settings.about),
+      about_ar: nullable(form.settings.about_ar),
       hero_image_url: nullable(form.settings.hero_image_url),
       contact_email: nullable(form.settings.contact_email),
       contact_phone: nullable(form.settings.contact_phone),
       whatsapp_number: nullable(form.settings.whatsapp_number),
       address: nullable(form.settings.address),
+      address_ar: nullable(form.settings.address_ar),
       social: {
         facebook: nullable(form.settings.social.facebook),
         instagram: nullable(form.settings.social.instagram),
         tiktok: nullable(form.settings.social.tiktok),
       },
       opening_hours: nullable(form.settings.opening_hours),
+      opening_hours_ar: nullable(form.settings.opening_hours_ar),
       delivery_note: nullable(form.settings.delivery_note),
+      delivery_note_ar: nullable(form.settings.delivery_note_ar),
       return_policy: nullable(form.settings.return_policy),
+      return_policy_ar: nullable(form.settings.return_policy_ar),
       show_out_of_stock: form.settings.show_out_of_stock,
       meta_title: nullable(form.settings.meta_title),
+      meta_title_ar: nullable(form.settings.meta_title_ar),
       meta_description: nullable(form.settings.meta_description),
+      meta_description_ar: nullable(form.settings.meta_description_ar),
     },
   }
 }
@@ -320,6 +356,20 @@ onMounted(loadStores)
           </div>
         </section>
 
+        <!-- Content language -->
+        <section class="surface space-y-3 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-h4 font-semibold text-ink">{{ t('content.language') }}</h2>
+            <LanguageTabs v-model="activeLanguage" />
+          </div>
+          <p class="text-small text-muted">
+            {{ activeLanguage === 'en' ? t('content.englishHint') : t('content.arabicHint') }}
+          </p>
+          <p class="rounded-lg bg-inset px-3 py-2 text-small text-muted">
+            {{ t('content.sharedFacts') }}
+          </p>
+        </section>
+
         <!-- Identity -->
         <section class="space-y-4">
           <div class="flex items-center gap-2">
@@ -328,13 +378,52 @@ onMounted(loadStores)
           </div>
 
           <div class="surface grid gap-4 p-5 sm:grid-cols-2">
-            <BaseInput
-              v-model="form.settings.tagline"
-              :label="t('shop.admin.storefront.tagline')"
-              :hint="t('shop.admin.storefront.taglineHint')"
-              :error="errorFor('settings.tagline')"
-              :disabled="disabled"
-            />
+            <template v-if="activeLanguage === 'en'">
+              <BaseInput
+                v-model="form.name"
+                :label="t('shop.admin.storefront.name')"
+                :hint="t('shop.admin.storefront.nameHint')"
+                :error="errorFor('name')"
+                :disabled="disabled"
+              />
+              <BaseInput
+                v-model="form.settings.tagline"
+                :label="t('shop.admin.storefront.tagline')"
+                :hint="t('shop.admin.storefront.taglineHint')"
+                :error="errorFor('settings.tagline')"
+                :disabled="disabled"
+              />
+            </template>
+
+            <template v-else>
+              <BaseInput
+                v-model="form.name_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.name'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.nameHint')"
+                :error="errorFor('name_ar')"
+                :disabled="disabled"
+              />
+              <BaseInput
+                v-model="form.settings.tagline_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.tagline'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.taglineHint')"
+                :error="errorFor('settings.tagline_ar')"
+                :disabled="disabled"
+              />
+            </template>
+
             <BaseInput
               v-model="form.logo_url"
               type="url"
@@ -346,30 +435,65 @@ onMounted(loadStores)
             <BaseInput
               v-model="form.settings.hero_image_url"
               type="url"
-              class="sm:col-span-2"
               :label="t('shop.admin.storefront.heroUrl')"
               :hint="t('shop.admin.storefront.heroHint')"
               :error="errorFor('settings.hero_image_url')"
               :disabled="disabled"
             />
-            <BaseTextarea
-              v-model="form.description"
-              class="sm:col-span-2"
-              :label="t('shop.admin.storefront.description')"
-              :hint="t('shop.admin.storefront.descriptionHint')"
-              :error="errorFor('description')"
-              :rows="3"
-              :disabled="disabled"
-            />
-            <BaseTextarea
-              v-model="form.settings.about"
-              class="sm:col-span-2"
-              :label="t('shop.admin.storefront.about')"
-              :hint="t('shop.admin.storefront.aboutHint')"
-              :error="errorFor('settings.about')"
-              :rows="6"
-              :disabled="disabled"
-            />
+
+            <template v-if="activeLanguage === 'en'">
+              <BaseTextarea
+                v-model="form.description"
+                class="sm:col-span-2"
+                :label="t('shop.admin.storefront.description')"
+                :hint="t('shop.admin.storefront.descriptionHint')"
+                :error="errorFor('description')"
+                :rows="3"
+                :disabled="disabled"
+              />
+              <BaseTextarea
+                v-model="form.settings.about"
+                class="sm:col-span-2"
+                :label="t('shop.admin.storefront.about')"
+                :hint="t('shop.admin.storefront.aboutHint')"
+                :error="errorFor('settings.about')"
+                :rows="6"
+                :disabled="disabled"
+              />
+            </template>
+
+            <template v-else>
+              <BaseTextarea
+                v-model="form.description_ar"
+                dir="rtl"
+                class="sm:col-span-2"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.description'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.descriptionHint')"
+                :error="errorFor('description_ar')"
+                :rows="3"
+                :disabled="disabled"
+              />
+              <BaseTextarea
+                v-model="form.settings.about_ar"
+                dir="rtl"
+                class="sm:col-span-2"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.about'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.aboutHint')"
+                :error="errorFor('settings.about_ar')"
+                :rows="6"
+                :disabled="disabled"
+              />
+            </template>
           </div>
         </section>
 
@@ -402,21 +526,53 @@ onMounted(loadStores)
               :error="errorFor('settings.whatsapp_number')"
               :disabled="disabled"
             />
-            <BaseInput
-              v-model="form.settings.opening_hours"
-              :label="t('shop.admin.storefront.openingHours')"
-              :hint="t('shop.admin.storefront.openingHoursHint')"
-              :error="errorFor('settings.opening_hours')"
-              :disabled="disabled"
-            />
-            <BaseTextarea
-              v-model="form.settings.address"
-              class="sm:col-span-2"
-              :label="t('shop.admin.storefront.address')"
-              :error="errorFor('settings.address')"
-              :rows="2"
-              :disabled="disabled"
-            />
+            <template v-if="activeLanguage === 'en'">
+              <BaseInput
+                v-model="form.settings.opening_hours"
+                :label="t('shop.admin.storefront.openingHours')"
+                :hint="t('shop.admin.storefront.openingHoursHint')"
+                :error="errorFor('settings.opening_hours')"
+                :disabled="disabled"
+              />
+              <BaseTextarea
+                v-model="form.settings.address"
+                class="sm:col-span-2"
+                :label="t('shop.admin.storefront.address')"
+                :error="errorFor('settings.address')"
+                :rows="2"
+                :disabled="disabled"
+              />
+            </template>
+
+            <template v-else>
+              <BaseInput
+                v-model="form.settings.opening_hours_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.openingHours'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.openingHoursHint')"
+                :error="errorFor('settings.opening_hours_ar')"
+                :disabled="disabled"
+              />
+              <BaseTextarea
+                v-model="form.settings.address_ar"
+                dir="rtl"
+                class="sm:col-span-2"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.address'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :error="errorFor('settings.address_ar')"
+                :rows="2"
+                :disabled="disabled"
+              />
+            </template>
           </div>
         </section>
 
@@ -452,21 +608,53 @@ onMounted(loadStores)
         <section class="space-y-4">
           <h2 class="text-h4 font-semibold text-ink">{{ t('shop.admin.storefront.policies') }}</h2>
           <div class="surface grid gap-4 p-5">
-            <BaseTextarea
-              v-model="form.settings.delivery_note"
-              :label="t('shop.admin.storefront.deliveryNote')"
-              :hint="t('shop.admin.storefront.deliveryNoteHint')"
-              :error="errorFor('settings.delivery_note')"
-              :rows="3"
-              :disabled="disabled"
-            />
-            <BaseTextarea
-              v-model="form.settings.return_policy"
-              :label="t('shop.admin.storefront.returnPolicy')"
-              :error="errorFor('settings.return_policy')"
-              :rows="5"
-              :disabled="disabled"
-            />
+            <template v-if="activeLanguage === 'en'">
+              <BaseTextarea
+                v-model="form.settings.delivery_note"
+                :label="t('shop.admin.storefront.deliveryNote')"
+                :hint="t('shop.admin.storefront.deliveryNoteHint')"
+                :error="errorFor('settings.delivery_note')"
+                :rows="3"
+                :disabled="disabled"
+              />
+              <BaseTextarea
+                v-model="form.settings.return_policy"
+                :label="t('shop.admin.storefront.returnPolicy')"
+                :error="errorFor('settings.return_policy')"
+                :rows="5"
+                :disabled="disabled"
+              />
+            </template>
+
+            <template v-else>
+              <BaseTextarea
+                v-model="form.settings.delivery_note_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.deliveryNote'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.deliveryNoteHint')"
+                :error="errorFor('settings.delivery_note_ar')"
+                :rows="3"
+                :disabled="disabled"
+              />
+              <BaseTextarea
+                v-model="form.settings.return_policy_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.returnPolicy'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :error="errorFor('settings.return_policy_ar')"
+                :rows="5"
+                :disabled="disabled"
+              />
+            </template>
           </div>
         </section>
 
@@ -482,20 +670,51 @@ onMounted(loadStores)
           />
 
           <div class="grid gap-4 sm:grid-cols-2">
-            <BaseInput
-              v-model="form.settings.meta_title"
-              :label="t('shop.admin.storefront.metaTitle')"
-              :hint="t('shop.admin.storefront.metaTitleHint')"
-              :error="errorFor('settings.meta_title')"
-              :disabled="disabled"
-            />
-            <BaseInput
-              v-model="form.settings.meta_description"
-              :label="t('shop.admin.storefront.metaDescription')"
-              :hint="t('shop.admin.storefront.metaDescriptionHint')"
-              :error="errorFor('settings.meta_description')"
-              :disabled="disabled"
-            />
+            <template v-if="activeLanguage === 'en'">
+              <BaseInput
+                v-model="form.settings.meta_title"
+                :label="t('shop.admin.storefront.metaTitle')"
+                :hint="t('shop.admin.storefront.metaTitleHint')"
+                :error="errorFor('settings.meta_title')"
+                :disabled="disabled"
+              />
+              <BaseInput
+                v-model="form.settings.meta_description"
+                :label="t('shop.admin.storefront.metaDescription')"
+                :hint="t('shop.admin.storefront.metaDescriptionHint')"
+                :error="errorFor('settings.meta_description')"
+                :disabled="disabled"
+              />
+            </template>
+
+            <template v-else>
+              <BaseInput
+                v-model="form.settings.meta_title_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.metaTitle'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.metaTitleHint')"
+                :error="errorFor('settings.meta_title_ar')"
+                :disabled="disabled"
+              />
+              <BaseInput
+                v-model="form.settings.meta_description_ar"
+                dir="rtl"
+                :label="
+                  t('content.fieldInLanguage', {
+                    field: t('shop.admin.storefront.metaDescription'),
+                    language: t('language.arabic'),
+                  })
+                "
+                :hint="t('shop.admin.storefront.metaDescriptionHint')"
+                :error="errorFor('settings.meta_description_ar')"
+                :disabled="disabled"
+              />
+            </template>
           </div>
         </section>
 

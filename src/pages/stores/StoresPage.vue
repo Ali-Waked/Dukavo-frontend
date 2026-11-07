@@ -15,6 +15,8 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
+import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StoreCurrencyPanel from '@/components/stores/StoreCurrencyPanel.vue'
 import {
@@ -26,10 +28,11 @@ import {
   type StorePayload,
 } from '@/services/storeService'
 import type { Store as StoreRecord } from '@/types/catalogue'
-import type { StoreStatus } from '@/types/enums'
+import type { Locale, StoreStatus } from '@/types/enums'
 import { statusTone } from '@/utils/status'
 import { currencyOptions } from '@/utils/currency'
 import { formatDateTime } from '@/utils/format'
+import { pickLocalized } from '@/utils/localizedContent'
 
 /**
  * Sales channels.
@@ -41,7 +44,7 @@ import { formatDateTime } from '@/utils/format'
  * would leave the other badges wrong until the next visit.
  */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { store: auth } = useAuth()
 const toast = useToast()
 
@@ -56,8 +59,12 @@ const deleting = ref(false)
 
 const formOpen = ref(false)
 const editingId = ref<number | null>(null)
+const activeLanguage = ref<Locale>('en')
 const formName = ref('')
+const formNameAr = ref('')
 const formSlug = ref('')
+const formDescription = ref('')
+const formDescriptionAr = ref('')
 const formStatus = ref<string>('active')
 const formEmail = ref('')
 const formPhone = ref('')
@@ -70,6 +77,15 @@ const saving = ref(false)
 const canManage = computed(() => auth.can('stores.manage'))
 
 const defaultStore = computed(() => rows.value.find((store) => store.is_default) ?? null)
+
+/** The copy a merchant should see in the current interface language. */
+function storeName(store: StoreRecord): string {
+  return pickLocalized(store.name, store.name_ar, locale.value)
+}
+
+function hasArabicName(store: StoreRecord): boolean {
+  return (store.name_ar ?? '').trim() !== ''
+}
 
 const currencyFormOptions = computed(() =>
   currencyOptions().map((currency) => ({
@@ -142,7 +158,17 @@ function errorMessage(caught: unknown): string {
 /* ------------------------------------------------------------------- form */
 
 /** Inputs this form tracks; anything else the server rejects falls to a toast. */
-const BOUND_FIELDS = ['name', 'slug', 'email', 'phone', 'currency', 'timezone'] as const
+const BOUND_FIELDS = [
+  'name',
+  'name_ar',
+  'slug',
+  'description',
+  'description_ar',
+  'email',
+  'phone',
+  'currency',
+  'timezone',
+] as const
 
 function fieldError(field: string): string | null {
   return fieldErrors.value[field] ?? null
@@ -154,8 +180,12 @@ function clearFormErrors(): void {
 
 function openCreate(): void {
   editingId.value = null
+  activeLanguage.value = 'en'
   formName.value = ''
+  formNameAr.value = ''
   formSlug.value = ''
+  formDescription.value = ''
+  formDescriptionAr.value = ''
   formStatus.value = 'active'
   formEmail.value = ''
   formPhone.value = ''
@@ -168,8 +198,12 @@ function openCreate(): void {
 
 function openEdit(store: StoreRecord): void {
   editingId.value = store.id
+  activeLanguage.value = 'en'
   formName.value = store.name
+  formNameAr.value = store.name_ar ?? ''
   formSlug.value = store.slug
+  formDescription.value = store.description ?? ''
+  formDescriptionAr.value = store.description_ar ?? ''
   formStatus.value = store.status
   formEmail.value = store.email ?? ''
   formPhone.value = store.phone ?? ''
@@ -222,7 +256,10 @@ async function submitForm(): Promise<void> {
   saving.value = true
   const payload: StorePayload = {
     name: formName.value.trim(),
+    name_ar: formNameAr.value.trim() || null,
     slug: formSlug.value.trim() || undefined,
+    description: formDescription.value.trim() || null,
+    description_ar: formDescriptionAr.value.trim() || null,
     status: formStatus.value as StoreStatus,
     email: formEmail.value.trim() || null,
     phone: formPhone.value.trim() || null,
@@ -336,8 +373,18 @@ onMounted(load)
     <div class="surface overflow-hidden">
       <BaseTable :columns="columns" :loading="loading" :rows="filteredRows">
         <tr v-for="store in filteredRows" :key="store.id">
-          <td class="px-4 py-3 font-medium text-ink">
-            {{ store.name }}
+          <td class="px-4 py-3">
+            <span class="flex items-center gap-2">
+              <span class="font-medium text-ink">{{ storeName(store) }}</span>
+              <BaseBadge
+                v-if="!hasArabicName(store)"
+                size="sm"
+                tone="warning"
+                :title="t('content.missingArabicTitle')"
+              >
+                {{ t('content.missingArabic') }}
+              </BaseBadge>
+            </span>
           </td>
 
           <td class="px-4 py-3 font-mono text-caption text-muted">
@@ -460,7 +507,14 @@ onMounted(load)
       @close="closeForm"
     >
       <div class="space-y-4">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="space-y-3">
+          <LanguageTabs v-model="activeLanguage" />
+          <p class="text-small text-muted">
+            {{ activeLanguage === 'en' ? t('content.englishHint') : t('content.arabicHint') }}
+          </p>
+        </div>
+
+        <template v-if="activeLanguage === 'en'">
           <BaseInput
             v-model="formName"
             :label="t('common.name')"
@@ -469,13 +523,45 @@ onMounted(load)
             required
           />
 
-          <BaseInput
-            v-model="formSlug"
-            :label="t('stores.slug')"
-            :error="fieldError('slug')"
-            :hint="t('common.optional')"
+          <BaseTextarea
+            v-model="formDescription"
+            :label="t('stores.description')"
+            :placeholder="t('stores.descriptionPlaceholder')"
+            :error="fieldError('description')"
+            :rows="3"
           />
-        </div>
+        </template>
+
+        <template v-else>
+          <BaseInput
+            v-model="formNameAr"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('common.name'), language: t('language.arabic') })"
+            :placeholder="t('stores.namePlaceholderAr')"
+            :error="fieldError('name_ar')"
+          />
+
+          <BaseTextarea
+            v-model="formDescriptionAr"
+            dir="rtl"
+            :label="
+              t('content.fieldInLanguage', {
+                field: t('stores.description'),
+                language: t('language.arabic'),
+              })
+            "
+            :placeholder="t('stores.descriptionPlaceholderAr')"
+            :error="fieldError('description_ar')"
+            :rows="3"
+          />
+        </template>
+
+        <BaseInput
+          v-model="formSlug"
+          :label="t('stores.slug')"
+          :error="fieldError('slug')"
+          :hint="t('common.optional')"
+        />
 
         <div class="grid gap-4 sm:grid-cols-2">
           <BaseInput
@@ -539,7 +625,7 @@ onMounted(load)
       @close="pendingDelete = null"
     >
       <p class="text-sm text-muted">
-        {{ t('stores.deleteBody', { name: pendingDelete?.name ?? '' }) }}
+        {{ t('stores.deleteBody', { name: pendingDelete ? storeName(pendingDelete) : '' }) }}
       </p>
 
       <template #footer>
