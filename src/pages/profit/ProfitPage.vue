@@ -21,6 +21,7 @@ import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
+import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatCard from '@/components/ui/StatCard.vue'
 import { ORDER_STATUS, PAYMENT_STATUS } from '@/constants/statuses'
@@ -108,9 +109,7 @@ const storeOptions = computed(() => [
   ...stores.value.map((store) => ({ value: String(store.id), label: store.name })),
 ])
 
-const currencyOptions = computed(() =>
-  (data.value?.currencies ?? [currency.value]).map((code) => ({ value: code, label: code })),
-)
+const currencyCodes = computed(() => data.value?.currencies ?? [currency.value])
 
 const rangeInvalid = computed(() => Boolean(from.value && until.value && from.value > until.value))
 
@@ -326,7 +325,7 @@ onMounted(() => {
           :label="t('common.store')"
           :options="storeOptions"
         />
-        <BaseSelect v-model="currency" :label="t('profit.currency')" :options="currencyOptions" />
+        <CurrencySelect v-model="currency" :label="t('profit.currency')" :codes="currencyCodes" />
         <BaseInput v-model="from" type="date" :label="t('inventory.from')" :max="until || today" />
         <BaseInput v-model="until" type="date" :label="t('inventory.until')" :min="from" :max="today" />
         <div class="flex items-end">

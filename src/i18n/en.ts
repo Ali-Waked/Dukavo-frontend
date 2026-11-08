@@ -796,11 +796,17 @@ export const en = {
   'currency.change': 'Change currency',
   'currency.target': 'New currency',
   'currency.selectPlaceholder': 'Choose a currency',
+  'currency.searchPlaceholder': 'Search currencies by name or code',
+  'currency.personalTitle': 'Display currency',
+  'currency.personalHint':
+    'Used for amounts on your personal and platform screens. It never changes workspace prices or past transactions.',
   'currency.preview': 'Preview conversion',
   'currency.rate': 'Exchange rate',
   'currency.rateSource': 'Rate source',
   'currency.affected':
-    '{products} products, {variants} variants and {bundles} fixed bundle discounts will be converted.',
+    '{products} products, {variants} variants, {bundles} fixed bundle discounts and {shipping} shipping zones will be converted.',
+  'currency.updatesWorkspace':
+    'Because this is the default store, the workspace currency will change to the same code.',
   'currency.product': 'Product',
   'currency.price': 'Price',
   'currency.cost': 'Cost',
@@ -1045,7 +1051,8 @@ export const en = {
   'workspaceSettings.slugHint': 'The workspace address. It cannot be changed after creation.',
   'workspaceSettings.contactEmail': 'Contact email',
   'workspaceSettings.region': 'Region & locale',
-  'workspaceSettings.currencyHint': 'Three-letter ISO code, for example USD.',
+  'workspaceSettings.currencyHint':
+    'The workspace currency comes from the default store. Change it with the base-currency panel below.',
   'workspaceSettings.timezoneHint': 'IANA time zone, for example Africa/Cairo.',
   'workspaceSettings.readOnlyTitle': 'You can view this workspace but not change it.',
   'workspaceSettings.readOnlyBody': 'Ask a workspace owner if something needs updating.',

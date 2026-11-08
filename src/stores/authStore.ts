@@ -7,7 +7,7 @@ import {
 } from '@/services/authService'
 import { setAccessToken, setTenantSlug } from '@/lib/axiosClient'
 import { resolveAuthDestination } from '@/lib/authDestination'
-import { setActiveCurrency } from '@/utils/currency'
+import { setActiveCurrency, setPreferredCurrency } from '@/utils/currency'
 import type { Session } from '@/types/auth'
 
 /**
@@ -113,6 +113,9 @@ export const useAuthStore = defineStore('auth', () => {
     // Formatting follows the active workspace's store currency, so every
     // amount rendered after this point agrees with what the API will charge.
     setActiveCurrency(next.active_tenant?.currency)
+    // The person's own display currency is a separate preference used by
+    // personal and platform surfaces; it never feeds workspace formatting.
+    setPreferredCurrency(next.user.preferred_currency)
   }
 
   async function fetchMe(): Promise<Session> {
@@ -209,6 +212,7 @@ export const useAuthStore = defineStore('auth', () => {
     persistTenant(null)
     session.value = null
     setActiveCurrency(null)
+    setPreferredCurrency(null)
     forgetToken()
   }
 

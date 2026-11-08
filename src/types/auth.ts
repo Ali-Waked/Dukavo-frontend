@@ -46,6 +46,12 @@ export interface SessionUser {
   email: string
   phone?: string | null
   locale?: string | null
+  preferred_currency?: string
+  preferred_currency_name?: string
+  preferred_currency_name_en?: string
+  preferred_currency_name_ar?: string
+  preferred_currency_symbol?: string
+  preferred_currency_decimals?: number
   status: UserStatus
   is_platform_user: boolean
   is_super_admin: boolean

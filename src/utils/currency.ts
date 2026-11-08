@@ -1,95 +1,159 @@
 import { computed, ref } from 'vue'
+import { CURRENCY_DATA } from './currencyData'
 
 /**
  * Client-side view of the currencies Dukavo supports.
  *
- * The server remains the authority: `GET /tenant/currencies` decides what a
- * merchant may select, and the backend rejects anything outside
- * `config/dukavo.php`. This mirror exists only so formatting can be synchronous
- * — a price cannot wait for a network round trip to learn whether it has two or
- * three decimal places.
+ * The server remains the authority: the currency endpoints decide what may be
+ * selected and persisted, and the backend rejects anything outside its
+ * catalogue. This mirror exists so formatting can stay synchronous — a price
+ * cannot wait for a network round trip to learn whether it has two or three
+ * decimal places — and so the selector still works while the options request
+ * is in flight.
  *
- * Keep it in step with `backend/config/dukavo.php`.
+ * Names and symbols are not invented here. `currencyData.ts` is generated from
+ * ISO 4217 minor units and ICU/CLDR names, the same sources the backend uses.
  */
+
+export type CurrencyLocale = 'en' | 'ar'
 
 export interface CurrencyMeta {
   code: string
+  /** Name in the requested language. */
   name: string
+  nameEn: string
+  nameAr: string
+  /** Symbol in the requested language, falling back to the ISO code. */
   symbol: string
+  symbolEn: string
+  symbolAr: string
   decimals: number
-  locale: string
 }
 
-const CATALOG: Record<string, Omit<CurrencyMeta, 'code'>> = {
-  USD: { name: 'US Dollar', symbol: '$', decimals: 2, locale: 'en_US' },
-  EUR: { name: 'Euro', symbol: '€', decimals: 2, locale: 'de_DE' },
-  GBP: { name: 'British Pound', symbol: '£', decimals: 2, locale: 'en_GB' },
-  SAR: { name: 'Saudi Riyal', symbol: 'ر.س', decimals: 2, locale: 'ar_SA' },
-  AED: { name: 'UAE Dirham', symbol: 'د.إ', decimals: 2, locale: 'ar_AE' },
-  EGP: { name: 'Egyptian Pound', symbol: 'ج.م', decimals: 2, locale: 'ar_EG' },
-  KWD: { name: 'Kuwaiti Dinar', symbol: 'د.ك', decimals: 3, locale: 'ar_KW' },
-  QAR: { name: 'Qatari Riyal', symbol: 'ر.ق', decimals: 2, locale: 'ar_QA' },
-  BHD: { name: 'Bahraini Dinar', symbol: 'د.ب', decimals: 3, locale: 'ar_BH' },
-  OMR: { name: 'Omani Rial', symbol: 'ر.ع.', decimals: 3, locale: 'ar_OM' },
-  JOD: { name: 'Jordanian Dinar', symbol: 'د.أ', decimals: 3, locale: 'ar_JO' },
-  MAD: { name: 'Moroccan Dirham', symbol: 'د.م.', decimals: 2, locale: 'ar_MA' },
-  TRY: { name: 'Turkish Lira', symbol: '₺', decimals: 2, locale: 'tr_TR' },
-  INR: { name: 'Indian Rupee', symbol: '₹', decimals: 2, locale: 'en_IN' },
-  CAD: { name: 'Canadian Dollar', symbol: 'CA$', decimals: 2, locale: 'en_CA' },
-  AUD: { name: 'Australian Dollar', symbol: 'A$', decimals: 2, locale: 'en_AU' },
-  JPY: { name: 'Japanese Yen', symbol: '¥', decimals: 0, locale: 'ja_JP' },
-  CNY: { name: 'Chinese Yuan', symbol: 'CN¥', decimals: 2, locale: 'zh_CN' },
-  NGN: { name: 'Nigerian Naira', symbol: '₦', decimals: 2, locale: 'en_NG' },
-  ZAR: { name: 'South African Rand', symbol: 'R', decimals: 2, locale: 'en_ZA' },
-  KES: { name: 'Kenyan Shilling', symbol: 'KSh', decimals: 2, locale: 'en_KE' },
-}
+export interface CurrencyOption extends CurrencyMeta {}
 
 export const DEFAULT_CURRENCY = 'USD'
 
+const SUPPORTED_CODES: readonly string[] = Object.freeze(Object.keys(CURRENCY_DATA).sort())
+
+function normaliseLocale(locale?: string | null): CurrencyLocale {
+  return (locale ?? '').trim().toLowerCase().startsWith('ar') ? 'ar' : 'en'
+}
+
 /**
- * The active workspace's base currency.
+ * The active workspace's base currency and the person's own display currency.
  *
- * Kept in a module-level ref rather than the auth store so `format.ts` can read
- * it without importing Pinia — formatting is used by components that render
- * before the store is set up (and by plain utilities and tests).
+ * They are deliberately separate refs. A workspace's currency describes what
+ * its prices are stored in; a profile currency is a display preference for
+ * personal surfaces. Keeping both here — rather than one shared value — is what
+ * prevents a profile change from relabelling merchant prices.
  */
-const active = ref(DEFAULT_CURRENCY)
+const workspace = ref(DEFAULT_CURRENCY)
+const personal = ref(DEFAULT_CURRENCY)
 
 export function normaliseCurrency(code: string | null | undefined): string {
   const upper = (code ?? '').trim().toUpperCase()
 
-  return upper && CATALOG[upper] ? upper : DEFAULT_CURRENCY
+  return upper && Object.hasOwn(CURRENCY_DATA, upper) ? upper : DEFAULT_CURRENCY
 }
 
-/** Called by the auth store whenever the active session changes. */
+/** Called by the auth store whenever the active workspace changes. */
 export function setActiveCurrency(code: string | null | undefined): void {
-  active.value = normaliseCurrency(code)
+  workspace.value = normaliseCurrency(code)
+}
+
+/** Called by the auth store whenever the signed-in person's preference changes. */
+export function setPreferredCurrency(code: string | null | undefined): void {
+  personal.value = normaliseCurrency(code)
 }
 
 export function activeCurrency(): string {
-  return active.value
+  return workspace.value
 }
 
-/** Reactive read for components that display the current code. */
-export const activeCurrencyCode = computed(() => active.value)
-
-export function currencyMeta(code?: string | null): CurrencyMeta {
-  const normalised = normaliseCurrency(code ?? active.value)
-
-  // `normaliseCurrency` only returns a key that exists in the catalogue.
-  return { code: normalised, ...CATALOG[normalised]! }
+export function preferredCurrency(): string {
+  return personal.value
 }
 
-export function currencyOptions(): CurrencyMeta[] {
-  return Object.keys(CATALOG)
-    .sort()
-    .map((code) => ({ code, ...CATALOG[code]! }))
+/** Reactive read for components that display the workspace code. */
+export const activeCurrencyCode = computed(() => workspace.value)
+
+/** Reactive read for personal surfaces. */
+export const preferredCurrencyCode = computed(() => personal.value)
+
+/**
+ * Which currency a surface should format with.
+ *
+ * Merchant screens use the workspace currency (what the prices are stored in).
+ * The profile and platform screens use the person's own display currency.
+ */
+export type CurrencyScope = 'workspace' | 'personal'
+
+export function currencyForScope(scope: CurrencyScope): string {
+  return scope === 'personal' ? personal.value : workspace.value
+}
+
+export function currencyMeta(code?: string | null, locale?: string | null): CurrencyMeta {
+  const normalised = normaliseCurrency(code ?? workspace.value)
+  const language = normaliseLocale(locale)
+  const data = CURRENCY_DATA[normalised]!
+
+  return {
+    code: normalised,
+    name: language === 'ar' ? data.nameAr : data.nameEn,
+    nameEn: data.nameEn,
+    nameAr: data.nameAr,
+    symbol: (language === 'ar' ? data.symbolAr : data.symbol) || normalised,
+    symbolEn: data.symbol || normalised,
+    symbolAr: data.symbolAr || normalised,
+    decimals: data.decimals,
+  }
+}
+
+/**
+ * Every selectable currency, sorted by its localized name.
+ *
+ * `codes` lets a caller restrict the list to what the server returned without
+ * losing the synchronous metadata; omitted, the full ISO catalogue is used.
+ */
+export function currencyOptions(
+  locale?: string | null,
+  codes?: readonly string[],
+): CurrencyMeta[] {
+  const allowed = codes ? new Set(codes.map((code) => code.trim().toUpperCase())) : null
+
+  return SUPPORTED_CODES.filter((code) => allowed === null || allowed.has(code))
+    .map((code) => currencyMeta(code, locale))
+    .sort((left, right) => left.name.localeCompare(right.name, normaliseLocale(locale)))
+}
+
+/**
+ * Search text against a currency's code, both names and both symbols.
+ *
+ * Matching is case-insensitive and diacritic-insensitive enough for Arabic
+ * search: users type "دينار" for KWD or "kw" for the code.
+ */
+export function currencyMatches(currency: CurrencyMeta, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+
+  if (!needle) {
+    return true
+  }
+
+  return [
+    currency.code,
+    currency.name,
+    currency.nameEn,
+    currency.nameAr,
+    currency.symbol,
+    currency.symbolEn,
+    currency.symbolAr,
+  ].some((value) => value.toLowerCase().includes(needle))
 }
 
 /** `$` for a symbol, falling back to the ISO code when none is configured. */
-export function currencySymbol(code?: string | null): string {
-  const meta = currencyMeta(code)
-  return meta.symbol || meta.code
+export function currencySymbol(code?: string | null, locale?: string | null): string {
+  return currencyMeta(code, locale).symbol
 }
 
 /** The decimal places a currency can represent, e.g. 3 for KWD. */

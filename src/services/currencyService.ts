@@ -34,6 +34,7 @@ export interface CurrencyConversionReceipt {
   products_converted: number
   variants_converted: number
   bundles_converted: number
+  shipping_zones_converted: number
   failure_reason: string | null
   completed_at: string | null
   created_at: string | null
@@ -58,8 +59,11 @@ export interface CurrencyPreview {
   products: number
   variants: number
   bundles: number
+  shipping_zones: number
   sample: CurrencyPreviewSample[]
   noop: boolean
+  /** True when this is the default store, so the tenant takes the new code. */
+  updates_workspace_currency: boolean
 }
 
 export interface StoreCurrencyState {

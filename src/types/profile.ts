@@ -14,6 +14,12 @@ export interface Profile {
   email: string
   phone: string | null
   locale: string | null
+  preferred_currency: string
+  preferred_currency_name: string
+  preferred_currency_name_en: string
+  preferred_currency_name_ar: string
+  preferred_currency_symbol: string
+  preferred_currency_decimals: number
   status: UserStatus
   status_label: string
   avatar_url: string | null
@@ -28,6 +34,7 @@ export interface UpdateProfilePayload {
   name?: string
   phone?: string | null
   locale?: string | null
+  preferred_currency?: string
 }
 
 /** One signed-in client, backed by a Sanctum personal access token. */
@@ -92,7 +99,6 @@ export interface UpdateWorkspaceSettingsPayload {
   name?: string
   contact_email?: string | null
   phone?: string | null
-  currency?: string
   timezone?: string
   locale?: string | null
 }

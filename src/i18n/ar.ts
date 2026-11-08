@@ -784,11 +784,17 @@ export const ar: Record<MessageKey, string> = {
   'currency.change': 'تغيير العملة',
   'currency.target': 'العملة الجديدة',
   'currency.selectPlaceholder': 'اختر عملة',
+  'currency.searchPlaceholder': 'ابحث عن عملة بالاسم أو الرمز',
+  'currency.personalTitle': 'عملة العرض',
+  'currency.personalHint':
+    'تُستخدم للمبالغ في شاشاتك الشخصية وشاشات المنصة. لا تغيّر أسعار مساحة العمل أو المعاملات السابقة.',
   'currency.preview': 'معاينة التحويل',
   'currency.rate': 'سعر الصرف',
   'currency.rateSource': 'مصدر السعر',
   'currency.affected':
-    'سيُحوَّل {products} منتجًا و{variants} متغيّرًا و{bundles} خصمًا ثابتًا للحزم.',
+    'سيُحوَّل {products} منتجًا و{variants} متغيّرًا و{bundles} خصمًا ثابتًا للحزم و{shipping} منطقة شحن.',
+  'currency.updatesWorkspace':
+    'لأن هذا هو المتجر الافتراضي، ستتغير عملة مساحة العمل إلى الرمز نفسه.',
   'currency.product': 'المنتج',
   'currency.price': 'السعر',
   'currency.cost': 'التكلفة',
@@ -1029,7 +1035,8 @@ export const ar: Record<MessageKey, string> = {
   'workspaceSettings.slugHint': 'عنوان مساحة العمل. لا يمكن تغييره بعد الإنشاء.',
   'workspaceSettings.contactEmail': 'البريد الإلكتروني للتواصل',
   'workspaceSettings.region': 'المنطقة واللغة',
-  'workspaceSettings.currencyHint': 'رمز ISO من ثلاثة أحرف، مثل USD.',
+  'workspaceSettings.currencyHint':
+    'تأتي عملة مساحة العمل من المتجر الافتراضي. غيّرها من لوحة العملة الأساسية أدناه.',
   'workspaceSettings.timezoneHint': 'منطقة زمنية بنظام IANA، مثل Africa/Cairo.',
   'workspaceSettings.readOnlyTitle': 'يمكنك عرض مساحة العمل هذه ولكن ليس تعديلها.',
   'workspaceSettings.readOnlyBody': 'اطلب من مالك مساحة العمل تحديث أي إعداد عند الحاجة.',

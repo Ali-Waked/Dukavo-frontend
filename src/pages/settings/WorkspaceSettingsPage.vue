@@ -10,8 +10,12 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSpinner from '@/components/ui/BaseSpinner.vue'
+import StoreCurrencyPanel from '@/components/stores/StoreCurrencyPanel.vue'
 import { ApiError } from '@/lib/axiosClient'
+import { fetchStores } from '@/services/storeService'
 import { fetchWorkspaceSettings, updateWorkspaceSettings } from '@/services/tenantService'
+import { currencyMeta } from '@/utils/currency'
+import type { Store as StoreRecord } from '@/types/catalogue'
 import type { WorkspaceSettings } from '@/types/profile'
 
 /**
@@ -23,12 +27,13 @@ import type { WorkspaceSettings } from '@/types/profile'
  * never editable: it is the stable identifier other systems already hold.
  */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { store: auth } = useAuth()
 const { can } = usePermissions()
 const toast = useToast()
 
 const settings = ref<WorkspaceSettings | null>(null)
+const defaultStore = ref<StoreRecord | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const saving = ref(false)
@@ -39,12 +44,14 @@ const form = reactive({
   name: '',
   contact_email: '',
   phone: '',
-  currency: '',
   timezone: '',
   locale: '',
 })
 
 const canManage = computed(() => can('settings.manage'))
+const canViewStores = computed(() => can('stores.view'))
+
+const currency = computed(() => currencyMeta(settings.value?.currency, locale.value))
 
 const languageOptions = computed(() => [
   { value: 'en', label: t('language.en') },
@@ -56,9 +63,23 @@ function applySettings(next: WorkspaceSettings): void {
   form.name = next.name
   form.contact_email = next.contact_email ?? ''
   form.phone = next.phone ?? ''
-  form.currency = next.currency
   form.timezone = next.timezone
   form.locale = next.locale ?? ''
+}
+
+async function loadDefaultStore(): Promise<void> {
+  if (!canViewStores.value) {
+    return
+  }
+
+  try {
+    const stores = await fetchStores()
+    defaultStore.value = stores.find((store) => store.is_default) ?? null
+  } catch {
+    // The workspace form is still usable; the currency panel simply does not
+    // render. The settings read itself already reported a real failure.
+    defaultStore.value = null
+  }
 }
 
 function clearErrors(): void {
@@ -82,6 +103,7 @@ function captureApiError(error: unknown, fallbackKey: MessageKey): void {
 onMounted(async () => {
   try {
     applySettings(await fetchWorkspaceSettings())
+    await loadDefaultStore()
   } catch (error) {
     loadError.value = error instanceof ApiError ? error.message : t('workspaceSettings.loadFailed')
   } finally {
@@ -103,7 +125,6 @@ async function save(): Promise<void> {
         name: form.name.trim(),
         contact_email: form.contact_email.trim() || null,
         phone: form.phone.trim() || null,
-        currency: form.currency.trim().toUpperCase(),
         timezone: form.timezone.trim(),
         locale: form.locale || null,
       }),
@@ -117,6 +138,21 @@ async function save(): Promise<void> {
     captureApiError(error, 'workspaceSettings.saveFailed')
   } finally {
     saving.value = false
+  }
+}
+
+/**
+ * The default store owns the workspace currency. After a conversion the
+ * tenant resource and the session both describe a different currency, so both
+ * are re-read rather than patched locally.
+ */
+async function onCurrencyConverted(): Promise<void> {
+  try {
+    applySettings(await fetchWorkspaceSettings())
+    await loadDefaultStore()
+    await auth.refreshSession()
+  } catch (error) {
+    generalError.value = error instanceof ApiError ? error.message : t('workspaceSettings.loadFailed')
   }
 }
 </script>
@@ -192,13 +228,20 @@ async function save(): Promise<void> {
           </h3>
 
           <div class="grid gap-4 sm:grid-cols-2">
-            <BaseInput
-              v-model="form.currency"
-              :label="t('common.currency')"
-              :hint="t('workspaceSettings.currencyHint')"
-              :error="errors.currency"
-              :disabled="!canManage"
-            />
+            <div class="space-y-1.5">
+              <span class="block text-sm font-medium text-ink">{{ t('common.currency') }}</span>
+              <div class="flex items-center gap-3 rounded-lg border border-line bg-inset px-3 py-2 text-sm">
+                <span
+                  class="grid size-8 shrink-0 place-items-center rounded-md bg-surface text-xs font-semibold tabular-nums text-muted ring-1 ring-line"
+                  aria-hidden="true"
+                >
+                  {{ currency.symbol }}
+                </span>
+                <span class="font-medium text-ink">{{ currency.code }}</span>
+                <span class="min-w-0 truncate text-muted">{{ currency.name }}</span>
+              </div>
+              <p class="text-small text-muted">{{ t('workspaceSettings.currencyHint') }}</p>
+            </div>
 
             <BaseInput
               v-model="form.timezone"
@@ -224,6 +267,15 @@ async function save(): Promise<void> {
           </div>
         </form>
       </section>
+
+      <!-- The default store owns the workspace currency. Changing it is a
+           financial operation with its own preview and confirmation, so it
+           lives in the dedicated panel rather than the identity form. -->
+      <StoreCurrencyPanel
+        v-if="defaultStore && canViewStores"
+        :store="defaultStore"
+        @converted="onCurrencyConverted"
+      />
     </template>
   </div>
 </template>

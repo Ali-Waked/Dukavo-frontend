@@ -10,6 +10,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSpinner from '@/components/ui/BaseSpinner.vue'
+import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { ApiError } from '@/lib/axiosClient'
 import {
@@ -229,6 +230,27 @@ async function changeLanguage(value: string): Promise<void> {
     saving.value = false
   }
 }
+
+async function changeCurrency(value: string): Promise<void> {
+  if (!profile.value || value === profile.value.preferred_currency) {
+    return
+  }
+
+  clearErrors()
+  saving.value = true
+
+  try {
+    const updated = await updateProfile({ preferred_currency: value })
+    applyProfile(updated)
+    // The session carries the preference into every personal surface.
+    await auth.refreshSession()
+    toast.success(t('profile.saved'))
+  } catch (error) {
+    captureApiError(error, 'profile.saveFailed')
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -355,6 +377,14 @@ async function changeLanguage(value: string): Promise<void> {
             :hint="t('profile.languageHint')"
             :disabled="saving"
             @update:model-value="changeLanguage"
+          />
+
+          <CurrencySelect
+            :model-value="profile.preferred_currency"
+            :label="t('currency.personalTitle')"
+            :hint="t('currency.personalHint')"
+            :disabled="saving"
+            @update:model-value="changeCurrency"
           />
 
           <div class="flex justify-end pt-1">

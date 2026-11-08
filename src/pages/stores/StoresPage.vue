@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseDropdown from '@/components/ui/BaseDropdown.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -30,7 +31,6 @@ import {
 import type { Store as StoreRecord } from '@/types/catalogue'
 import type { Locale, StoreStatus } from '@/types/enums'
 import { statusTone } from '@/utils/status'
-import { currencyOptions } from '@/utils/currency'
 import { formatDateTime } from '@/utils/format'
 import { pickLocalized } from '@/utils/localizedContent'
 
@@ -86,13 +86,6 @@ function storeName(store: StoreRecord): string {
 function hasArabicName(store: StoreRecord): boolean {
   return (store.name_ar ?? '').trim() !== ''
 }
-
-const currencyFormOptions = computed(() =>
-  currencyOptions().map((currency) => ({
-    value: currency.code,
-    label: `${currency.code} — ${currency.name}`,
-  })),
-)
 
 const hasFilters = computed(() => status.value !== '')
 
@@ -582,11 +575,10 @@ onMounted(load)
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <BaseSelect
+          <CurrencySelect
             v-model="formCurrency"
             :label="t('common.currency')"
             :error="fieldError('currency')"
-            :options="currencyFormOptions"
             :disabled="editingId !== null"
             :hint="editingId !== null ? t('currency.managedInPanel') : undefined"
           />

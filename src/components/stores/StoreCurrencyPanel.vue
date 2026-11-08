@@ -8,7 +8,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
+import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import { currencyMeta } from '@/utils/currency'
 import {
@@ -34,7 +34,7 @@ import type { Store } from '@/types/catalogue'
 const props = defineProps<{ store: Store }>()
 const emit = defineEmits<{ converted: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const toast = useToast()
 
 const options = ref<CurrencyOption[]>([])
@@ -48,15 +48,12 @@ const confirmOpen = ref(false)
 const idempotencyKey = ref('')
 const error = ref<string | null>(null)
 
-const current = computed(() => currencyMeta(props.store.currency))
+const current = computed(() => currencyMeta(props.store.currency, locale.value))
 
-const targetOptions = computed(() =>
+const targetCodes = computed(() =>
   options.value
-    .filter((option) => option.code !== props.store.currency)
-    .map((option) => ({
-      value: option.code,
-      label: `${option.code} — ${option.name} (${option.symbol})`,
-    })),
+    .map((option) => option.code)
+    .filter((code) => code !== props.store.currency),
 )
 
 const canConvert = computed(() => preview.value !== null && !preview.value.noop)
@@ -188,11 +185,11 @@ onMounted(load)
 
     <div class="grid gap-4 border-t border-line pt-5 lg:grid-cols-[minmax(0,18rem)_1fr]">
       <div class="space-y-3">
-        <BaseSelect
+        <CurrencySelect
           v-model="target"
           :label="t('currency.target')"
           :placeholder="t('currency.selectPlaceholder')"
-          :options="targetOptions"
+          :codes="targetCodes"
           :disabled="loading || previewing || converting"
         />
         <BaseButton
@@ -232,8 +229,13 @@ onMounted(load)
                 products: preview.products,
                 variants: preview.variants,
                 bundles: preview.bundles,
+                shipping: preview.shipping_zones,
               })
             }}
+          </p>
+
+          <p v-if="preview.updates_workspace_currency" class="mt-2 text-sm text-muted">
+            {{ t('currency.updatesWorkspace') }}
           </p>
 
           <div v-if="preview.sample.length > 0" class="mt-4 overflow-x-auto">
