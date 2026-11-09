@@ -27,6 +27,7 @@ import {
   UserPlus,
   Users,
   Wallet,
+  Workflow,
 } from '@/components/icons'
 
 /**
@@ -301,6 +302,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         to: '/platform/roles',
         icon: ShieldCheck,
         permission: 'roles.view',
+      },
+      {
+        key: 'automation-templates',
+        labelKey: 'nav.automationTemplates',
+        to: '/platform/automation-templates',
+        icon: Workflow,
+        permission: 'automation.view',
       },
       {
         key: 'notification-campaigns',

@@ -4,6 +4,8 @@ import {
   Activity,
   CheckCircle2,
   Clock,
+  Layers,
+  Pause,
   Pencil,
   Play,
   Plus,
@@ -24,17 +26,29 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BasePagination from '@/components/ui/BasePagination.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTabs, { type TabItem } from '@/components/ui/BaseTabs.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import {
+  applyAutomationInstallationUpdate,
   createAutomationRule,
   deleteAutomationRule,
+  disableAutomationInstallation,
+  enableAutomationInstallation,
+  fetchAutomationInstallationPreview,
+  fetchAutomationInstallations,
   fetchAutomationMeta,
   fetchAutomationRules,
+  fetchAutomationRun,
   fetchAutomationRuns,
   fetchAutomationTasks,
+  fetchAutomationTemplates,
+  installAutomationTemplate,
+  removeAutomationInstallation,
+  retryAutomationRun,
+  updateAutomationInstallation,
   updateAutomationRule,
   updateAutomationTask,
 } from '@/services/automationService'
@@ -45,16 +59,21 @@ import type {
   AutomationActionConfig,
   AutomationActionType,
   AutomationCondition,
+  AutomationConfigurationField,
+  AutomationInstallation,
   AutomationMeta,
   AutomationRule,
   AutomationRuleStatus,
   AutomationRun,
+  AutomationRunLogLevel,
   AutomationRunStatus,
   AutomationTask,
   AutomationTaskPriority,
   AutomationTaskStatus,
+  AutomationTemplate,
   AutomationTrigger,
   AutomationTriggerDefinition,
+  AutomationUpdatePreview,
 } from '@/types/automation'
 import type { Store } from '@/types/catalogue'
 import { formatDateTime, formatRelative } from '@/utils/format'
@@ -67,7 +86,7 @@ import { formatDateTime, formatRelative } from '@/utils/format'
  * rule is created paused until the merchant deliberately activates it.
  */
 
-const { t } = useI18n()
+const { t, tDynamic } = useI18n()
 const { store: auth } = useAuth()
 const toast = useToast()
 
@@ -115,10 +134,11 @@ const storeOptions = computed(() => [
 
 /* ---------------------------------------------------------------- tabs */
 
-const tab = ref<'rules' | 'runs' | 'tasks'>('rules')
+const tab = ref<'rules' | 'library' | 'runs' | 'tasks'>('rules')
 
 const tabs = computed<TabItem[]>(() => [
   { key: 'rules', label: t('automation.rules') },
+  { key: 'library', label: t('automation.library') },
   { key: 'runs', label: t('automation.runs') },
   { key: 'tasks', label: t('automation.tasks') },
 ])
@@ -211,6 +231,438 @@ async function toggleRule(rule: AutomationRule): Promise<void> {
   }
 }
 
+/* ------------------------------------------------------------- library */
+
+const templates = ref<AutomationTemplate[]>([])
+const templateMeta = ref<Paginated<AutomationTemplate>['meta'] | null>(null)
+const templatesLoading = ref(true)
+const templatesError = ref<string | null>(null)
+const templatePage = ref(1)
+const templateSearch = ref('')
+const debouncedTemplateSearch = useDebounce(templateSearch, 300)
+const templateCategory = ref('')
+const libraryStore = ref('')
+
+const installations = ref<AutomationInstallation[]>([])
+const installationMeta = ref<Paginated<AutomationInstallation>['meta'] | null>(null)
+const installationsLoading = ref(true)
+const installationsError = ref<string | null>(null)
+const installationPage = ref(1)
+const installationBusyId = ref<number | null>(null)
+
+const TEMPLATE_CATEGORIES = [
+  'orders',
+  'inventory',
+  'conversations',
+  'recovery',
+  'customers',
+  'scheduled',
+  'general',
+] as const
+
+const templateCategoryOptions = computed(() => [
+  { value: '', label: t('automation.allCategories') },
+  ...TEMPLATE_CATEGORIES.map((category) => ({
+    value: category,
+    label: t(`automation.category.${category}`),
+  })),
+])
+
+const libraryScopeOptions = computed(() => [
+  { value: '', label: t('automation.scopeTenant') },
+  ...stores.value.map((store) => ({ value: String(store.id), label: store.name })),
+])
+
+const installationColumns = computed<TableColumn[]>(() => [
+  { key: 'template', label: t('automation.template') },
+  { key: 'scope', label: t('automation.scope') },
+  { key: 'version', label: t('automation.version') },
+  { key: 'rule', label: t('automation.rule') },
+  { key: 'actions', label: '', align: 'end', width: '280px' },
+])
+
+async function loadTemplates(): Promise<void> {
+  templatesLoading.value = true
+  templatesError.value = null
+
+  try {
+    const result = await fetchAutomationTemplates({
+      page: templatePage.value,
+      per_page: 12,
+      search: debouncedTemplateSearch.value || undefined,
+      category: templateCategory.value || undefined,
+      store_id: libraryStore.value ? Number(libraryStore.value) : undefined,
+    })
+    templates.value = result.data
+    templateMeta.value = result.meta
+  } catch (caught) {
+    templatesError.value =
+      caught instanceof ApiError && caught.isNetworkError
+        ? t('auth.networkError')
+        : errorMessage(caught, t('error.title'))
+  } finally {
+    templatesLoading.value = false
+  }
+}
+
+async function loadInstallations(): Promise<void> {
+  installationsLoading.value = true
+  installationsError.value = null
+
+  try {
+    const result = await fetchAutomationInstallations({
+      page: installationPage.value,
+      per_page: PER_PAGE,
+      status: 'installed',
+    })
+    installations.value = result.data
+    installationMeta.value = result.meta
+  } catch (caught) {
+    installationsError.value =
+      caught instanceof ApiError && caught.isNetworkError
+        ? t('auth.networkError')
+        : errorMessage(caught, t('error.title'))
+  } finally {
+    installationsLoading.value = false
+  }
+}
+
+function resetTemplateFilters(): void {
+  templateSearch.value = ''
+  templateCategory.value = ''
+  libraryStore.value = ''
+  templatePage.value = 1
+}
+
+watch([debouncedTemplateSearch, templateCategory, libraryStore], () => {
+  templatePage.value = 1
+  if (tab.value === 'library') void loadTemplates()
+})
+
+watch(templatePage, () => {
+  if (tab.value === 'library') void loadTemplates()
+})
+
+watch(installationPage, () => {
+  if (tab.value === 'library') void loadInstallations()
+})
+
+function scopeLabel(installation: AutomationInstallation): string {
+  return installation.store?.name ?? t('automation.scopeTenant')
+}
+
+function hasUpdate(installation: AutomationInstallation): boolean {
+  return (
+    installation.template !== null &&
+    installation.installed_version !== installation.template.current_version
+  )
+}
+
+function templateInstalled(template: AutomationTemplate): boolean {
+  return template.installation !== null && template.installation.status === 'installed'
+}
+
+/* ------------------------------------------------------ install / configure */
+
+const installOpen = ref(false)
+const installTemplate = ref<AutomationTemplate | null>(null)
+const installStore = ref('')
+const installValues = ref<Record<string, string | boolean>>({})
+const installErrors = ref<Record<string, string>>({})
+const installError = ref<string | null>(null)
+const installing = ref(false)
+
+const configOpen = ref(false)
+const configInstallation = ref<AutomationInstallation | null>(null)
+const configValues = ref<Record<string, string | boolean>>({})
+const configErrors = ref<Record<string, string>>({})
+const configError = ref<string | null>(null)
+const configSaving = ref(false)
+
+const installStoreOptions = computed(() => [
+  { value: '', label: t('automation.scopeTenant') },
+  ...stores.value.map((store) => ({ value: String(store.id), label: store.name })),
+])
+
+function blankConfiguration(
+  schema: AutomationConfigurationField[],
+): Record<string, string | boolean> {
+  const values: Record<string, string | boolean> = {}
+
+  for (const field of schema) {
+    const fallback = field.default
+    values[field.key] =
+      field.type === 'boolean'
+        ? Boolean(fallback)
+        : fallback === null || fallback === undefined
+          ? ''
+          : String(fallback)
+  }
+
+  return values
+}
+
+function configText(value: string | boolean | undefined): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function configBoolean(value: string | boolean | undefined): boolean {
+  return value === true
+}
+
+function setInstallValue(key: string, value: string | number | boolean): void {
+  installValues.value[key] = typeof value === 'boolean' ? value : String(value)
+}
+
+function setConfigValueField(key: string, value: string | number | boolean): void {
+  configValues.value[key] = typeof value === 'boolean' ? value : String(value)
+}
+
+function configurationValues(
+  installation: AutomationInstallation,
+): Record<string, string | boolean> {
+  const schema = installation.template?.configuration_schema ?? []
+  const values = blankConfiguration(schema)
+
+  for (const [key, value] of Object.entries(installation.configuration ?? {})) {
+    if (typeof value === 'boolean') values[key] = value
+    else if (value !== null && value !== undefined) values[key] = String(value)
+  }
+
+  return values
+}
+
+function openInstall(template: AutomationTemplate): void {
+  installTemplate.value = template
+  installStore.value = libraryStore.value
+  installValues.value = blankConfiguration(template.configuration_schema ?? [])
+  installErrors.value = {}
+  installError.value = null
+  installOpen.value = true
+}
+
+function openConfigure(installation: AutomationInstallation): void {
+  configInstallation.value = installation
+  configValues.value = configurationValues(installation)
+  configErrors.value = {}
+  configError.value = null
+  configOpen.value = true
+}
+
+function buildConfiguration(
+  schema: AutomationConfigurationField[],
+  values: Record<string, string | boolean>,
+): Record<string, unknown> | null {
+  const payload: Record<string, unknown> = {}
+  const errors: Record<string, string> = {}
+
+  for (const field of schema) {
+    const raw = values[field.key]
+
+    if (field.type === 'boolean') {
+      payload[field.key] = Boolean(raw)
+      continue
+    }
+
+    const text = typeof raw === 'string' ? raw.trim() : ''
+
+    if (text === '') {
+      if (field.required) errors[field.key] = t('validation.required')
+      else payload[field.key] = null
+      continue
+    }
+
+    if (field.type === 'number' || field.type === 'integer') {
+      const number = Number(text)
+      if (!Number.isFinite(number)) {
+        errors[field.key] = t('validation.number')
+        continue
+      }
+      const min = field.min ?? null
+      const max = field.max ?? null
+      if ((min !== null && number < min) || (max !== null && number > max)) {
+        errors[field.key] = t('automation.outOfRange')
+        continue
+      }
+      payload[field.key] = field.type === 'integer' ? Math.trunc(number) : number
+      continue
+    }
+
+    payload[field.key] = text
+  }
+
+  if (Object.keys(errors).length > 0) {
+    installErrors.value = { ...installErrors.value, ...errors }
+    configErrors.value = { ...configErrors.value, ...errors }
+    return null
+  }
+
+  return payload
+}
+
+async function submitInstall(): Promise<void> {
+  const template = installTemplate.value
+  if (!template) return
+
+  installErrors.value = {}
+  installError.value = null
+  const configuration = buildConfiguration(
+    template.configuration_schema ?? [],
+    installValues.value,
+  )
+  if (configuration === null) return
+
+  installing.value = true
+
+  try {
+    await installAutomationTemplate(template.id, {
+      store_id: installStore.value ? Number(installStore.value) : null,
+      configuration,
+    })
+    toast.success(t('automation.installSuccess'))
+    installOpen.value = false
+    await Promise.all([loadTemplates(), loadInstallations()])
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.isValidation && caught.fields) {
+      const flat: Record<string, string> = {}
+      for (const [key, messages] of Object.entries(caught.fields)) {
+        const field = key.replace(/^configuration\./, '')
+        if (messages[0]) flat[field] = messages[0]
+      }
+      installErrors.value = flat
+      installError.value = t('validation.fixFields')
+    } else {
+      installError.value = errorMessage(caught, t('error.title'))
+    }
+  } finally {
+    installing.value = false
+  }
+}
+
+async function saveConfiguration(): Promise<void> {
+  const installation = configInstallation.value
+  const schema = installation?.template?.configuration_schema ?? []
+  if (!installation) return
+
+  configErrors.value = {}
+  configError.value = null
+  const configuration = buildConfiguration(schema, configValues.value)
+  if (configuration === null) return
+
+  configSaving.value = true
+
+  try {
+    await updateAutomationInstallation(installation.id, configuration)
+    toast.success(t('automation.configurationSaved'))
+    configOpen.value = false
+    await Promise.all([loadTemplates(), loadInstallations()])
+  } catch (caught) {
+    if (caught instanceof ApiError && caught.isValidation && caught.fields) {
+      const flat: Record<string, string> = {}
+      for (const [key, messages] of Object.entries(caught.fields)) {
+        const field = key.replace(/^configuration\./, '')
+        if (messages[0]) flat[field] = messages[0]
+      }
+      configErrors.value = flat
+      configError.value = t('validation.fixFields')
+    } else {
+      configError.value = errorMessage(caught, t('error.title'))
+    }
+  } finally {
+    configSaving.value = false
+  }
+}
+
+/* ------------------------------------------------ enable / disable / update */
+
+async function toggleInstallation(installation: AutomationInstallation): Promise<void> {
+  if (!installation.rule) return
+
+  installationBusyId.value = installation.id
+  const enabling = installation.rule.status !== 'active'
+
+  try {
+    if (enabling) await enableAutomationInstallation(installation.id)
+    else await disableAutomationInstallation(installation.id)
+
+    toast.success(enabling ? t('automation.installationEnabled') : t('automation.installationDisabled'))
+    await Promise.all([loadTemplates(), loadInstallations()])
+  } catch (caught) {
+    toast.error(errorMessage(caught, t('error.title')))
+  } finally {
+    installationBusyId.value = null
+  }
+}
+
+const previewOpen = ref(false)
+const previewInstallation = ref<AutomationInstallation | null>(null)
+const preview = ref<AutomationUpdatePreview | null>(null)
+const previewLoading = ref(false)
+const previewError = ref<string | null>(null)
+const applyingUpdate = ref(false)
+
+async function openPreview(installation: AutomationInstallation): Promise<void> {
+  previewInstallation.value = installation
+  preview.value = null
+  previewError.value = null
+  previewOpen.value = true
+  previewLoading.value = true
+
+  try {
+    preview.value = await fetchAutomationInstallationPreview(installation.id)
+  } catch (caught) {
+    previewError.value = errorMessage(caught, t('error.title'))
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+async function applyPreviewUpdate(force: boolean): Promise<void> {
+  const installation = previewInstallation.value
+  if (!installation) return
+
+  applyingUpdate.value = true
+  previewError.value = null
+
+  try {
+    await applyAutomationInstallationUpdate(installation.id, force)
+    toast.success(t('automation.updateApplied'))
+    previewOpen.value = false
+    await Promise.all([loadTemplates(), loadInstallations()])
+  } catch (caught) {
+    previewError.value = errorMessage(caught, t('error.title'))
+  } finally {
+    applyingUpdate.value = false
+  }
+}
+
+/* ------------------------------------------------------- remove installed */
+
+const pendingInstallation = ref<AutomationInstallation | null>(null)
+const removingInstallation = ref(false)
+
+async function confirmRemoveInstallation(): Promise<void> {
+  const installation = pendingInstallation.value
+  if (!installation) return
+
+  removingInstallation.value = true
+
+  try {
+    await removeAutomationInstallation(installation.id)
+    toast.success(t('automation.installationRemoved'))
+    pendingInstallation.value = null
+    await Promise.all([loadTemplates(), loadInstallations()])
+  } catch (caught) {
+    toast.error(errorMessage(caught, t('error.title')))
+  } finally {
+    removingInstallation.value = false
+  }
+}
+
+function templateCategoryLabel(category: string): string {
+  return tDynamic('automation.category', category)
+}
+
 /* --------------------------------------------------------------- runs */
 
 const runs = ref<AutomationRun[]>([])
@@ -279,10 +731,44 @@ watch(runPage, () => {
 
 const selectedRun = ref<AutomationRun | null>(null)
 const runOpen = ref(false)
+const runDetailLoading = ref(false)
+const runDetailError = ref<string | null>(null)
+const retryingRun = ref(false)
 
-function openRun(run: AutomationRun): void {
+async function openRun(run: AutomationRun): Promise<void> {
   selectedRun.value = run
+  runDetailError.value = null
   runOpen.value = true
+  runDetailLoading.value = true
+
+  try {
+    selectedRun.value = await fetchAutomationRun(run.id)
+  } catch (caught) {
+    runDetailError.value = errorMessage(caught, t('error.title'))
+  } finally {
+    runDetailLoading.value = false
+  }
+}
+
+function canRetryRun(run: AutomationRun): boolean {
+  return canManage.value && (run.status === 'partial' || run.status === 'failed')
+}
+
+async function retrySelectedRun(): Promise<void> {
+  const run = selectedRun.value
+  if (!run) return
+
+  retryingRun.value = true
+
+  try {
+    selectedRun.value = await retryAutomationRun(run.id)
+    toast.success(t('automation.retried'))
+    await loadRuns()
+  } catch (caught) {
+    toast.error(errorMessage(caught, t('error.title')))
+  } finally {
+    retryingRun.value = false
+  }
 }
 
 /* --------------------------------------------------------------- tasks */
@@ -374,6 +860,10 @@ async function setTaskStatus(task: AutomationTask, status: AutomationTaskStatus)
 
 watch(tab, (next) => {
   if (next === 'rules') void loadRules()
+  if (next === 'library') {
+    void loadTemplates()
+    void loadInstallations()
+  }
   if (next === 'runs') void loadRuns()
   if (next === 'tasks') void loadTasks()
 })
@@ -389,6 +879,8 @@ interface FormCondition {
 interface FormAction {
   type: AutomationActionType
   message: string
+  subject: string
+  body: string
   title: string
   description: string
   priority: AutomationTaskPriority
@@ -429,6 +921,8 @@ function blankAction(type: AutomationActionType = 'notify_team'): FormAction {
   return {
     type,
     message: '',
+    subject: '',
+    body: '',
     title: '',
     description: '',
     priority: 'normal',
@@ -468,7 +962,9 @@ const operatorOptions = computed(() =>
 
 const actionDefinitions = computed(() => meta.value?.actions ?? [])
 const actionTypeOptions = computed(() =>
-  actionDefinitions.value.map((action) => ({ value: action.key, label: action.label })),
+  actionDefinitions.value
+    .filter((action) => action.available !== false)
+    .map((action) => ({ value: action.key, label: action.label })),
 )
 
 const aiActionTypeOptions = computed(() =>
@@ -562,6 +1058,8 @@ function formActionFromApi(action: AutomationAction): FormAction {
   return {
     type: action.type,
     message: typeof config.message === 'string' ? config.message : '',
+    subject: typeof config.subject === 'string' ? config.subject : '',
+    body: typeof config.body === 'string' ? config.body : '',
     title: typeof config.title === 'string' ? config.title : '',
     description: typeof config.description === 'string' ? config.description : '',
     priority: (config.priority ?? 'normal') as AutomationTaskPriority,
@@ -596,6 +1094,8 @@ function removeAction(index: number): void {
 function onActionTypeChange(action: FormAction): void {
   const defaults = blankAction(action.type)
   action.message = defaults.message
+  action.subject = defaults.subject
+  action.body = defaults.body
   action.title = defaults.title
   action.description = defaults.description
   action.priority = defaults.priority
@@ -673,6 +1173,14 @@ function actionPayload(action: FormAction): AutomationAction {
           payload: parsePayload(action) ?? {},
         },
       }
+    case 'send_customer_email':
+      return {
+        type: action.type,
+        config: {
+          subject: action.subject.trim(),
+          body: action.body.trim(),
+        },
+      }
     default:
       return {
         type: action.type,
@@ -724,6 +1232,11 @@ function validate(): boolean {
       if (parsePayload(action) === null) {
         errors[`actions.${index}.config.payload`] = t('automation.invalidJson')
       }
+    }
+
+    if (action.type === 'send_customer_email') {
+      if (action.subject.trim() === '') errors[`actions.${index}.config.subject`] = t('validation.required')
+      if (action.body.trim() === '') errors[`actions.${index}.config.body`] = t('validation.required')
     }
   })
 
@@ -815,6 +1328,19 @@ function runStatusTone(status: AutomationRunStatus): BadgeTone {
     case 'failed':
       return 'danger'
     case 'running':
+      return 'info'
+    default:
+      return 'neutral'
+  }
+}
+
+function logLevelTone(level: AutomationRunLogLevel): BadgeTone {
+  switch (level) {
+    case 'error':
+      return 'danger'
+    case 'warning':
+      return 'warning'
+    case 'info':
       return 'info'
     default:
       return 'neutral'
@@ -998,6 +1524,256 @@ onMounted(() => {
           </template>
         </BaseTable>
       </div>
+    </template>
+
+    <!-- ---------------------------------------------------------- library -->
+    <template v-if="tab === 'library'">
+      <div class="flex flex-wrap items-end gap-3">
+        <BaseInput
+          v-model="templateSearch"
+          type="search"
+          class="w-full sm:w-72"
+          :label="t('action.search')"
+          :placeholder="t('automation.searchTemplates')"
+        />
+
+        <BaseSelect
+          v-model="templateCategory"
+          class="w-52"
+          :label="t('automation.categoryLabel')"
+          :options="templateCategoryOptions"
+        />
+
+        <BaseSelect
+          v-model="libraryStore"
+          class="w-56"
+          :label="t('automation.scope')"
+          :options="libraryScopeOptions"
+          :hint="t('automation.scopeHint')"
+        />
+
+        <BaseButton
+          v-if="templateSearch || templateCategory || libraryStore"
+          variant="ghost"
+          @click="resetTemplateFilters"
+        >
+          {{ t('action.clearAll') }}
+        </BaseButton>
+
+        <BaseButton
+          variant="secondary"
+          :icon="RefreshCw"
+          :loading="templatesLoading || installationsLoading"
+          @click="loadTemplates(); loadInstallations()"
+        >
+          {{ t('action.refresh') }}
+        </BaseButton>
+      </div>
+
+      <BaseAlert v-if="templatesError" tone="danger">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ templatesError }}</span>
+          <BaseButton size="sm" variant="secondary" @click="loadTemplates">
+            {{ t('action.retry') }}
+          </BaseButton>
+        </div>
+      </BaseAlert>
+
+      <div v-if="templatesLoading" class="surface px-6 py-10 text-center text-small text-muted">
+        {{ t('action.loading') }}
+      </div>
+
+      <BaseEmptyState
+        v-else-if="templates.length === 0"
+        :icon="Layers"
+        :title="t('automation.emptyTemplatesTitle')"
+        :description="t('automation.emptyTemplatesBody')"
+      >
+        <template v-if="templateSearch || templateCategory || libraryStore" #action>
+          <BaseButton variant="secondary" @click="resetTemplateFilters">
+            {{ t('action.clearAll') }}
+          </BaseButton>
+        </template>
+      </BaseEmptyState>
+
+      <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <article
+          v-for="template in templates"
+          :key="template.id"
+          class="surface flex flex-col p-5"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-h4 font-semibold text-ink">{{ template.name }}</h3>
+              <p class="mt-1 text-caption text-subtle">
+                {{ templateCategoryLabel(template.category) }} · {{ template.trigger_label }}
+              </p>
+            </div>
+            <BaseBadge tone="neutral">{{ t('automation.version') }} {{ template.current_version }}</BaseBadge>
+          </div>
+
+          <p class="mt-3 flex-1 text-small text-muted">{{ template.description }}</p>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <BaseBadge v-if="templateInstalled(template)" tone="success" dot>
+              {{ t('automation.installed') }}
+            </BaseBadge>
+            <BaseBadge v-if="template.installation?.update_available" tone="warning" dot>
+              {{ t('automation.updateAvailable') }}
+            </BaseBadge>
+
+            <span v-if="template.actions.length > 0" class="text-caption text-subtle">
+              {{ t('automation.actionCount', { count: template.actions.length }) }}
+            </span>
+          </div>
+
+          <div class="mt-4 flex justify-end border-t border-line pt-4">
+            <BaseButton
+              v-if="!templateInstalled(template)"
+              size="sm"
+              :icon="Plus"
+              :disabled="!canManage"
+              @click="openInstall(template)"
+            >
+              {{ t('automation.install') }}
+            </BaseButton>
+            <span v-else class="text-caption text-subtle">{{ t('automation.manageBelow') }}</span>
+          </div>
+        </article>
+      </div>
+
+      <BasePagination
+        v-if="templateMeta && templateMeta.last_page > 1"
+        :meta="templateMeta"
+        :disabled="templatesLoading"
+        @change="templatePage = $event"
+      />
+
+      <section class="space-y-3 pt-4">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 class="text-h3 font-semibold text-ink">{{ t('automation.installedTemplates') }}</h2>
+            <p class="mt-1 text-small text-muted">{{ t('automation.installedTemplatesHint') }}</p>
+          </div>
+        </div>
+
+        <BaseAlert v-if="installationsError" tone="danger">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>{{ installationsError }}</span>
+            <BaseButton size="sm" variant="secondary" @click="loadInstallations">
+              {{ t('action.retry') }}
+            </BaseButton>
+          </div>
+        </BaseAlert>
+
+        <div class="surface overflow-hidden">
+          <BaseTable
+            :columns="installationColumns"
+            :loading="installationsLoading"
+            :rows="installations"
+          >
+            <tr v-for="installation in installations" :key="installation.id">
+              <td class="px-4 py-3">
+                <p class="font-medium text-ink">{{ installation.template?.name ?? '—' }}</p>
+                <p class="mt-0.5 text-caption text-subtle">
+                  {{ installation.template ? templateCategoryLabel(installation.template.category) : '' }}
+                </p>
+              </td>
+
+              <td class="px-4 py-3 text-muted">{{ scopeLabel(installation) }}</td>
+
+              <td class="px-4 py-3">
+                <p class="font-mono text-caption text-ink">{{ installation.installed_version }}</p>
+                <BaseBadge
+                  v-if="hasUpdate(installation)"
+                  tone="warning"
+                  class="mt-1"
+                >
+                  {{ t('automation.latestVersion', { version: installation.template?.current_version ?? '' }) }}
+                </BaseBadge>
+              </td>
+
+              <td class="px-4 py-3">
+                <BaseBadge
+                  v-if="installation.rule"
+                  :tone="installation.rule.status === 'active' ? 'success' : 'neutral'"
+                  dot
+                >
+                  {{ installation.rule.status_label }}
+                </BaseBadge>
+                <p v-if="installation.template_customized" class="mt-1 text-caption text-warning">
+                  {{ t('automation.customized') }}
+                </p>
+              </td>
+
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap justify-end gap-1">
+                  <BaseButton
+                    size="sm"
+                    variant="ghost"
+                    :icon="Pencil"
+                    :aria-label="t('automation.configure')"
+                    :disabled="!canManage"
+                    @click="openConfigure(installation)"
+                  >
+                    {{ t('automation.configure') }}
+                  </BaseButton>
+
+                  <BaseButton
+                    v-if="hasUpdate(installation)"
+                    size="sm"
+                    variant="secondary"
+                    :icon="RefreshCw"
+                    :disabled="!canManage"
+                    @click="openPreview(installation)"
+                  >
+                    {{ t('automation.update') }}
+                  </BaseButton>
+
+                  <BaseButton
+                    size="sm"
+                    variant="secondary"
+                    :icon="installation.rule?.status === 'active' ? Pause : Play"
+                    :loading="installationBusyId === installation.id"
+                    :disabled="!canManage || !installation.rule"
+                    @click="toggleInstallation(installation)"
+                  >
+                    {{ installation.rule?.status === 'active' ? t('automation.disable') : t('automation.enable') }}
+                  </BaseButton>
+
+                  <BaseButton
+                    size="sm"
+                    variant="ghost"
+                    :icon="Trash2"
+                    :aria-label="t('automation.remove')"
+                    :disabled="!canManage"
+                    @click="pendingInstallation = installation"
+                  >
+                    {{ t('automation.remove') }}
+                  </BaseButton>
+                </div>
+              </td>
+            </tr>
+
+            <template #empty>
+              <BaseEmptyState
+                :icon="Layers"
+                :title="t('automation.emptyInstallationsTitle')"
+                :description="t('automation.emptyInstallationsBody')"
+              />
+            </template>
+
+            <template #footer>
+              <BasePagination
+                v-if="installationMeta"
+                :meta="installationMeta"
+                :disabled="installationsLoading"
+                @change="installationPage = $event"
+              />
+            </template>
+          </BaseTable>
+        </div>
+      </section>
     </template>
 
     <!-- ------------------------------------------------------------- runs -->
@@ -1450,6 +2226,24 @@ onMounted(() => {
                 class="font-mono"
               />
             </template>
+
+            <template v-else-if="action.type === 'send_customer_email'">
+              <BaseInput
+                v-model="action.subject"
+                :label="t('automation.emailSubject')"
+                :hint="t('automation.templateHint')"
+                required
+                :error="actionError(index, 'subject')"
+              />
+
+              <BaseTextarea
+                v-model="action.body"
+                :label="t('automation.emailBody')"
+                :hint="t('automation.emailBodyHint')"
+                :rows="4"
+                :error="actionError(index, 'body')"
+              />
+            </template>
           </div>
         </section>
 
@@ -1460,6 +2254,235 @@ onMounted(() => {
       </form>
     </BaseModal>
 
+    <!-- ------------------------------------------------------------ install -->
+    <BaseModal
+      :open="installOpen"
+      :title="t('automation.installTitle', { name: installTemplate?.name ?? '' })"
+      size="lg"
+      @close="installOpen = false"
+    >
+      <form class="space-y-5" @submit.prevent="submitInstall">
+        <BaseAlert v-if="installError" tone="danger">{{ installError }}</BaseAlert>
+
+        <p v-if="installTemplate?.description" class="text-small text-muted">
+          {{ installTemplate.description }}
+        </p>
+
+        <BaseSelect
+          v-model="installStore"
+          :label="t('automation.scope')"
+          :options="installStoreOptions"
+          :hint="t('automation.installScopeHint')"
+        />
+
+        <p class="rounded-lg border border-line bg-surface-2/50 px-4 py-3 text-small text-muted">
+          {{ t('automation.installPausedHint') }}
+        </p>
+
+        <div
+          v-for="field in installTemplate?.configuration_schema ?? []"
+          :key="field.key"
+        >
+          <BaseSwitch
+            v-if="field.type === 'boolean'"
+            :model-value="configBoolean(installValues[field.key])"
+            :label="field.label"
+            :hint="field.help ?? undefined"
+            @update:model-value="setInstallValue(field.key, $event)"
+          />
+
+          <BaseSelect
+            v-else-if="field.type === 'select'"
+            :model-value="configText(installValues[field.key])"
+            :label="field.label"
+            :options="field.options ?? []"
+            :hint="field.help ?? undefined"
+            :error="installErrors[field.key]"
+            @update:model-value="setInstallValue(field.key, $event)"
+          />
+
+          <BaseTextarea
+            v-else-if="field.type === 'textarea'"
+            :model-value="configText(installValues[field.key])"
+            :label="field.label"
+            :hint="field.help ?? undefined"
+            :rows="3"
+            :error="installErrors[field.key]"
+            @update:model-value="setInstallValue(field.key, $event)"
+          />
+
+          <BaseInput
+            v-else
+            :model-value="configText(installValues[field.key])"
+            :type="field.type === 'number' || field.type === 'integer' ? 'number' : 'text'"
+            :label="field.label"
+            :hint="field.help ?? undefined"
+            :min="field.min ?? undefined"
+            :max="field.max ?? undefined"
+            :required="field.required"
+            :error="installErrors[field.key]"
+            @update:model-value="setInstallValue(field.key, $event)"
+          />
+        </div>
+
+        <p
+          v-if="(installTemplate?.configuration_schema ?? []).length === 0"
+          class="text-small text-muted"
+        >
+          {{ t('automation.noConfiguration') }}
+        </p>
+
+        <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+          <BaseButton variant="secondary" @click="installOpen = false">{{ t('action.cancel') }}</BaseButton>
+          <BaseButton type="submit" :loading="installing">{{ t('automation.install') }}</BaseButton>
+        </div>
+      </form>
+    </BaseModal>
+
+    <!-- ---------------------------------------------------------- configure -->
+    <BaseModal
+      :open="configOpen"
+      :title="t('automation.configureTitle', { name: configInstallation?.template?.name ?? '' })"
+      size="lg"
+      @close="configOpen = false"
+    >
+      <form class="space-y-5" @submit.prevent="saveConfiguration">
+        <BaseAlert v-if="configError" tone="danger">{{ configError }}</BaseAlert>
+
+        <p class="text-small text-muted">{{ t('automation.configureHint') }}</p>
+
+        <BaseAlert v-if="configInstallation?.template_customized" tone="warning">
+          {{ t('automation.configureCustomizedHint') }}
+        </BaseAlert>
+
+        <div
+          v-for="field in configInstallation?.template?.configuration_schema ?? []"
+          :key="field.key"
+        >
+          <BaseSwitch
+            v-if="field.type === 'boolean'"
+            :model-value="configBoolean(configValues[field.key])"
+            :label="field.label"
+            :hint="field.help ?? undefined"
+            @update:model-value="setConfigValueField(field.key, $event)"
+          />
+
+          <BaseSelect
+            v-else-if="field.type === 'select'"
+            :model-value="configText(configValues[field.key])"
+            :label="field.label"
+            :options="field.options ?? []"
+            :hint="field.help ?? undefined"
+            :error="configErrors[field.key]"
+            @update:model-value="setConfigValueField(field.key, $event)"
+          />
+
+          <BaseTextarea
+            v-else-if="field.type === 'textarea'"
+            :model-value="configText(configValues[field.key])"
+            :label="field.label"
+            :hint="field.help ?? undefined"
+            :rows="3"
+            :error="configErrors[field.key]"
+            @update:model-value="setConfigValueField(field.key, $event)"
+          />
+
+          <BaseInput
+            v-else
+            :model-value="configText(configValues[field.key])"
+            :type="field.type === 'number' || field.type === 'integer' ? 'number' : 'text'"
+            :label="field.label"
+            :hint="field.help ?? undefined"
+            :min="field.min ?? undefined"
+            :max="field.max ?? undefined"
+            :required="field.required"
+            :error="configErrors[field.key]"
+            @update:model-value="setConfigValueField(field.key, $event)"
+          />
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+          <BaseButton variant="secondary" @click="configOpen = false">{{ t('action.cancel') }}</BaseButton>
+          <BaseButton type="submit" :loading="configSaving">{{ t('action.save') }}</BaseButton>
+        </div>
+      </form>
+    </BaseModal>
+
+    <!-- ------------------------------------------------------- update preview -->
+    <BaseModal
+      :open="previewOpen"
+      :title="t('automation.updateTitle')"
+      size="lg"
+      @close="previewOpen = false"
+    >
+      <div class="space-y-5">
+        <div v-if="previewLoading" class="py-8 text-center text-small text-muted">
+          {{ t('action.loading') }}
+        </div>
+
+        <template v-else>
+          <BaseAlert v-if="previewError" tone="danger">{{ previewError }}</BaseAlert>
+
+          <template v-if="preview">
+            <BaseAlert v-if="!preview.available" tone="info">
+              {{ t('automation.noUpdate') }}
+            </BaseAlert>
+
+            <template v-else>
+              <div class="flex flex-wrap items-center gap-2">
+                <BaseBadge tone="neutral">
+                  {{ t('automation.versionFromTo', {
+                    from: preview.installed_version ?? '',
+                    to: preview.current_version ?? '',
+                  }) }}
+                </BaseBadge>
+                <BaseBadge v-if="preview.customized" tone="warning" dot>
+                  {{ t('automation.customized') }}
+                </BaseBadge>
+              </div>
+
+              <BaseAlert v-if="preview.customized" tone="warning">
+                {{ t('automation.customizedUpdateWarning') }}
+              </BaseAlert>
+
+              <dl v-if="preview.changelog" class="space-y-1">
+                <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
+                  {{ t('automation.changelog') }}
+                </dt>
+                <dd class="text-small text-ink">{{ preview.changelog }}</dd>
+              </dl>
+
+              <div v-if="preview.definition" class="space-y-2">
+                <h4 class="text-h4 font-semibold text-ink">{{ t('automation.updateContents') }}</h4>
+                <div class="rounded-lg border border-line p-3">
+                  <p class="text-sm font-medium text-ink">{{ preview.definition.name }}</p>
+                  <p class="mt-1 text-small text-muted">{{ preview.definition.description }}</p>
+                  <ul class="mt-3 space-y-1 text-small text-muted">
+                    <li v-for="(action, index) in preview.definition.actions" :key="index">
+                      <span class="font-mono text-caption text-subtle">{{ action.type }}</span>
+                      <span class="ms-2">{{ action.config.message || action.config.title || action.config.subject || '' }}</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </template>
+          </template>
+        </template>
+
+        <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+          <BaseButton variant="secondary" @click="previewOpen = false">{{ t('action.cancel') }}</BaseButton>
+          <BaseButton
+            v-if="preview?.available"
+            :variant="preview.customized ? 'danger' : 'primary'"
+            :loading="applyingUpdate"
+            @click="applyPreviewUpdate(preview.customized === true)"
+          >
+            {{ preview.customized ? t('automation.replaceCustomized') : t('automation.applyUpdate') }}
+          </BaseButton>
+        </div>
+      </div>
+    </BaseModal>
+
     <!-- ------------------------------------------------------------- run detail -->
     <BaseModal
       :open="runOpen"
@@ -1468,16 +2491,32 @@ onMounted(() => {
       @close="runOpen = false"
     >
       <div v-if="selectedRun" class="space-y-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <BaseBadge :tone="runStatusTone(selectedRun.status)" dot>
-            {{ selectedRun.status_label }}
-          </BaseBadge>
-          <span class="text-small text-muted">{{ selectedRun.trigger_label }}</span>
-          <span class="text-small text-subtle">·</span>
-          <span class="font-mono text-caption text-subtle">{{ selectedRun.event_key }}</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <BaseBadge :tone="runStatusTone(selectedRun.status)" dot>
+              {{ selectedRun.status_label }}
+            </BaseBadge>
+            <span class="text-small text-muted">{{ selectedRun.trigger_label }}</span>
+            <span class="text-small text-subtle">·</span>
+            <span class="font-mono text-caption text-subtle">{{ selectedRun.event_key }}</span>
+          </div>
+
+          <BaseButton
+            v-if="canRetryRun(selectedRun)"
+            size="sm"
+            variant="secondary"
+            :icon="RefreshCw"
+            :loading="retryingRun"
+            @click="retrySelectedRun"
+          >
+            {{ t('automation.retry') }}
+          </BaseButton>
         </div>
 
-        <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+        <p v-if="runDetailLoading" class="text-small text-muted">{{ t('action.loading') }}</p>
+        <BaseAlert v-if="runDetailError" tone="danger">{{ runDetailError }}</BaseAlert>
+
+        <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
           <div>
             <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
               {{ t('automation.rule') }}
@@ -1489,6 +2528,32 @@ onMounted(() => {
               {{ t('automation.matched') }}
             </dt>
             <dd class="mt-0.5 text-ink">{{ matchedLabel(selectedRun) }}</dd>
+          </div>
+          <div>
+            <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
+              {{ t('automation.source') }}
+            </dt>
+            <dd class="mt-0.5 text-ink">{{ selectedRun.source ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
+              {{ t('automation.attempts') }}
+            </dt>
+            <dd class="mt-0.5 text-ink">{{ selectedRun.attempts }}</dd>
+          </div>
+          <div>
+            <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
+              {{ t('automation.duration') }}
+            </dt>
+            <dd class="mt-0.5 text-ink">
+              {{ selectedRun.duration_ms === null ? '—' : `${selectedRun.duration_ms} ms` }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
+              {{ t('automation.queued') }}
+            </dt>
+            <dd class="mt-0.5 text-ink">{{ formatDateTime(selectedRun.queued_at) }}</dd>
           </div>
           <div>
             <dt class="text-caption font-semibold uppercase tracking-wide text-muted">
@@ -1517,13 +2582,45 @@ onMounted(() => {
             :key="result.index"
             class="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-line p-3"
           >
-            <div>
+            <div class="min-w-0">
               <p class="text-sm font-medium text-ink">{{ result.summary }}</p>
               <p class="mt-0.5 font-mono text-caption text-subtle">{{ result.type }}</p>
+              <p
+                v-if="typeof result.data?.reason === 'string'"
+                class="mt-1 text-caption text-subtle"
+              >
+                {{ t('automation.skipReason') }}: <span class="font-mono">{{ result.data.reason }}</span>
+              </p>
             </div>
-            <BaseBadge :tone="result.status === 'completed' ? 'success' : 'danger'" dot>
+            <BaseBadge
+              :tone="result.status === 'completed' ? 'success' : result.status === 'skipped' ? 'neutral' : 'danger'"
+              dot
+            >
               {{ result.status }}
             </BaseBadge>
+          </div>
+        </section>
+
+        <section v-if="(selectedRun.logs ?? []).length > 0" class="space-y-2">
+          <h4 class="text-h4 font-semibold text-ink">{{ t('automation.logs') }}</h4>
+
+          <div class="space-y-2">
+            <div
+              v-for="log in selectedRun.logs"
+              :key="log.id"
+              class="rounded-lg border border-line p-3"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <BaseBadge :tone="logLevelTone(log.level)">{{ log.level }}</BaseBadge>
+                <span class="text-caption text-subtle">{{ formatDateTime(log.created_at) }}</span>
+              </div>
+              <p class="mt-2 text-sm text-ink">{{ log.message }}</p>
+              <pre
+                v-if="Object.keys(log.context).length > 0"
+                class="mt-2 max-h-40 overflow-auto rounded-md bg-surface-2 p-2 text-caption text-muted"
+                dir="ltr"
+              >{{ JSON.stringify(log.context, null, 2) }}</pre>
+            </div>
           </div>
         </section>
 
@@ -1552,6 +2649,27 @@ onMounted(() => {
         <BaseButton variant="secondary" @click="pendingDelete = null">{{ t('action.cancel') }}</BaseButton>
         <BaseButton variant="danger" :loading="deleting" @click="confirmDelete">
           {{ t('action.delete') }}
+        </BaseButton>
+      </div>
+    </BaseModal>
+
+    <!-- ---------------------------------------------------- remove installation -->
+    <BaseModal
+      :open="pendingInstallation !== null"
+      :title="t('automation.removeTitle')"
+      size="sm"
+      @close="pendingInstallation = null"
+    >
+      <p class="text-body text-muted">
+        {{ t('automation.removeBody', { name: pendingInstallation?.template?.name ?? '' }) }}
+      </p>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <BaseButton variant="secondary" @click="pendingInstallation = null">
+          {{ t('action.cancel') }}
+        </BaseButton>
+        <BaseButton variant="danger" :loading="removingInstallation" @click="confirmRemoveInstallation">
+          {{ t('automation.remove') }}
         </BaseButton>
       </div>
     </BaseModal>
