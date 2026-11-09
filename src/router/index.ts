@@ -80,6 +80,12 @@ const router = createRouter({
           meta: { title: 'Blog' },
         },
         { path: 'help', name: 'marketing.help', component: HelpPage, meta: { title: 'Help' } },
+        {
+          path: 'unsubscribe/:token?',
+          name: 'marketing.unsubscribe',
+          component: () => import('@/pages/marketing/UnsubscribePage.vue'),
+          meta: { title: 'Unsubscribe', hideFooterNewsletter: true },
+        },
         { path: 'terms', name: 'marketing.terms', component: TermsPage, meta: { title: 'Terms' } },
         { path: 'privacy', name: 'marketing.privacy', component: PrivacyPage, meta: { title: 'Privacy' } },
         { path: 'acceptable-use', name: 'marketing.acceptable-use', component: AcceptableUsePage, meta: { title: 'Acceptable Use' } },
@@ -453,6 +459,26 @@ const router = createRouter({
             requiresPlatform: true,
             permission: 'notifications.view',
             title: 'Notification campaigns',
+          },
+        },
+        {
+          path: 'platform/email-templates',
+          name: 'platform.email-templates',
+          component: () => import('@/pages/platform/EmailTemplatesPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'notifications.view',
+            title: 'Email templates',
+          },
+        },
+        {
+          path: 'platform/notification-deliveries',
+          name: 'platform.notification-deliveries',
+          component: () => import('@/pages/platform/NotificationDeliveryMonitorPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'notifications.view',
+            title: 'Delivery monitoring',
           },
         },
         {

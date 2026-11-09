@@ -318,6 +318,20 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         permission: 'notifications.view',
       },
       {
+        key: 'email-templates',
+        labelKey: 'nav.emailTemplates',
+        to: '/platform/email-templates',
+        icon: Mail,
+        permission: 'notifications.view',
+      },
+      {
+        key: 'notification-deliveries',
+        labelKey: 'nav.notificationDeliveries',
+        to: '/platform/notification-deliveries',
+        icon: Activity,
+        permission: 'notifications.view',
+      },
+      {
         key: 'audit',
         labelKey: 'nav.audit',
         to: '/platform/audit',
