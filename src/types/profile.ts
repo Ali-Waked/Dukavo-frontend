@@ -50,8 +50,9 @@ export interface ProfileSession {
 /**
  * The notification catalogue, mirroring `User::NOTIFICATION_CHANNELS`.
  *
- * Only channels and events the backend knows about appear; security notices are
- * deliberately absent because they are always sent.
+ * Security alerts are listed so the interface can show them as always-on
+ * rather than pretending the category does not exist. The backend forces them
+ * true even if a client sends false.
  */
 export const NOTIFICATION_CHANNELS = {
   email: [
@@ -63,6 +64,32 @@ export const NOTIFICATION_CHANNELS = {
     'approvals',
     'weekly_summary',
     'product_news',
+    'team_activity',
+    'security_alerts',
+  ],
+  push: [
+    'order_updates',
+    'low_stock',
+    'new_messages',
+    'conversation_assignments',
+    'delivery_failures',
+    'approvals',
+    'weekly_summary',
+    'product_news',
+    'team_activity',
+    'security_alerts',
+  ],
+  in_app: [
+    'order_updates',
+    'low_stock',
+    'new_messages',
+    'conversation_assignments',
+    'delivery_failures',
+    'approvals',
+    'weekly_summary',
+    'product_news',
+    'team_activity',
+    'security_alerts',
   ],
   whatsapp: [
     'order_updates',
@@ -72,6 +99,9 @@ export const NOTIFICATION_CHANNELS = {
     'delivery_failures',
   ],
 } as const
+
+/** Categories a user may never turn off on channels that carry them. */
+export const MANDATORY_NOTIFICATION_EVENTS = ['security_alerts'] as const
 
 export type NotificationChannel = keyof typeof NOTIFICATION_CHANNELS
 export type NotificationEvent = (typeof NOTIFICATION_CHANNELS)[NotificationChannel][number]

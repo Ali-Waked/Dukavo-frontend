@@ -4,6 +4,7 @@ import type {
   AppNotification,
   NotificationChannelAvailabilityMap,
   NotificationReadFilter,
+  NotificationScope,
   NotificationSeverity,
 } from '@/types/notifications'
 
@@ -26,6 +27,7 @@ export interface NotificationListParams {
   status?: NotificationReadFilter
   category?: string
   severity?: NotificationSeverity
+  scope?: NotificationScope
   page?: number
   per_page?: number
 }

@@ -436,6 +436,16 @@ const router = createRouter({
           meta: { requiresPlatform: true, permission: 'audit.view', title: 'Audit log' },
         },
         {
+          path: 'platform/notification-campaigns',
+          name: 'platform.notification-campaigns',
+          component: () => import('@/pages/platform/NotificationCampaignsPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'notifications.view',
+            title: 'Notification campaigns',
+          },
+        },
+        {
           path: 'pricing-plans',
           name: 'platform.pricing-plans',
           component: () => import('@/pages/platform/PricingPlansPage.vue'),

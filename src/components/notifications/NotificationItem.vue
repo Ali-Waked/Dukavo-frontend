@@ -6,10 +6,16 @@ import {
   Check,
   EyeOff,
   MessageSquare,
+  Newspaper,
   Package,
+  ShieldAlert,
   ShoppingCart,
+  Sparkles,
   Store,
+  TrendingUp,
   UserPlus,
+  Users,
+  Workflow,
   X,
 } from '@/components/icons'
 import { useI18n } from '@/i18n'
@@ -17,6 +23,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import { BADGE_TONE_CLASSES, type BadgeTone } from '@/components/ui/badgeTones'
 import type { AppNotification, NotificationSeverity } from '@/types/notifications'
 import { formatRelative } from '@/utils/format'
+import { safeNotificationPath } from '@/utils/notificationNavigation'
 
 /**
  * One notification row, shared by the bell's dropdown and the centre.
@@ -39,6 +46,12 @@ const CATEGORY_ICONS: Record<string, typeof Bell> = {
   orders: ShoppingCart,
   inventory: Package,
   messages: MessageSquare,
+  automation: Workflow,
+  reports: TrendingUp,
+  announcements: Newspaper,
+  approvals: Sparkles,
+  team: Users,
+  security: ShieldAlert,
   leads: UserPlus,
   tenants: Store,
 }
@@ -60,8 +73,12 @@ async function open(): Promise<void> {
     void notifications.markRead(props.notification.id)
   }
 
-  if (props.notification.action_url) {
-    await router.push(props.notification.action_url)
+  // The server authors the destination, but a notification is not a trusted
+  // redirect: only an in-app path or a same-origin URL is followed.
+  const destination = safeNotificationPath(props.notification.action_url)
+
+  if (destination) {
+    await router.push(destination)
   }
 }
 
@@ -85,7 +102,7 @@ function dismiss(): void {
   >
     <span
       class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border"
-      :class="toneClass"
+      :class="[toneClass, notification.priority === 'critical' ? 'ring-2 ring-danger/40' : '']"
     >
       <component :is="icon" class="size-5" aria-hidden="true" />
     </span>

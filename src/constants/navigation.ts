@@ -13,6 +13,7 @@ import {
   Newspaper,
   Package,
   PackagePlus,
+  Send,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -300,6 +301,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         to: '/platform/roles',
         icon: ShieldCheck,
         permission: 'roles.view',
+      },
+      {
+        key: 'notification-campaigns',
+        labelKey: 'nav.notificationCampaigns',
+        to: '/platform/notification-campaigns',
+        icon: Send,
+        permission: 'notifications.view',
       },
       {
         key: 'audit',
