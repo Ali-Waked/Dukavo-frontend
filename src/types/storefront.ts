@@ -105,7 +105,26 @@ export interface PublicProductFilters {
   sort?: PublicProductSort
 }
 
-export interface ShippingZone {
+/** Customer-facing copy for one delivery option. */
+export interface ShippingZoneCopy {
+  name?: string | null
+  description?: string | null
+  method_name?: string | null
+  method_description?: string | null
+  delivery_instructions?: string | null
+  terms?: string | null
+}
+
+/**
+ * A delivery rule plus its copy.
+ *
+ * Public responses resolve the copy to the request language, so `name`,
+ * `method_name` and friends are already readable. Merchant responses also
+ * carry both language columns, the raw `translations` document and the
+ * server-resolved `localized` copy so the editor can show two tabs without
+ * inventing a second record.
+ */
+export interface ShippingZone extends ShippingZoneCopy {
   id: number
   name: string
   city?: string | null
@@ -114,11 +133,20 @@ export interface ShippingZone {
   free_shipping_threshold?: number | null
   is_active: boolean
   sort_order: number
+  locale?: string
+  name_ar?: string | null
+  description_ar?: string | null
+  method_name_ar?: string | null
+  method_description_ar?: string | null
+  delivery_instructions_ar?: string | null
+  terms_ar?: string | null
+  translations?: Record<string, ShippingZoneCopy>
+  localized?: ShippingZoneCopy
   created_at?: string | null
   updated_at?: string | null
 }
 
-export interface ShippingZonePayload {
+export interface ShippingZonePayload extends ShippingZoneCopy {
   name: string
   city?: string | null
   areas?: string[] | null
@@ -126,6 +154,7 @@ export interface ShippingZonePayload {
   free_shipping_threshold?: number | null
   is_active?: boolean
   sort_order?: number
+  translations?: Record<string, ShippingZoneCopy>
 }
 
 export type PaymentMethodCode = 'cod' | 'online'

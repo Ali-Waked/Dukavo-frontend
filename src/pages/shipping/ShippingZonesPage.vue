@@ -11,6 +11,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
@@ -24,7 +25,13 @@ import {
   updateShippingZone,
 } from '@/services/storefrontService'
 import { formatCurrency } from '@/utils/format'
-import type { ShippingZone, ShippingZonePayload } from '@/types/storefront'
+import {
+  arabicShippingCopy,
+  buildShippingTranslations,
+  hasArabicShippingCopy,
+} from '@/utils/shippingContent'
+import type { ShippingZone, ShippingZoneCopy, ShippingZonePayload } from '@/types/storefront'
+import type { Locale } from '@/types/enums'
 
 /**
  * Delivery zones.
@@ -62,14 +69,36 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const pendingDelete = ref<ShippingZone | null>(null)
 const deleting = ref(false)
 
+const activeLanguage = ref<Locale>('en')
+
 const form = reactive({
   name: '',
+  description: '',
+  method_name: '',
+  method_description: '',
+  delivery_instructions: '',
+  terms: '',
   city: '',
   areas: '',
   fee: '',
   free_shipping_threshold: '',
   is_active: true,
   sort_order: '0',
+})
+
+const formAr = reactive({
+  name: '',
+  description: '',
+  method_name: '',
+  method_description: '',
+  delivery_instructions: '',
+  terms: '',
+})
+
+/** Shown beside the Arabic tab when the English copy has no Arabic partner. */
+const editingHasArabic = computed(() => {
+  const copy: ShippingZoneCopy = { ...formAr }
+  return Object.values(copy).some((value) => (value ?? '').trim() !== '')
 })
 
 let requestId = 0
@@ -134,13 +163,25 @@ async function load(): Promise<void> {
 
 function resetForm(): void {
   editingId.value = null
+  activeLanguage.value = 'en'
   form.name = ''
+  form.description = ''
+  form.method_name = ''
+  form.method_description = ''
+  form.delivery_instructions = ''
+  form.terms = ''
   form.city = ''
   form.areas = ''
   form.fee = ''
   form.free_shipping_threshold = ''
   form.is_active = true
   form.sort_order = '0'
+  formAr.name = ''
+  formAr.description = ''
+  formAr.method_name = ''
+  formAr.method_description = ''
+  formAr.delivery_instructions = ''
+  formAr.terms = ''
   fieldErrors.value = {}
 }
 
@@ -153,6 +194,20 @@ function openEdit(zone: ShippingZone): void {
   resetForm()
   editingId.value = zone.id
   form.name = zone.name
+  form.description = zone.description ?? ''
+  form.method_name = zone.method_name ?? ''
+  form.method_description = zone.method_description ?? ''
+  form.delivery_instructions = zone.delivery_instructions ?? ''
+  form.terms = zone.terms ?? ''
+
+  const arabic = arabicShippingCopy(zone)
+  formAr.name = arabic.name ?? ''
+  formAr.description = arabic.description ?? ''
+  formAr.method_name = arabic.method_name ?? ''
+  formAr.method_description = arabic.method_description ?? ''
+  formAr.delivery_instructions = arabic.delivery_instructions ?? ''
+  formAr.terms = arabic.terms ?? ''
+
   form.city = zone.city ?? ''
   form.areas = zone.areas.join('\n')
   form.fee = String(zone.fee)
@@ -176,9 +231,23 @@ function parsedAreas(): string[] {
 
 function buildPayload(): ShippingZonePayload {
   const threshold = form.free_shipping_threshold.trim()
+  const optional = (value: string): string | null => value.trim() || null
 
   return {
     name: form.name.trim(),
+    description: optional(form.description),
+    method_name: optional(form.method_name),
+    method_description: optional(form.method_description),
+    delivery_instructions: optional(form.delivery_instructions),
+    terms: optional(form.terms),
+    translations: buildShippingTranslations({
+      name: formAr.name,
+      description: formAr.description,
+      method_name: formAr.method_name,
+      method_description: formAr.method_description,
+      delivery_instructions: formAr.delivery_instructions,
+      terms: formAr.terms,
+    }),
     city: form.city.trim() || null,
     areas: parsedAreas(),
     fee: Number(form.fee),
@@ -300,6 +369,12 @@ onMounted(loadStores)
         <tr v-for="zone in rows" :key="zone.id">
           <td class="px-4 py-3">
             <p class="font-medium text-ink">{{ zone.name }}</p>
+            <p v-if="zone.translations?.ar?.name || zone.name_ar" class="text-caption text-muted" dir="rtl">
+              {{ zone.translations?.ar?.name || zone.name_ar }}
+            </p>
+            <BaseBadge v-if="!hasArabicShippingCopy(zone)" tone="warning" class="mt-1">
+              {{ t('content.missingArabic') }}
+            </BaseBadge>
             <p class="text-caption text-muted">{{ t('shop.admin.shipping.zoneId', { id: zone.id }) }}</p>
           </td>
           <td class="px-4 py-3 text-muted">{{ coverage(zone) }}</td>
@@ -371,65 +446,160 @@ onMounted(loadStores)
       @close="formOpen = false"
     >
       <form class="space-y-4" @submit.prevent="save">
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="space-y-3">
+          <LanguageTabs v-model="activeLanguage" />
+          <p class="text-small text-muted">
+            {{ activeLanguage === 'en' ? t('content.englishHint') : t('content.arabicHint') }}
+          </p>
+          <BaseBadge
+            v-if="activeLanguage === 'ar' && !editingHasArabic && form.name.trim() !== ''"
+            tone="warning"
+          >
+            {{ t('content.missingArabic') }}
+          </BaseBadge>
+        </div>
+
+        <template v-if="activeLanguage === 'en'">
           <BaseInput
             v-model="form.name"
             :label="t('shop.admin.shipping.name')"
+            :hint="t('shop.admin.shipping.nameHint')"
             :error="errorFor('name')"
             required
           />
           <BaseInput
-            v-model="form.city"
-            :label="t('shop.admin.shipping.city')"
-            :hint="t('shop.admin.shipping.cityHint')"
-            :error="errorFor('city')"
+            v-model="form.method_name"
+            :label="t('shop.admin.shipping.methodName')"
+            :hint="t('shop.admin.shipping.methodNameHint')"
+            :error="errorFor('method_name')"
+          />
+          <BaseTextarea
+            v-model="form.description"
+            :label="t('shop.admin.shipping.description')"
+            :error="errorFor('description')"
+            :rows="2"
+          />
+          <BaseTextarea
+            v-model="form.method_description"
+            :label="t('shop.admin.shipping.methodDescription')"
+            :hint="t('shop.admin.shipping.methodDescriptionHint')"
+            :error="errorFor('method_description')"
+            :rows="2"
+          />
+          <BaseTextarea
+            v-model="form.delivery_instructions"
+            :label="t('shop.admin.shipping.deliveryInstructions')"
+            :hint="t('shop.admin.shipping.deliveryInstructionsHint')"
+            :error="errorFor('delivery_instructions')"
+            :rows="2"
+          />
+          <BaseTextarea
+            v-model="form.terms"
+            :label="t('shop.admin.shipping.terms')"
+            :hint="t('shop.admin.shipping.termsHint')"
+            :error="errorFor('terms')"
+            :rows="2"
+          />
+        </template>
+
+        <template v-else>
+          <BaseInput
+            v-model="formAr.name"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('shop.admin.shipping.name'), language: t('language.arabic') })"
+            :error="errorFor('translations.ar.name')"
+          />
+          <BaseInput
+            v-model="formAr.method_name"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('shop.admin.shipping.methodName'), language: t('language.arabic') })"
+            :error="errorFor('translations.ar.method_name')"
+          />
+          <BaseTextarea
+            v-model="formAr.description"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('shop.admin.shipping.description'), language: t('language.arabic') })"
+            :error="errorFor('translations.ar.description')"
+            :rows="2"
+          />
+          <BaseTextarea
+            v-model="formAr.method_description"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('shop.admin.shipping.methodDescription'), language: t('language.arabic') })"
+            :error="errorFor('translations.ar.method_description')"
+            :rows="2"
+          />
+          <BaseTextarea
+            v-model="formAr.delivery_instructions"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('shop.admin.shipping.deliveryInstructions'), language: t('language.arabic') })"
+            :error="errorFor('translations.ar.delivery_instructions')"
+            :rows="2"
+          />
+          <BaseTextarea
+            v-model="formAr.terms"
+            dir="rtl"
+            :label="t('content.fieldInLanguage', { field: t('shop.admin.shipping.terms'), language: t('language.arabic') })"
+            :error="errorFor('translations.ar.terms')"
+            :rows="2"
+          />
+        </template>
+
+        <div class="space-y-4 border-t border-line pt-4">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <BaseInput
+              v-model="form.city"
+              :label="t('shop.admin.shipping.city')"
+              :hint="t('shop.admin.shipping.cityHint')"
+              :error="errorFor('city')"
+            />
+            <BaseInput
+              v-model="form.fee"
+              type="number"
+              min="0"
+              step="0.01"
+              :label="t('shop.admin.shipping.fee')"
+              :hint="t('shop.admin.shipping.feeHint', { currency: currency ?? '' })"
+              :error="errorFor('fee')"
+              required
+            />
+          </div>
+
+          <BaseTextarea
+            v-model="form.areas"
+            :label="t('shop.admin.shipping.areas')"
+            :hint="t('shop.admin.shipping.areasHint')"
+            :error="errorFor('areas')"
+            :rows="4"
+          />
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <BaseInput
+              v-model="form.free_shipping_threshold"
+              type="number"
+              min="0"
+              step="0.01"
+              :label="t('shop.admin.shipping.freeThreshold')"
+              :hint="t('shop.admin.shipping.freeThresholdHint')"
+              :error="errorFor('free_shipping_threshold')"
+            />
+            <BaseInput
+              v-model="form.sort_order"
+              type="number"
+              min="0"
+              step="1"
+              :label="t('shop.admin.shipping.sortOrder')"
+              :hint="t('shop.admin.shipping.sortOrderHint')"
+              :error="errorFor('sort_order')"
+            />
+          </div>
+
+          <BaseSwitch
+            v-model="form.is_active"
+            :label="t('shop.admin.shipping.activeLabel')"
+            :hint="t('shop.admin.shipping.activeHint')"
           />
         </div>
-
-        <BaseTextarea
-          v-model="form.areas"
-          :label="t('shop.admin.shipping.areas')"
-          :hint="t('shop.admin.shipping.areasHint')"
-          :error="errorFor('areas')"
-          :rows="4"
-        />
-
-        <div class="grid gap-4 sm:grid-cols-3">
-          <BaseInput
-            v-model="form.fee"
-            type="number"
-            min="0"
-            step="0.01"
-            :label="t('shop.admin.shipping.fee')"
-            :hint="t('shop.admin.shipping.feeHint', { currency: currency ?? '' })"
-            :error="errorFor('fee')"
-            required
-          />
-          <BaseInput
-            v-model="form.free_shipping_threshold"
-            type="number"
-            min="0"
-            step="0.01"
-            :label="t('shop.admin.shipping.freeThreshold')"
-            :hint="t('shop.admin.shipping.freeThresholdHint')"
-            :error="errorFor('free_shipping_threshold')"
-          />
-          <BaseInput
-            v-model="form.sort_order"
-            type="number"
-            min="0"
-            step="1"
-            :label="t('shop.admin.shipping.sortOrder')"
-            :hint="t('shop.admin.shipping.sortOrderHint')"
-            :error="errorFor('sort_order')"
-          />
-        </div>
-
-        <BaseSwitch
-          v-model="form.is_active"
-          :label="t('shop.admin.shipping.activeLabel')"
-          :hint="t('shop.admin.shipping.activeHint')"
-        />
 
         <div class="flex justify-end gap-2 border-t border-line pt-4">
           <BaseButton variant="secondary" @click="formOpen = false">

@@ -42,7 +42,7 @@ import type {
  * response returns the same order instead of charging twice.
  */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { set: setSeo } = useSeo()
@@ -329,6 +329,10 @@ watch(paymentMethod, () => {
     fieldErrors.value = {}
   }
 })
+
+// Shipping copy is resolved by the API from the request language, so a
+// language switch has to reload the zones. Fees and coverage stay the same.
+watch(locale, () => void loadZones())
 
 onMounted(() => {
   setSeo({ title: t('shop.checkout.title'), noindex: true })
@@ -637,6 +641,27 @@ onMounted(() => {
               <dd class="font-semibold tabular-nums text-ink">{{ money(total) }}</dd>
             </div>
           </dl>
+
+          <div
+            v-if="quote.zone"
+            class="space-y-2 border-t border-line pt-3 text-sm"
+          >
+            <div v-if="quote.zone.method_name">
+              <p class="text-caption text-subtle">{{ t('shop.checkout.deliveryMethod') }}</p>
+              <p dir="auto" class="font-medium text-ink">{{ quote.zone.method_name }}</p>
+              <p v-if="quote.zone.method_description" dir="auto" class="mt-0.5 text-muted">
+                {{ quote.zone.method_description }}
+              </p>
+            </div>
+            <div v-if="quote.zone.delivery_instructions">
+              <p class="text-caption text-subtle">{{ t('shop.checkout.deliveryInstructions') }}</p>
+              <p dir="auto" class="text-muted">{{ quote.zone.delivery_instructions }}</p>
+            </div>
+            <div v-if="quote.zone.terms">
+              <p class="text-caption text-subtle">{{ t('shop.checkout.shippingTerms') }}</p>
+              <p dir="auto" class="text-muted">{{ quote.zone.terms }}</p>
+            </div>
+          </div>
 
           <p class="text-caption text-subtle">{{ t('shop.checkout.totalNote') }}</p>
 
