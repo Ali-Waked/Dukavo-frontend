@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
 import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseDropdown from '@/components/ui/BaseDropdown.vue'
@@ -28,6 +29,7 @@ import {
   updateStore,
   type StorePayload,
 } from '@/services/storeService'
+import { TRANSLATION_LANGUAGES } from '@/constants/translationLanguages'
 import type { Store as StoreRecord } from '@/types/catalogue'
 import type { Locale, StoreStatus } from '@/types/enums'
 import { statusTone } from '@/utils/status'
@@ -70,6 +72,7 @@ const formEmail = ref('')
 const formPhone = ref('')
 const formCurrency = ref('')
 const formTimezone = ref('')
+const formLocales = ref<string[]>(['en', 'ar'])
 const formIsDefault = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
 const saving = ref(false)
@@ -161,6 +164,7 @@ const BOUND_FIELDS = [
   'phone',
   'currency',
   'timezone',
+  'enabled_locales',
 ] as const
 
 function fieldError(field: string): string | null {
@@ -184,6 +188,7 @@ function openCreate(): void {
   formPhone.value = ''
   formCurrency.value = auth.activeTenant?.currency ?? ''
   formTimezone.value = auth.activeTenant?.timezone ?? ''
+  formLocales.value = ['en', 'ar']
   formIsDefault.value = false
   clearFormErrors()
   formOpen.value = true
@@ -202,6 +207,7 @@ function openEdit(store: StoreRecord): void {
   formPhone.value = store.phone ?? ''
   formCurrency.value = store.currency
   formTimezone.value = store.timezone
+  formLocales.value = store.enabled_locales && store.enabled_locales.length > 0 ? [...store.enabled_locales] : ['en', 'ar']
   formIsDefault.value = store.is_default
   clearFormErrors()
   formOpen.value = true
@@ -209,6 +215,13 @@ function openEdit(store: StoreRecord): void {
 
 function closeForm(): void {
   formOpen.value = false
+}
+
+function toggleLocale(code: string, enabled: boolean): void {
+  const next = new Set(formLocales.value)
+  if (enabled) next.add(code)
+  else next.delete(code)
+  formLocales.value = [...next]
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -223,6 +236,10 @@ function validateForm(): boolean {
   const email = formEmail.value.trim()
   if (email && !EMAIL_PATTERN.test(email)) {
     next['email'] = t('validation.email')
+  }
+
+  if (formLocales.value.length === 0) {
+    next['enabled_locales'] = t('stores.languagesRequired')
   }
 
   fieldErrors.value = next
@@ -260,6 +277,7 @@ async function submitForm(): Promise<void> {
     // the dedicated conversion endpoint, so the edit form never sends it.
     currency: editingId.value === null ? formCurrency.value.trim() || undefined : undefined,
     timezone: formTimezone.value.trim() || undefined,
+    enabled_locales: formLocales.value,
     is_default: formIsDefault.value,
   }
 
@@ -595,6 +613,28 @@ onMounted(load)
           :label="t('stores.status')"
           :options="statusFormOptions"
         />
+
+        <div class="space-y-3 rounded-lg border border-line bg-surface-2/50 p-4">
+          <div>
+            <p class="text-sm font-medium text-ink">{{ t('stores.languages') }}</p>
+            <p class="mt-0.5 text-small text-muted">{{ t('stores.languagesHint') }}</p>
+          </div>
+
+          <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+            <BaseCheckbox
+              v-for="language in TRANSLATION_LANGUAGES"
+              :key="language.code"
+              :model-value="formLocales.includes(language.code)"
+              :label="language.label"
+              :hint="language.code"
+              @update:model-value="toggleLocale(language.code, $event)"
+            />
+          </div>
+
+          <p v-if="fieldError('enabled_locales')" class="text-small text-danger-ink" role="alert">
+            {{ fieldError('enabled_locales') }}
+          </p>
+        </div>
 
         <BaseSwitch v-model="formIsDefault" :label="t('stores.isDefault')" />
       </div>

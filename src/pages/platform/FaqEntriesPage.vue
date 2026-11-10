@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { HelpCircle, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from '@/components/icons'
+import { Globe, HelpCircle, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
@@ -19,6 +19,7 @@ import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import {
   createFaqEntry,
   deleteFaqEntry,
@@ -55,6 +56,14 @@ const categoryFilter = ref('')
 const activeFilter = ref('')
 
 const formOpen = ref(false)
+
+const translationTarget = ref<FaqEntry | null>(null)
+const translationOpen = ref(false)
+
+function openTranslations(entry: FaqEntry): void {
+  translationTarget.value = entry
+  translationOpen.value = true
+}
 const editingId = ref<number | null>(null)
 const formQuestion = ref('')
 const formAnswer = ref('')
@@ -350,6 +359,16 @@ onMounted(load)
                     type="button"
                     role="menuitem"
                     class="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    @click="close(); openTranslations(entry)"
+                  >
+                    <Globe class="size-4 text-muted" />
+                    {{ t('translation.open') }}
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition hover:bg-surface-2"
                     @click="close(); openEdit(entry)"
                   >
                     <Pencil class="size-4 text-muted" />
@@ -519,5 +538,15 @@ onMounted(load)
         </BaseButton>
       </template>
     </BaseModal>
+
+    <AITranslationAssistant
+      v-if="translationTarget"
+      v-model:open="translationOpen"
+      entity="faq_entry"
+      :record-id="translationTarget.id"
+      :entity-name="translationTarget.question"
+      surface="platform"
+      @changed="load"
+    />
   </div>
 </template>

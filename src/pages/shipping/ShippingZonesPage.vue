@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Pencil, Plus, RefreshCw, Save, Trash2, Truck } from '@/components/icons'
+import { Globe, Pencil, Plus, RefreshCw, Save, Trash2, Truck } from '@/components/icons'
 import MerchantStoreSelector from '@/components/storefront/MerchantStoreSelector.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
@@ -13,6 +13,7 @@ import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -68,6 +69,14 @@ const fieldErrors = ref<Record<string, string[]>>({})
 
 const pendingDelete = ref<ShippingZone | null>(null)
 const deleting = ref(false)
+
+const translationTarget = ref<ShippingZone | null>(null)
+const translationOpen = ref(false)
+
+function openTranslations(zone: ShippingZone): void {
+  translationTarget.value = zone
+  translationOpen.value = true
+}
 
 const activeLanguage = ref<Locale>('en')
 
@@ -395,6 +404,16 @@ onMounted(loadStores)
           <td class="px-4 py-3">
             <div class="flex items-center justify-end gap-1">
               <button
+                v-if="auth.can('translations.generate')"
+                type="button"
+                class="btn-icon size-8"
+                :aria-label="t('translation.open')"
+                :title="t('translation.open')"
+                @click="openTranslations(zone)"
+              >
+                <Globe class="size-4" aria-hidden="true" />
+              </button>
+              <button
                 v-if="canManage"
                 type="button"
                 class="btn-icon size-8"
@@ -629,5 +648,14 @@ onMounted(loadStores)
         </BaseButton>
       </div>
     </BaseModal>
+
+    <AITranslationAssistant
+      v-if="translationTarget"
+      v-model:open="translationOpen"
+      entity="shipping_zone"
+      :record-id="translationTarget.id"
+      :entity-name="translationTarget.name"
+      @changed="load"
+    />
   </div>
 </template>

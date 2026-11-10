@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Circle,
+  Globe,
   Image as ImageIcon,
   Package,
   Plus,
@@ -27,6 +28,7 @@ import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import { fetchCategories } from '@/services/categoryService'
 import { fetchStores } from '@/services/storeService'
 import {
@@ -132,6 +134,7 @@ const saving = ref(false)
 
 const confirmingDelete = ref(false)
 const deleting = ref(false)
+const translationOpen = ref(false)
 
 // Live slug check. The product's own id is ignored so re-saving an unchanged
 // slug is not reported as taken.
@@ -700,7 +703,18 @@ onBeforeUnmount(revokePending)
     </BaseAlert>
 
     <template v-else>
-      <PageHeader :title="isEditing ? t('products.edit') : t('products.create')" />
+      <PageHeader :title="isEditing ? t('products.edit') : t('products.create')">
+        <template #actions>
+          <BaseButton
+            v-if="isEditing && product"
+            variant="secondary"
+            :icon="Globe"
+            @click="translationOpen = true"
+          >
+            {{ t('translation.open') }}
+          </BaseButton>
+        </template>
+      </PageHeader>
 
       <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <section
@@ -1088,6 +1102,15 @@ onBeforeUnmount(revokePending)
         </aside>
       </div>
     </template>
+
+    <AITranslationAssistant
+      v-if="product"
+      v-model:open="translationOpen"
+      entity="product"
+      :record-id="product.id"
+      :entity-name="product.name"
+      @changed="load"
+    />
 
     <!-- Delete confirmation -->
     <BaseModal

@@ -19,6 +19,7 @@ import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -64,6 +65,7 @@ const loadError = ref<string | null>(null)
 const saving = ref(false)
 const activeLanguage = ref<Locale>('en')
 const fieldErrors = ref<Record<string, string[]>>({})
+const translationOpen = ref(false)
 
 const form = reactive({
   storefront_enabled: true,
@@ -266,6 +268,14 @@ onMounted(loadStores)
   <div class="space-y-6">
     <PageHeader :title="t('shop.admin.storefront.title')" :description="t('shop.admin.storefront.subtitle')">
       <template #actions>
+        <BaseButton
+          v-if="resource && auth.can('translations.generate')"
+          variant="secondary"
+          :icon="Globe"
+          @click="translationOpen = true"
+        >
+          {{ t('translation.open') }}
+        </BaseButton>
         <BaseButton
           v-if="publicUrl && isLive"
           :to="publicUrl"
@@ -725,5 +735,14 @@ onMounted(loadStores)
         </div>
       </form>
     </template>
+
+    <AITranslationAssistant
+      v-if="resource"
+      v-model:open="translationOpen"
+      entity="store"
+      :record-id="resource.store_id"
+      :entity-name="resource.name"
+      @changed="load"
+    />
   </div>
 </template>

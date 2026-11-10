@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { MoreHorizontal, Newspaper, Pencil, Plus, RefreshCw, Trash2 } from '@/components/icons'
+import { Globe, MoreHorizontal, Newspaper, Pencil, Plus, RefreshCw, Trash2 } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
@@ -18,6 +18,7 @@ import BasePagination from '@/components/ui/BasePagination.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import {
   deleteNewsletterArticle,
   fetchNewsletterArticles,
@@ -123,6 +124,14 @@ function openCreate(): void {
 
 function openEdit(edition: NewsletterSummary): void {
   void router.push({ name: 'platform.newsletters.edit', params: { id: edition.id } })
+}
+
+const translationTarget = ref<NewsletterSummary | null>(null)
+const translationOpen = ref(false)
+
+function openTranslations(edition: NewsletterSummary): void {
+  translationTarget.value = edition
+  translationOpen.value = true
 }
 
 async function confirmDelete(): Promise<void> {
@@ -237,6 +246,16 @@ onMounted(load)
                     type="button"
                     role="menuitem"
                     class="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    @click="close(); openTranslations(edition)"
+                  >
+                    <Globe class="size-4 text-muted" />
+                    {{ t('translation.open') }}
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition hover:bg-surface-2"
                     @click="close(); openEdit(edition)"
                   >
                     <Pencil class="size-4 text-muted" />
@@ -318,5 +337,15 @@ onMounted(load)
         </BaseButton>
       </template>
     </BaseModal>
+
+    <AITranslationAssistant
+      v-if="translationTarget"
+      v-model:open="translationOpen"
+      entity="newsletter"
+      :record-id="translationTarget.id"
+      :entity-name="translationTarget.title"
+      surface="platform"
+      @changed="load"
+    />
   </div>
 </template>

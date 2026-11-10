@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowDown, ArrowUp, ExternalLink, FileText, Plus, RefreshCw, Trash2 } from '@/components/icons'
+import { ArrowDown, ArrowUp, ExternalLink, FileText, Globe, Plus, RefreshCw, Trash2 } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
@@ -13,6 +13,7 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import {
   fetchContentPages,
   updateContentPage,
@@ -42,6 +43,7 @@ const error = ref<string | null>(null)
 const saving = ref(false)
 
 const selectedId = ref<number | null>(null)
+const translationOpen = ref(false)
 
 const formTitle = ref('')
 const formIntro = ref('')
@@ -217,6 +219,14 @@ onMounted(load)
   <div class="space-y-5">
     <PageHeader :title="t('platform.content.title')" :description="t('platform.content.subtitle')">
       <template #actions>
+        <BaseButton
+          v-if="active"
+          variant="secondary"
+          :icon="Globe"
+          @click="translationOpen = true"
+        >
+          {{ t('translation.open') }}
+        </BaseButton>
         <BaseButton
           v-if="active"
           variant="secondary"
@@ -402,5 +412,15 @@ onMounted(load)
         </div>
       </div>
     </div>
+
+    <AITranslationAssistant
+      v-if="active"
+      v-model:open="translationOpen"
+      entity="content_page"
+      :record-id="active.id"
+      :entity-name="active.title"
+      surface="platform"
+      @changed="load"
+    />
   </div>
 </template>

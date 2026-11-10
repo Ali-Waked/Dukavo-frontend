@@ -131,6 +131,8 @@ export interface Store {
   currency_decimals?: number
   currency_updated_at?: string | null
   timezone: string
+  /** Languages this storefront can be browsed in; AI translation targets this list. */
+  enabled_locales?: string[] | null
   is_default: boolean
   products_count?: number
   created_at?: string | null

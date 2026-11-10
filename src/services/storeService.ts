@@ -19,6 +19,7 @@ export interface StorePayload {
   phone?: string | null
   currency?: string
   timezone?: string
+  enabled_locales?: string[] | null
   is_default?: boolean
 }
 

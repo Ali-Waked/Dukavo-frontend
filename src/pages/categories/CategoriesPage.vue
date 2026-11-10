@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { FolderTree, MoreHorizontal, Pencil, Plus, Trash2 } from '@/components/icons'
+import { FolderTree, Globe, MoreHorizontal, Pencil, Plus, Trash2 } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
@@ -20,6 +20,7 @@ import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import LanguageTabs from '@/components/ui/LanguageTabs.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import {
   checkCategorySlug,
   createCategory,
@@ -126,6 +127,14 @@ const error = ref<string | null>(null)
 
 const pendingDelete = ref<Category | null>(null)
 const deleting = ref(false)
+
+const translationTarget = ref<Category | null>(null)
+const translationOpen = ref(false)
+
+function openTranslations(category: Category): void {
+  translationTarget.value = category
+  translationOpen.value = true
+}
 
 const formOpen = ref(false)
 const editingId = ref<number | null>(null)
@@ -438,6 +447,17 @@ onMounted(load)
 
                 <template #default="{ close }">
                   <button
+                    v-if="auth.can('translations.generate')"
+                    type="button"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    @click="close(); openTranslations(item.category)"
+                  >
+                    <Globe class="size-4 text-muted" />
+                    {{ t('translation.open') }}
+                  </button>
+
+                  <button
                     v-if="canManage"
                     type="button"
                     role="menuitem"
@@ -600,5 +620,14 @@ onMounted(load)
         </BaseButton>
       </template>
     </BaseModal>
+
+    <AITranslationAssistant
+      v-if="translationTarget"
+      v-model:open="translationOpen"
+      entity="category"
+      :record-id="translationTarget.id"
+      :entity-name="translationTarget.name"
+      @changed="load"
+    />
   </div>
 </template>

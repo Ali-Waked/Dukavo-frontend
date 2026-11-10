@@ -4,6 +4,7 @@ import {
   Activity,
   CheckCircle2,
   Clock,
+  Globe,
   Layers,
   Pause,
   Pencil,
@@ -31,6 +32,7 @@ import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTabs, { type TabItem } from '@/components/ui/BaseTabs.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
 import {
   applyAutomationInstallationUpdate,
   createAutomationRule,
@@ -1294,6 +1296,13 @@ async function save(): Promise<void> {
 /* --------------------------------------------------------------- delete */
 
 const pendingDelete = ref<AutomationRule | null>(null)
+const translationTarget = ref<AutomationRule | null>(null)
+const translationOpen = ref(false)
+
+function openTranslations(rule: AutomationRule): void {
+  translationTarget.value = rule
+  translationOpen.value = true
+}
 const deleting = ref(false)
 
 async function confirmDelete(): Promise<void> {
@@ -1468,6 +1477,15 @@ onMounted(() => {
                   :loading="togglingId === rule.id"
                   :aria-label="rule.status === 'active' ? t('automation.pause') : t('automation.activate')"
                   @click="toggleRule(rule)"
+                />
+
+                <BaseButton
+                  v-if="auth.can('translations.generate')"
+                  size="sm"
+                  variant="ghost"
+                  :icon="Globe"
+                  :aria-label="t('translation.open')"
+                  @click="openTranslations(rule)"
                 />
 
                 <BaseButton
@@ -2673,5 +2691,14 @@ onMounted(() => {
         </BaseButton>
       </div>
     </BaseModal>
+
+    <AITranslationAssistant
+      v-if="translationTarget"
+      v-model:open="translationOpen"
+      entity="automation_rule"
+      :record-id="translationTarget.id"
+      :entity-name="translationTarget.name"
+      @changed="loadRules"
+    />
   </div>
 </template>
