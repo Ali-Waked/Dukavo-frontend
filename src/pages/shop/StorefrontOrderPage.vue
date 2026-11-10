@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   ArrowLeft,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Mail,
   MessageCircle,
   Package,
@@ -17,17 +18,18 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import { useI18n } from '@/i18n'
 import { useSeo } from '@/composables/useSeo'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
-import { fetchPublicOrder } from '@/services/storefrontService'
+import { fetchPublicOrder, retryPublicOrderPayment } from '@/services/storefrontService'
 import { useStorefrontStore } from '@/stores/storefrontStore'
 import { listTrackedOrders, rememberTrackedOrder } from '@/utils/storefrontOrders'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 import { statusTone } from '@/utils/status'
-import type { PublicOrder } from '@/types/storefront'
+import type { PublicOrder, PublicOrderPayment } from '@/types/storefront'
 
 /**
  * One order, addressed by its tracking token.
@@ -48,6 +50,12 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 const notFound = ref(false)
 const copied = ref(false)
+const retrying = ref(false)
+const paymentError = ref<string | null>(null)
+const retryMethodCode = ref('')
+
+/** Poll handle; provider confirmation arrives by webhook, not the redirect. */
+let pollTimer: number | null = null
 
 const tenantSlug = computed(() => String(route.params.tenantSlug ?? ''))
 const storeSlug = computed(() => String(route.params.storeSlug ?? ''))
@@ -59,6 +67,30 @@ const currencyDecimals = computed(() => storefront.storefront?.currency_decimals
 const recentOrderCount = computed(
   () => listTrackedOrders(tenantSlug.value, storeSlug.value).length,
 )
+
+const payment = computed<PublicOrderPayment | null>(() => order.value?.payment ?? null)
+
+/** A hosted page is still open; the customer may not have finished yet. */
+const paymentPending = computed(() => {
+  const status = payment.value?.status
+  return status === 'pending' || status === 'requires_action' || status === 'processing'
+})
+
+const canPayNow = computed(() => paymentPending.value && Boolean(payment.value?.checkout_url))
+const canRetry = computed(() => Boolean(payment.value?.retry_allowed) && !canPayNow.value)
+
+const onlineRails = computed(
+  () => storefront.paymentMethods.find((method) => method.code === 'online' && method.available)?.methods ?? [],
+)
+
+const retryMethodOptions = computed(() =>
+  onlineRails.value.map((rail) => ({ value: rail.code, label: `${rail.label} · ${rail.provider_name}` })),
+)
+
+const bankInstructions = computed(() => {
+  if (order.value?.payment_method !== 'bank_transfer') return null
+  return storefront.paymentMethods.find((method) => method.code === 'bank_transfer')?.instructions ?? null
+})
 
 const addressLines = computed<string[]>(() => {
   const address = order.value?.shipping_address
@@ -99,6 +131,40 @@ async function copyLink(): Promise<void> {
   }
 }
 
+function syncRetryMethod(): void {
+  if (retryMethodCode.value !== '') return
+  retryMethodCode.value = payment.value?.method_code ?? onlineRails.value[0]?.code ?? ''
+}
+
+function stopPolling(): void {
+  if (pollTimer !== null) {
+    window.clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function startPolling(): void {
+  stopPolling()
+
+  if (!paymentPending.value) return
+
+  // The webhook is authoritative; polling only refreshes what the customer
+  // sees. It stops as soon as the attempt leaves a non-final state.
+  pollTimer = window.setInterval(() => void refreshStatus(), 15000)
+}
+
+async function refreshStatus(): Promise<void> {
+  try {
+    const result = await fetchPublicOrder(tenantSlug.value, storeSlug.value, token.value)
+    order.value = result
+
+    if (!paymentPending.value) stopPolling()
+  } catch {
+    // A transient polling failure must not replace a readable order with an
+    // error. The manual refresh button remains available.
+  }
+}
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = null
@@ -107,6 +173,7 @@ async function load(): Promise<void> {
   try {
     const result = await fetchPublicOrder(tenantSlug.value, storeSlug.value, token.value)
     order.value = result
+    syncRetryMethod()
 
     rememberTrackedOrder(tenantSlug.value, storeSlug.value, {
       token: token.value,
@@ -130,11 +197,61 @@ async function load(): Promise<void> {
     setSeo({ title: t('shop.order.title'), noindex: true })
   } finally {
     loading.value = false
+    startPolling()
+  }
+}
+
+function payNow(): void {
+  const url = payment.value?.checkout_url
+
+  if (url) {
+    window.location.assign(url)
+  }
+}
+
+async function retryPayment(): Promise<void> {
+  if (retrying.value) return
+
+  retrying.value = true
+  paymentError.value = null
+
+  try {
+    const result = await retryPublicOrderPayment(
+      tenantSlug.value,
+      storeSlug.value,
+      token.value,
+      retryMethodCode.value || payment.value?.method_code || null,
+    )
+    order.value = result
+
+    const url = result.payment?.checkout_url
+
+    if (url) {
+      // The provider hosts the payment page; the order stays unpaid until the
+      // signed webhook says otherwise.
+      window.location.assign(url)
+      return
+    }
+
+    startPolling()
+  } catch (caught) {
+    paymentError.value =
+      caught instanceof ApiError
+        ? caught.message
+        : t('shop.common.error')
+  } finally {
+    retrying.value = false
   }
 }
 
 onMounted(load)
-watch(token, () => void load())
+watch(token, () => {
+  stopPolling()
+  paymentError.value = null
+  retryMethodCode.value = ''
+  void load()
+})
+onBeforeUnmount(stopPolling)
 </script>
 
 <template>
@@ -197,7 +314,11 @@ watch(token, () => void load())
             <CheckCircle2 class="size-5" aria-hidden="true" />
             {{ t('shop.order.placedTitle') }}
           </p>
-          <p class="mt-1 text-sm opacity-90">{{ t('shop.order.placedBody') }}</p>
+          <p class="mt-1 text-sm opacity-90">
+            {{ order.payment_method === 'online' && order.payment_status !== 'paid'
+              ? t('shop.order.placedOnlineBody')
+              : t('shop.order.placedBody') }}
+          </p>
         </div>
 
         <div class="space-y-4 p-5">
@@ -324,20 +445,117 @@ watch(token, () => void load())
           </div>
         </section>
 
-        <section class="surface p-5">
+        <section class="surface space-y-3 p-5">
           <h2 class="text-h4 font-semibold text-ink">{{ t('shop.order.payment') }}</h2>
-          <p class="mt-3 text-sm text-ink">
-            {{ order.payment_method_label ?? t('shop.order.paymentUnknown') }}
+
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-sm font-medium text-ink">
+              {{ order.payment_method_label ?? t('shop.order.paymentUnknown') }}
+            </p>
+            <BaseBadge :tone="statusTone(order.payment_status)" dot>
+              {{ order.payment_status_label }}
+            </BaseBadge>
+          </div>
+
+          <dl v-if="payment" class="space-y-1 text-caption text-muted">
+            <div v-if="payment.provider_name" class="flex justify-between gap-3">
+              <dt>{{ t('shop.order.paymentProvider') }}</dt>
+              <dd class="text-ink">{{ payment.provider_name }}</dd>
+            </div>
+            <div v-if="payment.method_code" class="flex justify-between gap-3">
+              <dt>{{ t('shop.order.paymentRail') }}</dt>
+              <dd class="text-ink">{{ payment.method_code }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt>{{ t('shop.order.paymentAttempt') }}</dt>
+              <dd class="text-ink">{{ payment.attempt_number }}</dd>
+            </div>
+            <div v-if="payment.reference" class="flex justify-between gap-3">
+              <dt>{{ t('shop.order.paymentReference') }}</dt>
+              <dd class="font-mono text-ink" dir="ltr">{{ payment.reference }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt>{{ t('shop.order.paymentAmount') }}</dt>
+              <dd class="text-ink">{{ formatCurrency(payment.amount, payment.currency, { decimals: currencyDecimals }) }}</dd>
+            </div>
+          </dl>
+
+          <p
+            v-if="payment?.failure_reason"
+            class="rounded-lg bg-danger-soft p-3 text-caption text-danger-ink"
+          >
+            {{ payment.failure_reason }}
           </p>
-          <p class="mt-1 text-sm text-muted">
-            {{ order.payment_status_label }}
+
+          <p
+            v-if="paymentPending && order.payment_status !== 'paid'"
+            class="rounded-lg bg-surface-2 p-3 text-caption text-muted"
+          >
+            {{ t('shop.order.paymentPendingNote') }}
           </p>
+
+          <p
+            v-if="order.payment_status === 'paid'"
+            class="rounded-lg bg-success-soft p-3 text-caption text-success-ink"
+          >
+            {{ t('shop.order.paymentPaidNote') }}
+          </p>
+
           <p
             v-if="order.payment_method === 'cod' && order.payment_status !== 'paid'"
-            class="mt-3 rounded-lg bg-surface-2 p-3 text-caption text-muted"
+            class="rounded-lg bg-surface-2 p-3 text-caption text-muted"
           >
             {{ t('shop.order.codNote') }}
           </p>
+
+          <p
+            v-if="bankInstructions"
+            class="whitespace-pre-line rounded-lg bg-surface-2 p-3 text-caption text-muted"
+          >
+            {{ bankInstructions }}
+          </p>
+
+          <p
+            v-if="order.payment_method === 'bank_transfer' && order.payment_status !== 'paid'"
+            class="text-caption text-muted"
+          >
+            {{ t('shop.order.bankTransferNote') }}
+          </p>
+
+          <BaseAlert v-if="paymentError" tone="danger" dismissible @dismiss="paymentError = null">
+            {{ paymentError }}
+          </BaseAlert>
+
+          <div v-if="canPayNow || canRetry" class="no-print space-y-3">
+            <BaseSelect
+              v-if="canRetry && retryMethodOptions.length > 1"
+              v-model="retryMethodCode"
+              :label="t('shop.order.paymentRail')"
+              :options="retryMethodOptions"
+            />
+
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                v-if="canPayNow"
+                :icon="ExternalLink"
+                @click="payNow"
+              >
+                {{ t('shop.order.payNow') }}
+              </BaseButton>
+
+              <BaseButton
+                v-else
+                :icon="RefreshCw"
+                :loading="retrying"
+                :disabled="retrying"
+                @click="retryPayment"
+              >
+                {{ t('shop.order.retryPayment') }}
+              </BaseButton>
+            </div>
+
+            <p class="text-caption text-subtle">{{ t('shop.order.paymentRedirectNote') }}</p>
+          </div>
         </section>
       </div>
 

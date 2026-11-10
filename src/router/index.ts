@@ -435,6 +435,16 @@ const router = createRouter({
           meta: { requiresPlatform: true, permission: 'roles.view', title: 'Roles & Permissions' },
         },
         {
+          path: 'platform/payments',
+          name: 'platform.payments',
+          component: () => import('@/pages/platform/PaymentCataloguePage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'platform_payments.view',
+            title: 'Payment catalogue',
+          },
+        },
+        {
           path: 'platform/audit',
           name: 'platform.audit',
           component: () => import('@/pages/audit/AuditPage.vue'),

@@ -157,7 +157,18 @@ export interface ShippingZonePayload extends ShippingZoneCopy {
   translations?: Record<string, ShippingZoneCopy>
 }
 
-export type PaymentMethodCode = 'cod' | 'online'
+export type PaymentMethodCode = 'cod' | 'bank_transfer' | 'online'
+
+/** One server-resolved rail behind the high-level `online` method. */
+export interface OnlinePaymentMethod {
+  code: string
+  label: string
+  description: string
+  kind: string
+  provider: string
+  provider_name: string
+  environment: 'sandbox' | 'live'
+}
 
 export interface PaymentMethodOption {
   code: PaymentMethodCode
@@ -165,11 +176,16 @@ export interface PaymentMethodOption {
   description: string
   available: boolean
   unavailable_reason?: string | null
+  instructions?: string | null
+  /** Present on the `online` option only. */
+  methods: OnlinePaymentMethod[]
 }
 
 export interface StorePaymentSettings {
   cod_enabled: boolean
   cod_instructions?: string | null
+  bank_transfer_enabled: boolean
+  bank_transfer_instructions?: string | null
 }
 
 export interface StorePaymentResponse {
@@ -228,6 +244,8 @@ export interface StorefrontCheckoutPayload {
   area?: string | null
   notes?: string | null
   payment_method: PaymentMethodCode
+  /** The specific online rail; always re-resolved by the server. */
+  payment_method_code?: string | null
   idempotency_key: string
   shipping_address: StorefrontShippingAddress
   items: StorefrontCheckoutItem[]
@@ -241,6 +259,23 @@ export interface PublicOrderItem {
   line_total: number
 }
 
+/** The sanitised payment projection; it never includes provider secrets. */
+export interface PublicOrderPayment {
+  status: string
+  status_label: string
+  method_code?: string | null
+  attempt_number: number
+  amount: number
+  currency: string
+  provider_name?: string | null
+  checkout_url?: string | null
+  failure_reason?: string | null
+  reference?: string | null
+  retry_allowed: boolean
+  expires_at?: string | null
+  paid_at?: string | null
+}
+
 export interface PublicOrder {
   order_number: string
   status: OrderStatus
@@ -249,6 +284,7 @@ export interface PublicOrder {
   payment_status_label: string
   payment_method?: PaymentMethodCode | null
   payment_method_label?: string | null
+  payment?: PublicOrderPayment | null
   subtotal: number
   discount_total: number
   tax_total: number

@@ -125,6 +125,8 @@ export interface Store {
   locale?: string
   email?: string | null
   phone?: string | null
+  /** ISO 3166-1 alpha-2 market where the store is legally established. */
+  country?: string | null
   currency: string
   currency_name?: string | null
   currency_symbol?: string | null

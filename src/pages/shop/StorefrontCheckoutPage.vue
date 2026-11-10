@@ -68,6 +68,8 @@ const form = reactive({
 })
 
 const paymentMethod = ref<PaymentMethodCode | null>(null)
+/** The specific online rail; the server re-resolves it before charging. */
+const paymentMethodCode = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
 const formError = ref<string | null>(null)
 const submitting = ref(false)
@@ -105,6 +107,37 @@ function titleCase(value: string): string {
 
 const availableMethods = computed(() => storefront.paymentMethods.filter((method) => method.available))
 const hasPaymentMethod = computed(() => availableMethods.value.length > 0)
+
+const selectedMethod = computed(
+  () => storefront.paymentMethods.find((method) => method.code === paymentMethod.value) ?? null,
+)
+
+const onlineRails = computed(() => selectedMethod.value?.methods ?? [])
+
+/**
+ * Keep the rail consistent with the selected high-level method. A rail is only
+ * a request: eligibility, provider and price are decided by the server again.
+ */
+watch(
+  () => [paymentMethod.value, onlineRails.value.map((rail) => rail.code).join(',')] as const,
+  () => {
+    if (paymentMethod.value !== 'online') {
+      paymentMethodCode.value = null
+      return
+    }
+
+    const rails = onlineRails.value
+    if (rails.length === 0) {
+      paymentMethodCode.value = null
+      return
+    }
+
+    if (!rails.some((rail) => rail.code === paymentMethodCode.value)) {
+      paymentMethodCode.value = rails[0]?.code ?? null
+    }
+  },
+  { immediate: true },
+)
 
 watch(
   () => storefront.paymentMethods,
@@ -237,6 +270,7 @@ function buildPayload(): StorefrontCheckoutPayload {
     area: form.area.trim() || null,
     notes: form.notes.trim() || null,
     payment_method: paymentMethod.value as PaymentMethodCode,
+    payment_method_code: paymentMethod.value === 'online' ? paymentMethodCode.value : null,
     idempotency_key: idempotencyKey.value,
     shipping_address: {
       contact_name: form.customer_name.trim() || null,
@@ -262,6 +296,11 @@ async function submit(): Promise<void> {
 
   if (!paymentMethod.value) {
     formError.value = t('shop.checkout.choosePayment')
+    return
+  }
+
+  if (paymentMethod.value === 'online' && onlineRails.value.length > 0 && !paymentMethodCode.value) {
+    formError.value = t('shop.checkout.chooseRail')
     return
   }
 
@@ -577,6 +616,69 @@ onMounted(() => {
                     </span>
                   </span>
                   <span class="mt-0.5 block text-small text-muted">{{ method.description }}</span>
+
+                  <!-- The specific rail behind `online`. A store may enable
+                       several, so the customer chooses instead of the server
+                       silently picking one. -->
+                  <span
+                    v-if="method.code === 'online' && method.available && method.methods.length > 0"
+                    class="mt-3 block space-y-2"
+                    @click.stop
+                  >
+                    <label
+                      v-for="rail in method.methods"
+                      :key="rail.code"
+                      class="flex cursor-pointer items-start gap-2 rounded-lg border bg-surface px-3 py-2 transition"
+                      :class="
+                        paymentMethodCode === rail.code
+                          ? 'border-brand-700'
+                          : 'border-line hover:border-brand'
+                      "
+                    >
+                      <input
+                        v-model="paymentMethodCode"
+                        type="radio"
+                        name="payment-rail"
+                        class="peer sr-only"
+                        :value="rail.code"
+                      />
+                      <span
+                        class="mt-0.5 grid size-3.5 shrink-0 place-items-center rounded-full border"
+                        :class="paymentMethodCode === rail.code ? 'border-brand-700' : 'border-line'"
+                        aria-hidden="true"
+                      >
+                        <span
+                          v-if="paymentMethodCode === rail.code"
+                          class="size-1.5 rounded-full bg-brand-700"
+                        />
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block text-caption font-semibold text-ink">
+                          {{ rail.label }} · {{ rail.provider_name }}
+                        </span>
+                        <span class="block text-caption text-muted">{{ rail.description }}</span>
+                      </span>
+                    </label>
+
+                    <span class="block text-caption text-subtle">
+                      {{ t('shop.checkout.onlineRedirectNote') }}
+                    </span>
+                  </span>
+
+                  <span
+                    v-if="method.instructions"
+                    class="mt-2 block whitespace-pre-line text-caption text-muted"
+                  >
+                    {{ method.instructions }}
+                  </span>
+
+                  <span
+                    v-if="method.code === 'bank_transfer' && method.available"
+                    class="mt-2 block text-caption text-subtle"
+                  >
+                    {{ t('shop.checkout.bankTransferNote') }}
+                  </span>
+
                   <span
                     v-if="method.unavailable_reason"
                     class="mt-1 block text-caption text-warning-ink"

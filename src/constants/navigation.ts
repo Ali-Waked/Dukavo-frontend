@@ -3,6 +3,7 @@ import type { LucideIcon } from '@/components/icons'
 import {
   Activity,
   Boxes,
+  CreditCard,
   FileText,
   HelpCircle,
   Inbox,
@@ -330,6 +331,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         to: '/platform/notification-deliveries',
         icon: Activity,
         permission: 'notifications.view',
+      },
+      {
+        key: 'payment-catalogue',
+        labelKey: 'nav.paymentCatalogue',
+        to: '/platform/payments',
+        icon: CreditCard,
+        permission: 'platform_payments.view',
       },
       {
         key: 'audit',

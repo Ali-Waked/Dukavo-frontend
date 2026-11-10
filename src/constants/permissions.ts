@@ -91,6 +91,10 @@ export const PERMISSIONS = {
     view: 'settings.view',
     manage: 'settings.manage',
   },
+  platformPayments: {
+    view: 'platform_payments.view',
+    manage: 'platform_payments.manage',
+  },
   ai: {
     use: 'ai.use',
     approve: 'ai.approve',
@@ -131,5 +135,6 @@ export const PERMISSION_MODULES: Array<{
   { module: 'roles', labelKey: 'permission.module.roles', permissions: [PERMISSIONS.roles.view, PERMISSIONS.roles.manage] },
   { module: 'audit', labelKey: 'permission.module.audit', permissions: [PERMISSIONS.audit.view] },
   { module: 'settings', labelKey: 'permission.module.settings', permissions: [PERMISSIONS.settings.view, PERMISSIONS.settings.manage] },
+  { module: 'platformPayments', labelKey: 'permission.module.platformPayments', permissions: [PERMISSIONS.platformPayments.view, PERMISSIONS.platformPayments.manage] },
   { module: 'ai', labelKey: 'permission.module.ai', permissions: [PERMISSIONS.ai.use, PERMISSIONS.ai.approve] },
 ]

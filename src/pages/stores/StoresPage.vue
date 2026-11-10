@@ -30,6 +30,7 @@ import {
   type StorePayload,
 } from '@/services/storeService'
 import { TRANSLATION_LANGUAGES } from '@/constants/translationLanguages'
+import { ARAB_COUNTRIES } from '@/constants/arabCountries'
 import type { Store as StoreRecord } from '@/types/catalogue'
 import type { Locale, StoreStatus } from '@/types/enums'
 import { statusTone } from '@/utils/status'
@@ -70,6 +71,7 @@ const formDescriptionAr = ref('')
 const formStatus = ref<string>('active')
 const formEmail = ref('')
 const formPhone = ref('')
+const formCountry = ref('')
 const formCurrency = ref('')
 const formTimezone = ref('')
 const formLocales = ref<string[]>(['en', 'ar'])
@@ -97,6 +99,13 @@ const statusOptions = computed(() => [
   { value: 'active', label: t('status.store.active') },
   { value: 'inactive', label: t('status.store.inactive') },
 ])
+
+const countryOptions = computed(() =>
+  ARAB_COUNTRIES.map((country) => ({
+    value: country.code,
+    label: `${locale.value === 'ar' ? country.nameAr : country.name} (${country.code})`,
+  })),
+)
 
 const statusFormOptions = computed(() => [
   { value: 'active', label: t('status.store.active') },
@@ -162,6 +171,7 @@ const BOUND_FIELDS = [
   'description_ar',
   'email',
   'phone',
+  'country',
   'currency',
   'timezone',
   'enabled_locales',
@@ -186,6 +196,7 @@ function openCreate(): void {
   formStatus.value = 'active'
   formEmail.value = ''
   formPhone.value = ''
+  formCountry.value = ''
   formCurrency.value = auth.activeTenant?.currency ?? ''
   formTimezone.value = auth.activeTenant?.timezone ?? ''
   formLocales.value = ['en', 'ar']
@@ -205,6 +216,7 @@ function openEdit(store: StoreRecord): void {
   formStatus.value = store.status
   formEmail.value = store.email ?? ''
   formPhone.value = store.phone ?? ''
+  formCountry.value = store.country ?? ''
   formCurrency.value = store.currency
   formTimezone.value = store.timezone
   formLocales.value = store.enabled_locales && store.enabled_locales.length > 0 ? [...store.enabled_locales] : ['en', 'ar']
@@ -273,6 +285,7 @@ async function submitForm(): Promise<void> {
     status: formStatus.value as StoreStatus,
     email: formEmail.value.trim() || null,
     phone: formPhone.value.trim() || null,
+    country: formCountry.value.trim().toUpperCase() || null,
     // Currency is set at creation. An existing store changes it only through
     // the dedicated conversion endpoint, so the edit form never sends it.
     currency: editingId.value === null ? formCurrency.value.trim() || undefined : undefined,
@@ -591,6 +604,15 @@ onMounted(load)
             autocomplete="tel"
           />
         </div>
+
+        <BaseSelect
+          v-model="formCountry"
+          :label="t('stores.country')"
+          :hint="t('stores.countryHint')"
+          :options="countryOptions"
+          :error="fieldError('country')"
+          :placeholder="t('stores.countryPlaceholder')"
+        />
 
         <div class="grid gap-4 sm:grid-cols-2">
           <CurrencySelect

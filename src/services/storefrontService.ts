@@ -61,6 +61,25 @@ export function fetchPublicPaymentMethods(
   return api.get<{ methods: PaymentMethodOption[] }>(`${publicBase(tenantSlug, storeSlug)}/payment-methods`)
 }
 
+export function fetchPublicOrderPayment(
+  tenantSlug: string,
+  storeSlug: string,
+  token: string,
+): Promise<PublicOrder> {
+  return api.get<PublicOrder>(`${publicBase(tenantSlug, storeSlug)}/orders/${token}/payment`)
+}
+
+export function retryPublicOrderPayment(
+  tenantSlug: string,
+  storeSlug: string,
+  token: string,
+  paymentMethodCode?: string | null,
+): Promise<PublicOrder> {
+  return api.post<PublicOrder>(`${publicBase(tenantSlug, storeSlug)}/orders/${token}/payment`, {
+    payment_method_code: paymentMethodCode || null,
+  })
+}
+
 export function placeStorefrontOrder(
   tenantSlug: string,
   storeSlug: string,
@@ -117,7 +136,12 @@ export function fetchStorePayments(storeId: number | string): Promise<StorePayme
 
 export function updateStorePayments(
   storeId: number | string,
-  payload: Partial<{ cod_enabled: boolean; cod_instructions: string | null }>,
+  payload: Partial<{
+    cod_enabled: boolean
+    cod_instructions: string | null
+    bank_transfer_enabled: boolean
+    bank_transfer_instructions: string | null
+  }>,
 ): Promise<StorePaymentResponse> {
   return api.patch<StorePaymentResponse>(`${tenantBase(storeId)}/payments`, payload)
 }

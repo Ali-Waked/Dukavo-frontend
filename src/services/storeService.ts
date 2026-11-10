@@ -17,6 +17,7 @@ export interface StorePayload {
   status?: StoreStatus
   email?: string | null
   phone?: string | null
+  country?: string | null
   currency?: string
   timezone?: string
   enabled_locales?: string[] | null

@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Banknote, CheckCircle2, CreditCard, RefreshCw, Save, Wallet, XCircle } from '@/components/icons'
 import MerchantStoreSelector from '@/components/storefront/MerchantStoreSelector.vue'
+import PaymentConnectionPanel from '@/components/payments/PaymentConnectionPanel.vue'
+import PaymentHistoryPanel from '@/components/payments/PaymentHistoryPanel.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
@@ -49,6 +51,8 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const form = reactive({
   cod_enabled: true,
   cod_instructions: '',
+  bank_transfer_enabled: false,
+  bank_transfer_instructions: '',
 })
 
 let requestId = 0
@@ -68,6 +72,8 @@ function apply(next: StorePaymentResponse): void {
   resource.value = next
   form.cod_enabled = next.settings.cod_enabled
   form.cod_instructions = next.settings.cod_instructions ?? ''
+  form.bank_transfer_enabled = next.settings.bank_transfer_enabled
+  form.bank_transfer_instructions = next.settings.bank_transfer_instructions ?? ''
 }
 
 async function load(): Promise<void> {
@@ -108,6 +114,8 @@ async function save(): Promise<void> {
     const result = await updateStorePayments(selectedId.value, {
       cod_enabled: form.cod_enabled,
       cod_instructions: nullable(form.cod_instructions),
+      bank_transfer_enabled: form.bank_transfer_enabled,
+      bank_transfer_instructions: nullable(form.bank_transfer_instructions),
     })
     apply(result)
     toast.success(t('shop.admin.saved'))
@@ -225,6 +233,37 @@ onMounted(loadStores)
         <p class="text-caption text-subtle">{{ t('shop.admin.payments.codUnpaid') }}</p>
       </section>
 
+      <!-- Bank transfer -->
+      <section class="surface space-y-4 p-5">
+        <div class="flex items-start gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink">
+            <Wallet class="size-5" aria-hidden="true" />
+          </span>
+          <div class="min-w-0">
+            <h2 class="text-h4 font-semibold text-ink">{{ t('shop.admin.payments.bankTitle') }}</h2>
+            <p class="mt-0.5 text-sm text-muted">{{ t('shop.admin.payments.bankBody') }}</p>
+          </div>
+        </div>
+
+        <BaseSwitch
+          v-model="form.bank_transfer_enabled"
+          :label="t('shop.admin.payments.bankEnabled')"
+          :hint="t('shop.admin.payments.bankEnabledHint')"
+          :disabled="!canManage || saving"
+        />
+
+        <BaseTextarea
+          v-model="form.bank_transfer_instructions"
+          :label="t('shop.admin.payments.bankInstructions')"
+          :hint="t('shop.admin.payments.bankInstructionsHint')"
+          :error="errorFor('bank_transfer_instructions')"
+          :rows="4"
+          :disabled="!canManage || saving"
+        />
+
+        <p class="text-caption text-subtle">{{ t('shop.admin.payments.bankUnpaid') }}</p>
+      </section>
+
       <!-- What the shop currently offers -->
       <section class="surface space-y-4 p-5">
         <h2 class="text-h4 font-semibold text-ink">{{ t('shop.admin.payments.methodsTitle') }}</h2>
@@ -259,6 +298,18 @@ onMounted(loadStores)
                 </span>
               </p>
               <p class="mt-0.5 text-small text-muted">{{ method.description }}</p>
+              <p v-if="method.instructions" class="mt-1 whitespace-pre-line text-caption text-muted">
+                {{ method.instructions }}
+              </p>
+              <div v-if="method.methods.length > 0" class="mt-2 flex flex-wrap gap-1.5">
+                <span
+                  v-for="rail in method.methods"
+                  :key="rail.code"
+                  class="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-caption text-muted"
+                >
+                  {{ rail.label }} · {{ rail.provider_name }}
+                </span>
+              </div>
               <p v-if="!method.available && method.unavailable_reason" class="mt-1 text-caption text-muted">
                 {{ method.unavailable_reason }}
               </p>
@@ -272,6 +323,9 @@ onMounted(loadStores)
           {{ t('shop.admin.save') }}
         </BaseButton>
       </div>
+
+      <PaymentConnectionPanel :store-id="selectedId" :can-manage="canManage" />
+      <PaymentHistoryPanel :store-id="selectedId" :can-manage="canManage" />
     </template>
   </div>
 </template>
