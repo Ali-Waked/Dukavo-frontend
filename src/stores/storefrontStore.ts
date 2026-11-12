@@ -6,7 +6,7 @@ import {
   fetchPublicStorefront,
 } from '@/services/storefrontService'
 import { ApiError } from '@/lib/axiosClient'
-import { t } from '@/i18n'
+import { currentLocale, t } from '@/i18n'
 import type {
   PaymentMethodOption,
   PublicCategory,
@@ -50,7 +50,9 @@ export const useStorefrontStore = defineStore('storefront', () => {
   }
 
   async function load(tenantSlug: string, storeSlug: string, force = false): Promise<void> {
-    const next = `${tenantSlug}/${storeSlug}`
+    // Language is part of the cache key: switching language must re-resolve the
+    // shop copy, categories and direction rather than serve the old language.
+    const next = `${tenantSlug}/${storeSlug}@${currentLocale.value}`
 
     if (!force && key.value === next && storefront.value) {
       return
@@ -62,9 +64,10 @@ export const useStorefrontStore = defineStore('storefront', () => {
     notFound.value = false
 
     try {
+      const locale = currentLocale.value
       const [shop, categoryRows, paymentResponse] = await Promise.all([
-        fetchPublicStorefront(tenantSlug, storeSlug),
-        fetchPublicCategories(tenantSlug, storeSlug),
+        fetchPublicStorefront(tenantSlug, storeSlug, locale),
+        fetchPublicCategories(tenantSlug, storeSlug, locale),
         fetchPublicPaymentMethods(tenantSlug, storeSlug),
       ])
 

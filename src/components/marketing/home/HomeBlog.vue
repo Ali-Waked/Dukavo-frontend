@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ArrowRight, CheckCircle2, Newspaper, RefreshCw } from '@/components/icons'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import BlogCover from '@/components/marketing/BlogCover.vue'
 import HoneypotField from '@/components/marketing/HoneypotField.vue'
 import { useI18n } from '@/i18n'
+import { useLocaleRefresh } from '@/composables/useLocaleRefresh'
 import { ApiError } from '@/lib/axiosClient'
 import { fetchPublicNewsletters, subscribeNewsletter } from '@/services/marketingService'
 import type { NewsletterSummary } from '@/types/marketing'
 import { formatDate } from '@/utils/format'
+import { contentDirection, localizedNewsletterExcerpt, localizedNewsletterTitle } from '@/utils/localizedContent'
 
 /**
  * Latest editions plus the homepage's own newsletter capture.
@@ -24,11 +27,22 @@ import { formatDate } from '@/utils/format'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const { t } = useI18n()
+const { t, locale, dir } = useI18n()
 
 const editions = ref<NewsletterSummary[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
+
+const localizedEditions = computed(() =>
+  editions.value.map((edition) => ({
+    ...edition,
+    displayTitle: localizedNewsletterTitle(edition, locale.value),
+    displayExcerpt: localizedNewsletterExcerpt(edition, locale.value),
+    displayDir: contentDirection(edition.locale, dir.value),
+  })),
+)
+
+const showInitialSkeleton = computed(() => loading.value && editions.value.length === 0)
 
 const email = ref('')
 const website = ref('')
@@ -40,6 +54,10 @@ const subscribed = ref(false)
 onMounted(() => {
   void load()
 })
+
+// Public editions are translated on the server, so a language switch has to
+// refetch rather than leave the previous language's cards on screen.
+useLocaleRefresh(load)
 
 function errorMessage(caught: unknown): string {
   return caught instanceof ApiError && caught.message ? caught.message : t('error.title')
@@ -119,7 +137,7 @@ async function subscribe(): Promise<void> {
       </div>
 
       <!-- Feed: loading -->
-      <div v-if="loading" class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-if="showInitialSkeleton" class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <div v-for="n in 3" :key="n" class="surface h-56 animate-pulse-soft" />
       </div>
 
@@ -150,25 +168,27 @@ async function subscribe(): Promise<void> {
       <!-- Feed: editions -->
       <div v-else class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-aos="fade-up" data-aos-delay="100">
         <RouterLink
-          v-for="edition in editions"
+          v-for="edition in localizedEditions"
           :key="edition.id"
           :to="{ name: 'marketing.blog.article', params: { slug: edition.slug } }"
+          :dir="edition.displayDir"
           class="surface group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md"
         >
-          <div v-if="edition.cover_image_url" class="aspect-video overflow-hidden bg-inset">
-            <img
+          <div class="aspect-video overflow-hidden bg-inset">
+            <BlogCover
               :src="edition.cover_image_url"
-              :alt="edition.title"
-              class="size-full object-cover transition duration-300 group-hover:scale-105"
+              :alt="edition.displayTitle"
+              :label="t('blog.edition')"
+              img-class="transition duration-300 group-hover:scale-105"
             />
           </div>
 
-          <div class="flex flex-1 flex-col gap-2 p-5">
-            <h3 class="line-clamp-2 text-h4 font-semibold text-ink">{{ edition.title }}</h3>
-            <p v-if="edition.excerpt" class="line-clamp-3 text-sm leading-relaxed text-muted">
-              {{ edition.excerpt }}
+          <div class="flex flex-1 flex-col gap-2 p-5 text-start">
+            <h3 class="line-clamp-2 text-h4 font-semibold text-ink">{{ edition.displayTitle }}</h3>
+            <p v-if="edition.displayExcerpt" class="line-clamp-3 text-sm leading-relaxed text-muted">
+              {{ edition.displayExcerpt }}
             </p>
-            <div class="mt-auto flex items-center justify-between pt-3">
+            <div class="mt-auto flex items-center justify-between gap-3 pt-3">
               <time v-if="edition.published_at" class="text-small text-subtle">
                 {{ formatDate(edition.published_at) }}
               </time>

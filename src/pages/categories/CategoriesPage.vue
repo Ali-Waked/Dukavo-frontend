@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
 import { FolderTree, Globe, MoreHorizontal, Pencil, Plus, Trash2 } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
@@ -366,6 +367,7 @@ onMounted(load)
   <div class="space-y-5">
     <PageHeader :title="t('categories.title')" :description="t('categories.subtitle')">
       <template #actions>
+        <ContextualHelpLink topic="translations" />
         <BaseButton v-if="canManage" :icon="Plus" @click="openCreate">
           {{ t('categories.add') }}
         </BaseButton>

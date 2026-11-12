@@ -45,6 +45,8 @@ declare module 'vue-router' {
     title?: string
     /** Suppresses the shared footer's newsletter card on pages that carry their own. */
     hideFooterNewsletter?: boolean
+    /** Gives an auth-layout page the wider form column (onboarding). */
+    wide?: boolean
   }
 }
 
@@ -81,6 +83,18 @@ const router = createRouter({
         },
         { path: 'help', name: 'marketing.help', component: HelpPage, meta: { title: 'Help' } },
         {
+          path: 'help/categories/:slug',
+          name: 'marketing.help.category',
+          component: () => import('@/pages/marketing/HelpCategoryPage.vue'),
+          meta: { title: 'Help' },
+        },
+        {
+          path: 'help/articles/:slug',
+          name: 'marketing.help.article',
+          component: () => import('@/pages/marketing/HelpArticlePage.vue'),
+          meta: { title: 'Help' },
+        },
+        {
           path: 'unsubscribe/:token?',
           name: 'marketing.unsubscribe',
           component: () => import('@/pages/marketing/UnsubscribePage.vue'),
@@ -98,7 +112,11 @@ const router = createRouter({
         { path: 'features/customers', redirect: { name: 'marketing.features', hash: '#sales' } },
         { path: 'features/conversations', redirect: { name: 'marketing.features', hash: '#sales' } },
         { path: 'features/recovery', redirect: { name: 'marketing.features', hash: '#sales' } },
-        { path: 'features/team', redirect: { name: 'marketing.features', hash: '#operations' } },
+        { path: 'features/team', redirect: { name: 'marketing.features', hash: '#workspace' } },
+        { path: 'features/channels', redirect: { name: 'marketing.features', hash: '#channels' } },
+        { path: 'features/storefront', redirect: { name: 'marketing.features', hash: '#storefront' } },
+        { path: 'features/ai', redirect: { name: 'marketing.features', hash: '#ai' } },
+        { path: 'features/automation', redirect: { name: 'marketing.features', hash: '#automation' } },
         {
           path: ':pathMatch(.*)*',
           name: 'errors.not-found',
@@ -190,6 +208,12 @@ const router = createRouter({
           name: ACCOUNT_STATUS_ROUTE,
           component: AccountStatusPage,
           meta: { title: 'Account status' },
+        },
+        {
+          path: 'welcome',
+          name: 'onboarding.preferences',
+          component: () => import('@/pages/onboarding/PreferencesOnboardingPage.vue'),
+          meta: { requiresAuth: true, title: 'Confirm your preferences', wide: true },
         },
       ],
     },
@@ -313,6 +337,12 @@ const router = createRouter({
           meta: { permission: 'whatsapp.view', title: 'WhatsApp' },
         },
         {
+          path: 'integrations',
+          name: 'integrations.index',
+          component: () => import('@/pages/integrations/IntegrationsPage.vue'),
+          meta: { permission: 'integrations.view', title: 'Integrations' },
+        },
+        {
           path: 'stores',
           name: 'stores.index',
           component: () => import('@/pages/stores/StoresPage.vue'),
@@ -359,6 +389,12 @@ const router = createRouter({
           name: 'ai-merchant-copilot',
           component: () => import('@/pages/ai/MerchantCopilotPage.vue'),
           meta: { titleKey: 'ai.merchantCopilot.title', permission: 'ai.use' },
+        },
+        {
+          path: 'ai/settings',
+          name: 'ai-settings',
+          component: () => import('@/pages/ai/AiSettingsPage.vue'),
+          meta: { permission: 'ai_settings.view', title: 'AI settings' },
         },
         {
           path: 'audit',
@@ -409,6 +445,30 @@ const router = createRouter({
             },
           ],
         },
+        /*
+         * Help Center for signed-in readers. Deliberately *outside* the
+         * tenant permission system: a store member without catalogue rights
+         * still needs the manuals. The API serves the reader's visibility
+         * tier, which is wider than the anonymous marketing surface.
+         */
+        {
+          path: 'support',
+          name: 'support.index',
+          component: () => import('@/pages/support/SupportPage.vue'),
+          meta: { title: 'Help Center' },
+        },
+        {
+          path: 'support/categories/:slug',
+          name: 'support.category',
+          component: () => import('@/pages/support/SupportCategoryPage.vue'),
+          meta: { title: 'Help Center' },
+        },
+        {
+          path: 'support/articles/:slug',
+          name: 'support.article',
+          component: () => import('@/pages/support/SupportArticlePage.vue'),
+          meta: { title: 'Help Center' },
+        },
         {
           path: 'platform',
           name: 'platform.dashboard',
@@ -443,6 +503,52 @@ const router = createRouter({
             permission: 'platform_payments.view',
             title: 'Payment catalogue',
           },
+        },
+        {
+          path: 'platform/integrations',
+          name: 'platform.integrations',
+          component: () => import('@/pages/platform/IntegrationsPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'integrations_admin.view',
+            title: 'Integration health',
+          },
+        },
+        {
+          path: 'platform/ai',
+          name: 'platform.ai.overview',
+          component: () => import('@/pages/platform/ai/AiOverviewPage.vue'),
+          meta: { requiresPlatform: true, permission: 'ai_admin.view', title: 'AI overview' },
+        },
+        {
+          path: 'platform/ai/providers',
+          name: 'platform.ai.providers',
+          component: () => import('@/pages/platform/ai/AiProvidersPage.vue'),
+          meta: { requiresPlatform: true, permission: 'ai_admin.view', title: 'AI providers' },
+        },
+        {
+          path: 'platform/ai/routing',
+          name: 'platform.ai.routing',
+          component: () => import('@/pages/platform/ai/AiRoutingPage.vue'),
+          meta: { requiresPlatform: true, permission: 'ai_admin.view', title: 'AI routing' },
+        },
+        {
+          path: 'platform/ai/prompts',
+          name: 'platform.ai.prompts',
+          component: () => import('@/pages/platform/ai/AiPromptsPage.vue'),
+          meta: { requiresPlatform: true, permission: 'ai_admin.view', title: 'AI prompts' },
+        },
+        {
+          path: 'platform/ai/usage',
+          name: 'platform.ai.usage',
+          component: () => import('@/pages/platform/ai/AiUsagePage.vue'),
+          meta: { requiresPlatform: true, permission: 'ai_admin.view', title: 'AI usage' },
+        },
+        {
+          path: 'platform/ai/activity',
+          name: 'platform.ai.activity',
+          component: () => import('@/pages/platform/ai/AiActivityPage.vue'),
+          meta: { requiresPlatform: true, permission: 'ai_admin.view', title: 'AI activity' },
         },
         {
           path: 'platform/audit',
@@ -490,6 +596,110 @@ const router = createRouter({
             permission: 'notifications.view',
             title: 'Delivery monitoring',
           },
+        },
+        /*
+         * Platform settings is one destination with a section rail. Each child
+         * carries its own permission so the guard matches the server: security
+         * and maintenance need the security grant, features need the feature
+         * grant, everything else needs the configuration view grant.
+         */
+        {
+          path: 'platform/settings',
+          component: () => import('@/pages/platform/settings/PlatformSettingsLayout.vue'),
+          meta: { requiresPlatform: true, title: 'Platform settings' },
+          children: [
+            {
+              path: '',
+              name: 'platform.settings',
+              component: () => import('@/pages/platform/settings/PlatformSettingsHomePage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Platform settings' },
+            },
+            {
+              path: 'general',
+              name: 'platform.settings.general',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'general' },
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'General settings' },
+            },
+            {
+              path: 'localization',
+              name: 'platform.settings.localization',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'localization' },
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Localization settings' },
+            },
+            {
+              path: 'ai',
+              name: 'platform.settings.ai',
+              component: () => import('@/pages/platform/settings/PlatformSettingsAiPage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'AI settings' },
+            },
+            {
+              path: 'payments',
+              name: 'platform.settings.payments',
+              component: () => import('@/pages/platform/settings/PlatformSettingsPaymentsPage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Payment settings' },
+            },
+            {
+              path: 'whatsapp',
+              name: 'platform.settings.whatsapp',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'whatsapp' },
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'WhatsApp settings' },
+            },
+            {
+              path: 'email',
+              name: 'platform.settings.email',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'email' },
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Email settings' },
+            },
+            {
+              path: 'storage',
+              name: 'platform.settings.storage',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'storage' },
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Storage settings' },
+            },
+            {
+              path: 'security',
+              name: 'platform.settings.security',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'security' },
+              meta: { requiresPlatform: true, permission: 'platform_security.view', title: 'Security settings' },
+            },
+            {
+              path: 'features',
+              name: 'platform.settings.features',
+              component: () => import('@/pages/platform/settings/PlatformSettingsFeaturesPage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_features.view', title: 'Platform features' },
+            },
+            {
+              path: 'maintenance',
+              name: 'platform.settings.maintenance',
+              component: () => import('@/pages/platform/settings/PlatformSettingsSectionPage.vue'),
+              props: { category: 'maintenance' },
+              meta: { requiresPlatform: true, permission: 'platform_security.view', title: 'Maintenance' },
+            },
+            {
+              path: 'health',
+              name: 'platform.settings.health',
+              component: () => import('@/pages/platform/settings/PlatformSettingsHealthPage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Integration health' },
+            },
+            {
+              path: 'history',
+              name: 'platform.settings.history',
+              component: () => import('@/pages/platform/settings/PlatformSettingsHistoryPage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Configuration history' },
+            },
+            {
+              path: 'infrastructure',
+              name: 'platform.settings.infrastructure',
+              component: () => import('@/pages/platform/settings/PlatformSettingsInfrastructurePage.vue'),
+              meta: { requiresPlatform: true, permission: 'platform_settings.view', title: 'Infrastructure' },
+            },
+          ],
         },
         {
           path: 'pricing-plans',
@@ -544,6 +754,60 @@ const router = createRouter({
           name: 'platform.newsletters.edit',
           component: () => import('@/pages/platform/NewsletterFormPage.vue'),
           meta: { requiresPlatform: true, title: 'Edit edition' },
+        },
+        /*
+         * Help Center administration: Dukavo's own product documentation.
+         * Mirrors the FAQ/newsletter convention — platform role only, no
+         * tenant permissions apply. The form route is declared before the
+         * bound edit route so `new` is never parsed as an id.
+         */
+        {
+          path: 'help-center',
+          name: 'platform.help-center.overview',
+          component: () => import('@/pages/platform/HelpCenterOverviewPage.vue'),
+          meta: { requiresPlatform: true, title: 'Help Center' },
+        },
+        {
+          path: 'help-center/categories',
+          name: 'platform.help-center.categories',
+          component: () => import('@/pages/platform/HelpCategoriesPage.vue'),
+          meta: { requiresPlatform: true, title: 'Help categories' },
+        },
+        {
+          path: 'help-center/articles',
+          name: 'platform.help-center.articles',
+          component: () => import('@/pages/platform/HelpArticlesPage.vue'),
+          meta: { requiresPlatform: true, title: 'Help articles' },
+        },
+        {
+          path: 'help-center/articles/new',
+          name: 'platform.help-center.articles.create',
+          component: () => import('@/pages/platform/HelpArticleFormPage.vue'),
+          meta: { requiresPlatform: true, title: 'New help article' },
+        },
+        {
+          path: 'help-center/articles/:id/edit',
+          name: 'platform.help-center.articles.edit',
+          component: () => import('@/pages/platform/HelpArticleFormPage.vue'),
+          meta: { requiresPlatform: true, title: 'Edit help article' },
+        },
+        {
+          path: 'help-center/tags',
+          name: 'platform.help-center.tags',
+          component: () => import('@/pages/platform/HelpTagsPage.vue'),
+          meta: { requiresPlatform: true, title: 'Help tags' },
+        },
+        {
+          path: 'help-center/feedback',
+          name: 'platform.help-center.feedback',
+          component: () => import('@/pages/platform/HelpFeedbackReviewPage.vue'),
+          meta: { requiresPlatform: true, title: 'Help feedback' },
+        },
+        {
+          path: 'help-center/analytics',
+          name: 'platform.help-center.analytics',
+          component: () => import('@/pages/platform/HelpAnalyticsPage.vue'),
+          meta: { requiresPlatform: true, title: 'Help analytics' },
         },
       ],
     },

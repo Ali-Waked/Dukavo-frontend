@@ -53,6 +53,10 @@ export const PERMISSIONS = {
     view: 'whatsapp.view',
     manage: 'whatsapp.manage',
   },
+  integrations: {
+    view: 'integrations.view',
+    manage: 'integrations.manage',
+  },
   stores: {
     view: 'stores.view',
     manage: 'stores.manage',
@@ -95,9 +99,36 @@ export const PERMISSIONS = {
     view: 'platform_payments.view',
     manage: 'platform_payments.manage',
   },
+  integrationsAdmin: {
+    view: 'integrations_admin.view',
+    manage: 'integrations_admin.manage',
+  },
   ai: {
     use: 'ai.use',
     approve: 'ai.approve',
+  },
+  aiSettings: {
+    view: 'ai_settings.view',
+    manage: 'ai_settings.manage',
+  },
+  aiAdmin: {
+    view: 'ai_admin.view',
+    manage: 'ai_admin.manage',
+    rotate: 'ai_admin.rotate',
+  },
+  platformSettings: {
+    view: 'platform_settings.view',
+    update: 'platform_settings.update',
+    secrets: 'platform_settings.secrets',
+    test: 'platform_settings.test',
+  },
+  platformFeatures: {
+    view: 'platform_features.view',
+    manage: 'platform_features.manage',
+  },
+  platformSecurity: {
+    view: 'platform_security.view',
+    manage: 'platform_security.manage',
   },
 } as const satisfies Record<string, Record<string, string>>
 
@@ -127,6 +158,7 @@ export const PERMISSION_MODULES: Array<{
   { module: 'conversations', labelKey: 'permission.module.conversations', permissions: [PERMISSIONS.conversations.view, PERMISSIONS.conversations.reply, PERMISSIONS.conversations.assign] },
   { module: 'recovery', labelKey: 'permission.module.recovery', permissions: [PERMISSIONS.recovery.view, PERMISSIONS.recovery.manage] },
   { module: 'whatsapp', labelKey: 'permission.module.whatsapp', permissions: [PERMISSIONS.whatsapp.view, PERMISSIONS.whatsapp.manage] },
+  { module: 'integrations', labelKey: 'permission.module.integrations', permissions: [PERMISSIONS.integrations.view, PERMISSIONS.integrations.manage] },
   { module: 'stores', labelKey: 'permission.module.stores', permissions: [PERMISSIONS.stores.view, PERMISSIONS.stores.manage] },
   { module: 'storefront', labelKey: 'permission.module.storefront', permissions: [PERMISSIONS.storefront.view, PERMISSIONS.storefront.manage] },
   { module: 'shipping', labelKey: 'permission.module.shipping', permissions: [PERMISSIONS.shipping.view, PERMISSIONS.shipping.manage] },
@@ -136,5 +168,11 @@ export const PERMISSION_MODULES: Array<{
   { module: 'audit', labelKey: 'permission.module.audit', permissions: [PERMISSIONS.audit.view] },
   { module: 'settings', labelKey: 'permission.module.settings', permissions: [PERMISSIONS.settings.view, PERMISSIONS.settings.manage] },
   { module: 'platformPayments', labelKey: 'permission.module.platformPayments', permissions: [PERMISSIONS.platformPayments.view, PERMISSIONS.platformPayments.manage] },
+  { module: 'integrationsAdmin', labelKey: 'permission.module.integrationsAdmin', permissions: [PERMISSIONS.integrationsAdmin.view, PERMISSIONS.integrationsAdmin.manage] },
   { module: 'ai', labelKey: 'permission.module.ai', permissions: [PERMISSIONS.ai.use, PERMISSIONS.ai.approve] },
+  { module: 'aiSettings', labelKey: 'permission.module.aiSettings', permissions: [PERMISSIONS.aiSettings.view, PERMISSIONS.aiSettings.manage] },
+  { module: 'aiAdmin', labelKey: 'permission.module.aiAdmin', permissions: [PERMISSIONS.aiAdmin.view, PERMISSIONS.aiAdmin.manage, PERMISSIONS.aiAdmin.rotate] },
+  { module: 'platformSettings', labelKey: 'permission.module.platformSettings', permissions: [PERMISSIONS.platformSettings.view, PERMISSIONS.platformSettings.update, PERMISSIONS.platformSettings.secrets, PERMISSIONS.platformSettings.test] },
+  { module: 'platformFeatures', labelKey: 'permission.module.platformFeatures', permissions: [PERMISSIONS.platformFeatures.view, PERMISSIONS.platformFeatures.manage] },
+  { module: 'platformSecurity', labelKey: 'permission.module.platformSecurity', permissions: [PERMISSIONS.platformSecurity.view, PERMISSIONS.platformSecurity.manage] },
 ]

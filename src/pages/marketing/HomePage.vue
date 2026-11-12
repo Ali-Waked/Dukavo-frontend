@@ -20,6 +20,7 @@ import WaveUnderline from '@/components/motion/WaveUnderline.vue'
 import DashboardMockup from '@/components/marketing/home/DashboardMockup.vue'
 import HomeStory from '@/components/marketing/home/HomeStory.vue'
 import HomeCompare from '@/components/marketing/home/HomeCompare.vue'
+import HomeChannels from '@/components/marketing/home/HomeChannels.vue'
 import HomeFeatures from '@/components/marketing/home/HomeFeatures.vue'
 import HomeAi from '@/components/marketing/home/HomeAi.vue'
 import HomePricing from '@/components/marketing/home/HomePricing.vue'
@@ -48,6 +49,10 @@ const marqueeItems = [
   'marketing.home.marqueeOrders',
   'marketing.home.marqueeCustomers',
   'marketing.home.marqueeConversations',
+  'marketing.home.marqueeChannels',
+  'marketing.home.marqueeStorefront',
+  'marketing.home.marqueeAi',
+  'marketing.home.marqueeAutomation',
   'marketing.home.marqueeTeam',
   'marketing.home.marqueeReports',
 ] as const
@@ -205,6 +210,9 @@ onMounted(() => {
 
     <!-- Before / after -->
     <HomeCompare />
+
+    <!-- Channels + storefront -->
+    <HomeChannels />
 
     <!-- Feature bento -->
     <HomeFeatures />

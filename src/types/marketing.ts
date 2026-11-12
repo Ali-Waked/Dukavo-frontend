@@ -13,11 +13,27 @@ import type {
   WaitlistStatus,
 } from '@/types/enums'
 
+/**
+ * How a capability can honestly be described on the public site.
+ *
+ * - `available`   — released and usable once its prerequisites are met.
+ * - `partial`     — released in part; the note says exactly what is missing.
+ * - `coming_soon` — not released; never written as an instruction.
+ */
+export type FeatureAvailability = 'available' | 'partial' | 'coming_soon'
+
 export interface MarketingFeature {
   slug: string
+  /** Backend grouping key, e.g. `catalogue`, `channels`, `ai`. */
+  category: string
   name: string
   description: string
   status: 'available' | 'coming_soon'
+  availability: FeatureAvailability
+  /** True when a merchant must connect an account or enable a setting first. */
+  requires_configuration: boolean
+  /** One-line caveat shown beside the badge; null when there is nothing to add. */
+  note: string | null
 }
 
 /* ------------------------------------------------------------ pricing */

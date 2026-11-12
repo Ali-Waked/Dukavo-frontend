@@ -4,11 +4,15 @@ import {
   login as loginRequest,
   logout as logoutRequest,
   fetchSession,
+  verifyTwoFactorChallenge,
 } from '@/services/authService'
 import { setAccessToken, setTenantSlug } from '@/lib/axiosClient'
 import { resolveAuthDestination } from '@/lib/authDestination'
+import { setLocale } from '@/i18n'
+import { applyDisplayPreferences } from '@/lib/displayPreferences'
 import { setActiveCurrency, setPreferredCurrency } from '@/utils/currency'
-import type { Session } from '@/types/auth'
+import { useUiStore } from '@/stores/uiStore'
+import type { Session, TwoFactorChallenge } from '@/types/auth'
 
 /**
  * The signed-in identity, and the boot flow that produces it.
@@ -103,6 +107,17 @@ export const useAuthStore = defineStore('auth', () => {
   /** The one route the account should land on, used by guards and sign-in. */
   const homeDestination = computed(() => resolveAuthDestination(session.value))
 
+  /**
+   * True until the account confirms or dismisses its first-login preferences.
+   *
+   * This drives an invitation on the dashboard and the post-login hand-off; it
+   * never gates a route. A skipped flow is marked complete server-side, so the
+   * prompt cannot return.
+   */
+  const needsOnboarding = computed(
+    () => session.value !== null && session.value.user.preferences_initialized_at == null,
+  )
+
   const roles = computed(() => {
     const activeId = activeTenant.value?.id ?? null
     return session.value?.roles.find((entry) => entry.tenant_id === activeId)?.roles ?? []
@@ -116,6 +131,18 @@ export const useAuthStore = defineStore('auth', () => {
     // The person's own display currency is a separate preference used by
     // personal and platform surfaces; it never feeds workspace formatting.
     setPreferredCurrency(next.user.preferred_currency)
+
+    // A schema default is not a choice. Until the account has completed (or
+    // skipped) onboarding, the browser's language, theme and formats stay in
+    // place; only a saved preference is allowed to override them.
+    if (next.user.preferences_initialized_at != null) {
+      if (next.user.locale === 'en' || next.user.locale === 'ar') {
+        setLocale(next.user.locale)
+      }
+
+      useUiStore().setTheme(next.user.theme ?? 'system')
+      applyDisplayPreferences(next.user.date_format, next.user.time_format)
+    }
   }
 
   async function fetchMe(): Promise<Session> {
@@ -136,44 +163,97 @@ export const useAuthStore = defineStore('auth', () => {
     return fetchMe()
   }
 
-  async function login(email: string, password: string, remember = true): Promise<void> {
+  /**
+   * Complete a password sign-in.
+   *
+   * Returns a challenge instead of a session when the account has a confirmed
+   * second factor. The caller must then collect the code and call
+   * {@link completeTwoFactor}; no credential exists until that succeeds.
+   */
+  async function login(
+    email: string,
+    password: string,
+    remember = true,
+  ): Promise<TwoFactorChallenge | null> {
     loading.value = true
     try {
-      const { token } = await loginRequest({ email, password })
-      if (!token) {
-        throw new Error('Sign-in succeeded without a token.')
-      }
-      setAccessToken(token)
-      persistToken(token, remember)
+      const result = await loginRequest({ email, password })
 
-      // Re-attach a remembered workspace before booting: `me` reports the
-      // active tenant from X-Tenant. A platform operator with no remembered
-      // workspace stays in platform mode, which is the whole point of keeping
-      // the two dashboards apart.
-      setTenantSlug(readTenantSlug())
-
-      const next = await fetchMe()
-
-      if (next.user.is_platform_user) {
-        // A platform operator starts at platform level on every fresh sign-in.
-        // They may deliberately open a workspace afterwards; that choice is
-        // preserved across refreshes, but it never changes where login lands.
-        await enterPlatformMode()
-      } else {
-        // Always land inside an active tenant: the remembered choice when the
-        // account still holds it, otherwise the first active membership.
-        // Suspended workspaces are never selected — their status page is the
-        // honest destination, not a dashboard whose requests would all fail.
-        const active = next.tenants.filter((entry) => entry.status === 'active' && entry.is_active !== false)
-        const pick =
-          active.find((entry) => entry.slug === readTenantSlug()) ?? active[0]
-        if (pick) {
-          await switchTenant(pick.slug)
+      if (result.two_factor_required && result.challenge_token) {
+        return {
+          two_factor_required: true,
+          challenge_token: result.challenge_token,
+          expires_at: result.expires_at ?? '',
+          methods: result.methods ?? ['totp', 'recovery_code'],
         }
       }
+
+      if (!result.token) {
+        throw new Error('Sign-in succeeded without a token.')
+      }
+
+      await establishSession(result.token, remember)
+      return null
     } finally {
       loading.value = false
       initialised.value = true
+    }
+  }
+
+  /** Exchange a pending challenge for the account's real session. */
+  async function completeTwoFactor(
+    challengeToken: string,
+    options: { code?: string; recoveryCode?: string },
+    remember = true,
+  ): Promise<void> {
+    loading.value = true
+    try {
+      const result = await verifyTwoFactorChallenge({
+        challenge_token: challengeToken,
+        ...(options.code ? { code: options.code } : {}),
+        ...(options.recoveryCode ? { recovery_code: options.recoveryCode } : {}),
+      })
+
+      if (!result.token) {
+        throw new Error('The challenge was accepted without a session token.')
+      }
+
+      await establishSession(result.token, remember)
+    } finally {
+      loading.value = false
+      initialised.value = true
+    }
+  }
+
+  /** Persist a token, boot `/me`, and choose the landing context. */
+  async function establishSession(token: string, remember: boolean): Promise<void> {
+    setAccessToken(token)
+    persistToken(token, remember)
+
+    // Re-attach a remembered workspace before booting: `me` reports the
+    // active tenant from X-Tenant. A platform operator with no remembered
+    // workspace stays in platform mode, which is the whole point of keeping
+    // the two dashboards apart.
+    setTenantSlug(readTenantSlug())
+
+    const next = await fetchMe()
+
+    if (next.user.is_platform_user) {
+      // A platform operator starts at platform level on every fresh sign-in.
+      // They may deliberately open a workspace afterwards; that choice is
+      // preserved across refreshes, but it never changes where login lands.
+      await enterPlatformMode()
+    } else {
+      // Always land inside an active tenant: the remembered choice when the
+      // account still holds it, otherwise the first active membership.
+      // Suspended workspaces are never selected — their status page is the
+      // honest destination, not a dashboard whose requests would all fail.
+      const active = next.tenants.filter((entry) => entry.status === 'active' && entry.is_active !== false)
+      const pick =
+        active.find((entry) => entry.slug === readTenantSlug()) ?? active[0]
+      if (pick) {
+        await switchTenant(pick.slug)
+      }
     }
   }
 
@@ -287,12 +367,14 @@ export const useAuthStore = defineStore('auth', () => {
     isPlatformUser,
     isPlatformMode,
     homeDestination,
+    needsOnboarding,
     user,
     tenants,
     activeTenant,
     permissions,
     roles,
     login,
+    completeTwoFactor,
     logout,
     bootstrap,
     refreshSession,

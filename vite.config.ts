@@ -22,10 +22,6 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: backendUrl,
           changeOrigin: true,
-          // TEMP: production debugging
-          ...(backendUrl.startsWith('https:')
-            ? { secure: true, cookieDomainRewrite: '' }
-            : {}),
         },
         // Sanctum's CSRF cookie endpoint lives outside /api. Without it the
         // browser holds no XSRF token and every stateful request is rejected
@@ -33,10 +29,13 @@ export default defineConfig(({ mode }) => {
         '/sanctum': {
           target: backendUrl,
           changeOrigin: true,
-          // TEMP: production debugging
-          ...(backendUrl.startsWith('https:')
-            ? { secure: true, cookieDomainRewrite: '' }
-            : {}),
+        },
+        // Uploaded covers and other public-disk media are served by Laravel
+        // from /storage. The SPA resolves relative media against the API
+        // origin, so in development those URLs have to be proxied too.
+        '/storage': {
+          target: backendUrl,
+          changeOrigin: true,
         },
       },
     },

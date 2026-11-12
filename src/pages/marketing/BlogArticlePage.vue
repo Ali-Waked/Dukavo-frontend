@@ -13,15 +13,23 @@ import {
   Newspaper,
 } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useLocaleRefresh } from '@/composables/useLocaleRefresh'
 import { useSeo } from '@/composables/useSeo'
 import { ApiError } from '@/lib/axiosClient'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import Breadcrumbs from '@/components/marketing/Breadcrumbs.vue'
 import BlogCard from '@/components/marketing/BlogCard.vue'
+import BlogCover from '@/components/marketing/BlogCover.vue'
 import { fetchPublicNewsletter, fetchPublicNewsletters } from '@/services/marketingService'
 import type { NewsletterArticle, NewsletterSummary } from '@/types/marketing'
 import { formatDate } from '@/utils/format'
+import {
+  contentDirection,
+  localizedArticleBody,
+  localizedNewsletterExcerpt,
+  localizedNewsletterTitle,
+} from '@/utils/localizedContent'
 
 interface TocItem {
   id: string
@@ -39,7 +47,7 @@ interface TocItem {
  * archive and exclude the current slug.
  */
 
-const { t } = useI18n()
+const { t, locale, dir } = useI18n()
 const { set: setSeo } = useSeo()
 const route = useRoute()
 
@@ -53,12 +61,19 @@ const toc = ref<TocItem[]>([])
 const activeId = ref('')
 const copied = ref(false)
 
+const articleTitle = computed(() => (edition.value ? localizedNewsletterTitle(edition.value, locale.value) : ''))
+const articleExcerpt = computed(() =>
+  edition.value ? localizedNewsletterExcerpt(edition.value, locale.value) : '',
+)
+const articleBody = computed(() => (edition.value ? localizedArticleBody(edition.value, locale.value) : ''))
+const articleDir = computed(() => contentDirection(edition.value?.locale, dir.value))
+
 let observer: IntersectionObserver | null = null
 let copyTimer: ReturnType<typeof setTimeout> | null = null
 
 const slug = computed(() => String(route.params.slug ?? ''))
 const shareUrl = computed(() => (typeof window === 'undefined' ? '' : window.location.href))
-const shareText = computed(() => edition.value?.title ?? '')
+const shareText = computed(() => articleTitle.value)
 const encodedUrl = computed(() => encodeURIComponent(shareUrl.value))
 const encodedText = computed(() => encodeURIComponent(shareText.value))
 
@@ -142,31 +157,39 @@ async function loadRelated(): Promise<void> {
   }
 }
 
-async function load(): Promise<void> {
-  loading.value = true
+async function load(options: { preserve?: boolean } = {}): Promise<void> {
+  const preserve = options.preserve === true && edition.value !== null
+
+  loading.value = !preserve
   notFound.value = false
   error.value = null
-  edition.value = null
-  toc.value = []
-  copied.value = false
-  teardownObserver()
+
+  if (!preserve) {
+    edition.value = null
+    toc.value = []
+    copied.value = false
+    teardownObserver()
+  }
 
   try {
     const result = await fetchPublicNewsletter(slug.value)
     edition.value = result
 
+    const displayTitle = localizedNewsletterTitle(result, locale.value)
+    const displayExcerpt = localizedNewsletterExcerpt(result, locale.value)
     const articleUrl = `${window.location.origin}/blog/${result.slug}`
+
     setSeo({
-      title: result.meta_title || result.title,
-      description: result.meta_description || result.excerpt || undefined,
+      title: result.meta_title || displayTitle,
+      description: result.meta_description || displayExcerpt || undefined,
       canonical: articleUrl,
       image: result.cover_image_url,
       type: 'article',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'Article',
-        headline: result.title,
-        description: result.meta_description || result.excerpt || undefined,
+        headline: displayTitle,
+        description: result.meta_description || displayExcerpt || undefined,
         image: result.cover_image_url || undefined,
         datePublished: result.published_at || undefined,
         dateModified: result.updated_at || result.published_at || undefined,
@@ -211,6 +234,11 @@ onMounted(() => {
 
 watch(slug, () => void load())
 
+// Language changes keep the current article painted while the translated copy
+// arrives, then replace it in place; clearing `edition` here would make the
+// whole page collapse to a skeleton on every switch.
+useLocaleRefresh(() => load({ preserve: true }))
+
 onBeforeUnmount(() => {
   teardownObserver()
   if (copyTimer) clearTimeout(copyTimer)
@@ -223,7 +251,7 @@ onBeforeUnmount(() => {
       <Breadcrumbs
         :items="[
           { label: t('blog.title'), to: '/blog' },
-          { label: edition?.title ?? t('blog.articleFallback') },
+          { label: articleTitle || t('blog.articleFallback') },
         ]"
         class="mb-8"
       />
@@ -252,17 +280,22 @@ onBeforeUnmount(() => {
 
       <div v-else-if="error" class="mx-auto max-w-md text-center">
         <p class="text-muted">{{ error }}</p>
-        <BaseButton class="mt-4" variant="secondary" @click="load">{{ t('action.retry') }}</BaseButton>
+        <BaseButton class="mt-4" variant="secondary" @click="load()">{{ t('action.retry') }}</BaseButton>
       </div>
 
-      <article v-else-if="edition" class="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-12">
+      <article
+        v-else-if="edition"
+        :dir="articleDir"
+        :lang="edition.locale ?? locale"
+        class="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-12"
+      >
         <div class="min-w-0">
           <header data-aos="fade-up">
             <p class="text-caption font-semibold uppercase tracking-[0.14em] text-brand-ink">
               {{ t('blog.edition') }}
             </p>
-            <h1 class="mt-3 text-display font-semibold tracking-tight text-ink">{{ edition.title }}</h1>
-            <p v-if="edition.excerpt" class="mt-4 text-lead text-muted">{{ edition.excerpt }}</p>
+            <h1 class="mt-3 text-display font-semibold tracking-tight text-ink">{{ articleTitle }}</h1>
+            <p v-if="articleExcerpt" class="mt-4 text-lead text-muted">{{ articleExcerpt }}</p>
 
             <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-small text-subtle">
               <span>{{ t('blog.byTeam') }}</span>
@@ -276,17 +309,21 @@ onBeforeUnmount(() => {
             </div>
           </header>
 
-          <img
+          <div
             v-if="edition.cover_image_url"
-            :src="edition.cover_image_url"
-            :alt="edition.title"
-            decoding="async"
-            class="mt-8 aspect-[16/8] w-full rounded-2xl object-cover"
+            class="mt-8 aspect-[16/8] w-full overflow-hidden rounded-2xl"
             data-aos="fade-up"
-          />
+          >
+            <BlogCover
+              :src="edition.cover_image_url"
+              :alt="articleTitle"
+              :label="t('blog.edition')"
+              loading="eager"
+            />
+          </div>
 
           <!-- Sanitised server-side against a prose allow-list. -->
-          <div ref="bodyEl" class="rich-content mt-8" v-html="edition.body" />
+          <div ref="bodyEl" class="rich-content mt-8" v-html="articleBody" />
 
           <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
             <BaseButton variant="ghost" :icon="ArrowLeft" to="/blog">

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { CircleMinus, LoaderCircle, RefreshCw } from '@/components/icons'
+import { CheckCircle2, CircleMinus, Info, LoaderCircle, RefreshCw, Settings } from '@/components/icons'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
-import { useI18n } from '@/i18n'
+import { hasMessage, useI18n, type MessageKey } from '@/i18n'
+import { useLocaleRefresh } from '@/composables/useLocaleRefresh'
 import { useSeo } from '@/composables/useSeo'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import PageHero from '@/components/marketing/PageHero.vue'
@@ -14,8 +16,8 @@ import SectionHeading from '@/components/marketing/SectionHeading.vue'
 import PricingCard from '@/components/marketing/PricingCard.vue'
 import FaqAccordion from '@/components/marketing/FaqAccordion.vue'
 import CtaSection from '@/components/marketing/CtaSection.vue'
-import { fetchPublicFaq, fetchPublicPricing } from '@/services/marketingService'
-import type { FaqEntry, PricingPlan } from '@/types/marketing'
+import { fetchPublicFaq, fetchPublicFeatures, fetchPublicPricing } from '@/services/marketingService'
+import type { FaqEntry, MarketingFeature, PricingPlan } from '@/types/marketing'
 
 /**
  * Public pricing.
@@ -24,6 +26,10 @@ import type { FaqEntry, PricingPlan } from '@/types/marketing'
  * published. A null price is a real state ("not decided yet"), never zero, and
  * onboarding is invite-only — every plan routes to the waitlist carrying its
  * slug instead of implying a checkout that does not exist.
+ *
+ * Because no plan-specific entitlement is enforced yet, a comparison table
+ * would be fiction. The capability section below instead states what every
+ * tenant can use today, what needs provider setup, and what is still planned.
  */
 
 const { t } = useI18n()
@@ -31,12 +37,45 @@ const { set: setSeo } = useSeo()
 
 const plans = ref<PricingPlan[]>([])
 const faq = ref<FaqEntry[]>([])
+const features = ref<MarketingFeature[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
 const sorted = computed(() =>
   plans.value.filter((plan) => plan.active).sort((a, b) => a.sort_order - b.sort_order),
 )
+
+interface CapabilityGroup {
+  id: string
+  titleKey: MessageKey
+  features: MarketingFeature[]
+  tone: 'success' | 'neutral' | 'info'
+}
+
+const capabilityGroups = computed<CapabilityGroup[]>(() => {
+  const available = features.value.filter(
+    (feature) => feature.availability === 'available' && !feature.requires_configuration,
+  )
+  const setup = features.value.filter(
+    (feature) => feature.availability === 'available' && feature.requires_configuration,
+  )
+  const partial = features.value.filter((feature) => feature.availability === 'partial')
+  const planned = features.value.filter((feature) => feature.availability === 'coming_soon')
+
+  const groups: CapabilityGroup[] = [
+    { id: 'available', titleKey: 'pricing.capabilityAvailable', features: available, tone: 'success' },
+    { id: 'setup', titleKey: 'pricing.capabilitySetup', features: setup, tone: 'neutral' },
+    { id: 'partial', titleKey: 'pricing.capabilityPartial', features: partial, tone: 'neutral' },
+    { id: 'planned', titleKey: 'pricing.capabilityPlanned', features: planned, tone: 'info' },
+  ]
+
+  return groups.filter((group) => group.features.length > 0)
+})
+
+function featureName(feature: MarketingFeature): string {
+  const key = `marketing.features.item.${feature.slug}.name`
+  return hasMessage(key) ? t(key) : feature.name
+}
 
 const pricingFaq = computed(() => {
   const relevant = faq.value.filter((entry) => {
@@ -62,6 +101,27 @@ async function load(): Promise<void> {
   }
 }
 
+async function loadFeatures(): Promise<void> {
+  try {
+    const result = await fetchPublicFeatures()
+    features.value = result.features
+  } catch {
+    features.value = []
+  }
+}
+
+async function loadFaq(): Promise<void> {
+  try {
+    faq.value = await fetchPublicFaq()
+  } catch {
+    faq.value = []
+  }
+}
+
+// FAQ copy is resolved from the request locale, so it has to be refetched on a
+// language switch. Plans are not localized, so only the FAQ is reloaded.
+useLocaleRefresh(loadFaq)
+
 onMounted(async () => {
   setSeo({
     title: t('pricing.title'),
@@ -69,16 +129,7 @@ onMounted(async () => {
     type: 'website',
   })
   AOS.init({ duration: 600, easing: 'ease-out-quart', once: true, offset: 120 })
-  await Promise.all([
-    load(),
-    fetchPublicFaq()
-      .then((entries) => {
-        faq.value = entries
-      })
-      .catch(() => {
-        faq.value = []
-      }),
-  ])
+  await Promise.all([load(), loadFaq(), loadFeatures()])
 })
 </script>
 
@@ -130,6 +181,63 @@ onMounted(async () => {
 
         <p class="mx-auto mt-8 max-w-2xl text-center text-small text-muted">
           {{ t('pricing.taxNote') }}
+        </p>
+      </div>
+    </section>
+
+    <section v-if="capabilityGroups.length > 0" class="border-t border-line bg-surface-2 py-16 md:py-24">
+      <div class="mx-auto max-w-6xl px-4 md:px-6">
+        <SectionHeading
+          :eyebrow="t('pricing.capabilityEyebrow')"
+          :title="t('pricing.capabilityTitle')"
+          :description="t('pricing.capabilityBody')"
+        />
+
+        <div class="mt-10 grid gap-5 sm:grid-cols-2">
+          <article
+            v-for="(group, index) in capabilityGroups"
+            :key="group.id"
+            class="surface flex flex-col p-6"
+            data-aos="fade-up"
+            :data-aos-delay="index * 50"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="text-h3 font-semibold text-ink">{{ t(group.titleKey) }}</h3>
+              <BaseBadge :tone="group.tone" size="sm">{{ group.features.length }}</BaseBadge>
+            </div>
+
+            <ul class="mt-4 space-y-2.5">
+              <li
+                v-for="feature in group.features"
+                :key="feature.slug"
+                class="flex items-start gap-2 text-small text-ink"
+              >
+                <CheckCircle2
+                  v-if="group.id === 'available'"
+                  class="mt-0.5 size-3.5 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                <Settings
+                  v-else-if="group.id === 'setup'"
+                  class="mt-0.5 size-3.5 shrink-0 text-muted"
+                  aria-hidden="true"
+                />
+                <Info
+                  v-else
+                  class="mt-0.5 size-3.5 shrink-0 text-muted"
+                  aria-hidden="true"
+                />
+                <span>
+                  {{ featureName(feature) }}
+                  <span v-if="feature.note" class="block text-caption text-subtle">{{ feature.note }}</span>
+                </span>
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <p class="mx-auto mt-8 max-w-2xl text-center text-small text-muted">
+          {{ t('pricing.capabilityNote') }}
         </p>
       </div>
     </section>

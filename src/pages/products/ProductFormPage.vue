@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -29,6 +30,7 @@ import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
+import LocalizedContentEditor from '@/components/translation/LocalizedContentEditor.vue'
 import { fetchCategories } from '@/services/categoryService'
 import { fetchStores } from '@/services/storeService'
 import {
@@ -94,10 +96,29 @@ const categories = ref<Category[]>([])
 const stores = ref<Store[]>([])
 const storeId = ref('')
 
+/**
+ * The canonical language the product's source copy is written in. The store's
+ * own default wins; the server uses the same rule when it detects the source.
+ */
+const productStoreDefaultLocale = computed(() => {
+  const home = product.value?.store_id
+  const match = home == null ? undefined : stores.value.find((store) => store.id === home)
+
+  return match?.default_locale ?? stores.value.find((store) => store.is_default)?.default_locale ?? null
+})
+
 const name = ref('')
 const slug = ref('')
 const sku = ref('')
 const description = ref('')
+const shortDescription = ref('')
+const highlights = ref('')
+const features = ref('')
+const specifications = ref('')
+const tags = ref('')
+const seoTitle = ref('')
+const seoDescription = ref('')
+const seoKeywords = ref('')
 const status = ref<string>('draft')
 const categoryId = ref('')
 const price = ref('')
@@ -107,6 +128,7 @@ const isTaxable = ref(true)
 interface VariantRow {
   id?: number
   name: string
+  description: string
   sku: string
   barcode: string
   price: string
@@ -123,6 +145,19 @@ const pendingPreviews = ref<string[]>([])
 const imageError = ref<string | null>(null)
 const uploadingImages = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
+const imageCopySaving = ref<number | null>(null)
+const variantTranslationId = ref<number | null>(null)
+const imageTranslationId = ref<number | null>(null)
+
+// The rows the variant and image language modals are currently editing. They
+// are looked up from the live lists so a translation save is always tied to a
+// record that still belongs to this product.
+const variantTranslationTarget = computed(
+  () => variants.value.find((variant) => variant.id === variantTranslationId.value) ?? null,
+)
+const imageTranslationTarget = computed(
+  () => existingImages.value.find((image) => image.id === imageTranslationId.value) ?? null,
+)
 
 const nameError = ref<string | null>(null)
 const slugError = ref<string | null>(null)
@@ -161,7 +196,6 @@ const statusOptions = computed(() => [
   { value: 'active', label: t('status.product.active') },
   { value: 'archived', label: t('status.product.archived') },
 ])
-
 const categoryOptions = computed(() => [
   { value: '', label: t('common.none') },
   ...categories.value.map((category) => ({ value: String(category.id), label: category.name })),
@@ -251,6 +285,16 @@ function prefill(loaded: Product): void {
   slug.value = loaded.slug
   sku.value = loaded.sku ?? ''
   description.value = loaded.description ?? ''
+  shortDescription.value = loaded.short_description ?? ''
+  highlights.value = (loaded.highlights ?? []).join('\n')
+  features.value = (loaded.features ?? []).join('\n')
+  specifications.value = (loaded.specifications ?? [])
+    .map((row) => `${row.label}: ${row.value}`)
+    .join('\n')
+  tags.value = (loaded.tags ?? []).join(', ')
+  seoTitle.value = loaded.seo_title ?? ''
+  seoDescription.value = loaded.seo_description ?? ''
+  seoKeywords.value = loaded.seo_keywords ?? ''
   status.value = loaded.status
   categoryId.value = loaded.category_id === null ? '' : String(loaded.category_id)
   price.value = String(loaded.price)
@@ -260,6 +304,7 @@ function prefill(loaded: Product): void {
   variants.value = (loaded.variants ?? []).map((variant) => ({
     id: variant.id,
     name: variant.name,
+    description: variant.description ?? '',
     sku: variant.sku ?? '',
     barcode: variant.barcode ?? '',
     price: String(variant.price),
@@ -277,6 +322,14 @@ function resetForm(): void {
   slug.value = ''
   sku.value = ''
   description.value = ''
+  shortDescription.value = ''
+  highlights.value = ''
+  features.value = ''
+  specifications.value = ''
+  tags.value = ''
+  seoTitle.value = ''
+  seoDescription.value = ''
+  seoKeywords.value = ''
   status.value = 'draft'
   categoryId.value = ''
   price.value = ''
@@ -292,6 +345,7 @@ function resetForm(): void {
 function emptyVariant(isDefault = false): VariantRow {
   return {
     name: '',
+    description: '',
     sku: '',
     barcode: '',
     price: '',
@@ -426,6 +480,34 @@ async function makePrimary(image: ProductImage): Promise<void> {
   }
 }
 
+/**
+ * Save the canonical alt text and caption for one image.
+ *
+ * The per-language versions are edited in the image translation modal; these
+ * two fields are the source copy every language falls back to.
+ */
+async function saveImageCopy(image: ProductImage): Promise<void> {
+  const target = editingSlug.value
+  if (target === null) return
+
+  imageCopySaving.value = image.id
+  try {
+    const updated = await updateProductImage(target, image.id, {
+      alt_text: image.alt_text?.trim() || null,
+      caption: image.caption?.trim() || null,
+    })
+    existingImages.value = existingImages.value.map((candidate) =>
+      candidate.id === updated.id ? updated : candidate,
+    )
+    toast.success(t('products.imageCopySaved'))
+  } catch (caught) {
+    imageError.value =
+      caught instanceof ApiError && caught.message ? caught.message : t('products.imageCopyError')
+  } finally {
+    imageCopySaving.value = null
+  }
+}
+
 /* ---------------------------------------------------------------- validate */
 
 function clearErrors(): void {
@@ -486,10 +568,47 @@ function validate(): boolean {
 
 /* ------------------------------------------------------------------ submit */
 
+/** Newline-separated list → trimmed non-empty lines. */
+function linesOf(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '')
+}
+
+/** Comma-separated tags → trimmed non-empty tags. */
+function tagsOf(value: string): string[] {
+  return value
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter((tag) => tag !== '')
+}
+
+/** `Label: value` lines → the canonical specification table. */
+function specificationsOf(value: string): Array<{ label: string; value: string }> {
+  return linesOf(value)
+    .map((line) => {
+      const separator = line.indexOf(':')
+
+      return separator === -1
+        ? { label: line, value: '' }
+        : { label: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() }
+    })
+    .filter((row) => row.label !== '')
+}
+
 function buildPayload(): ProductPayload {
   const payload: ProductPayload = {
     name: name.value.trim(),
     description: description.value.trim() || null,
+    short_description: shortDescription.value.trim() || null,
+    highlights: linesOf(highlights.value),
+    features: linesOf(features.value),
+    specifications: specificationsOf(specifications.value),
+    tags: tagsOf(tags.value),
+    seo_title: seoTitle.value.trim() || null,
+    seo_description: seoDescription.value.trim() || null,
+    seo_keywords: seoKeywords.value.trim() || null,
     status: status.value as ProductStatus,
     price: Number(price.value),
     is_taxable: isTaxable.value,
@@ -497,6 +616,7 @@ function buildPayload(): ProductPayload {
     variants: variants.value.map((variant) => {
       const row: NonNullable<ProductPayload['variants']>[number] = {
         name: variant.name.trim(),
+        description: variant.description.trim() || null,
         price: Number(variant.price),
         sku: variant.sku.trim() || null,
         barcode: variant.barcode.trim() || null,
@@ -705,6 +825,7 @@ onBeforeUnmount(revokePending)
     <template v-else>
       <PageHeader :title="isEditing ? t('products.edit') : t('products.create')">
         <template #actions>
+          <ContextualHelpLink topic="products" />
           <BaseButton
             v-if="isEditing && product"
             variant="secondary"
@@ -760,11 +881,72 @@ onBeforeUnmount(revokePending)
                 :rows="4"
               />
 
+              <BaseTextarea
+                v-model="shortDescription"
+                :label="t('products.shortDescription')"
+                :hint="t('products.shortDescriptionHint')"
+                :rows="2"
+              />
+
               <BaseSelect
                 v-model="status"
                 :label="t('common.status')"
                 :options="statusOptions"
               />
+            </div>
+
+            <!-- Localisable copy beyond the description -->
+            <div class="space-y-4 border-t border-line pt-6">
+              <h2 class="text-h4 font-semibold text-ink">{{ t('products.content') }}</h2>
+
+              <BaseTextarea
+                v-model="highlights"
+                :label="t('products.highlights')"
+                :hint="t('products.linesHint')"
+                :rows="3"
+              />
+
+              <BaseTextarea
+                v-model="features"
+                :label="t('products.features')"
+                :hint="t('products.linesHint')"
+                :rows="3"
+              />
+
+              <BaseTextarea
+                v-model="specifications"
+                :label="t('products.specifications')"
+                :hint="t('products.specificationsHint')"
+                :rows="4"
+              />
+
+              <BaseInput
+                v-model="tags"
+                :label="t('products.tags')"
+                :hint="t('products.tagsHint')"
+              />
+
+              <div class="space-y-4 rounded-lg border border-line bg-surface-2 p-4">
+                <h3 class="text-small font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('products.seo') }}
+                </h3>
+
+                <BaseInput v-model="seoTitle" :label="t('products.seoTitle')" :maxlength="255" />
+
+                <BaseTextarea
+                  v-model="seoDescription"
+                  :label="t('products.seoDescription')"
+                  :rows="2"
+                  :maxlength="500"
+                />
+
+                <BaseInput
+                  v-model="seoKeywords"
+                  :label="t('products.seoKeywords')"
+                  :hint="t('products.tagsHint')"
+                  :maxlength="500"
+                />
+              </div>
             </div>
 
             <!-- Pricing -->
@@ -859,6 +1041,16 @@ onBeforeUnmount(revokePending)
                     </button>
 
                     <button
+                      v-if="isEditing && variant.id"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 text-small font-medium text-muted transition hover:text-ink"
+                      @click="variantTranslationId = variant.id ?? null"
+                    >
+                      <Globe class="size-4" aria-hidden="true" />
+                      {{ t('products.translate') }}
+                    </button>
+
+                    <button
                       v-if="variants.length > 1"
                       type="button"
                       class="btn-icon text-danger-ink"
@@ -896,6 +1088,15 @@ onBeforeUnmount(revokePending)
                       step="0.01"
                       :label="t('products.variantCost')"
                       :hint="t('common.optional')"
+                    />
+                  </div>
+
+                  <div class="mt-4">
+                    <BaseTextarea
+                      v-model="variant.description"
+                      :label="t('products.variantDescription')"
+                      :hint="t('products.linesHint')"
+                      :rows="2"
                     />
                   </div>
 
@@ -1022,6 +1223,71 @@ onBeforeUnmount(revokePending)
                 <ImageIcon class="size-6" aria-hidden="true" />
                 {{ t('products.imagesHint') }}
               </div>
+
+              <!-- Image copy stays tied to the file: alt text and caption here
+                   are the canonical source; languages are edited per image. -->
+              <div v-if="gallery.length > 0" class="space-y-3">
+                <h3 class="text-small font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('products.imageCopy') }}
+                </h3>
+
+                <div
+                  v-for="image in gallery"
+                  :key="`copy-${image.id}`"
+                  class="flex flex-col gap-3 rounded-lg border border-line p-3 sm:flex-row sm:items-start"
+                >
+                  <img
+                    :src="image.url ?? image.path"
+                    :alt="image.alt_text ?? ''"
+                    class="size-16 shrink-0 rounded object-cover"
+                  />
+
+                  <div class="grid flex-1 gap-3 sm:grid-cols-2">
+                    <BaseInput
+                      :model-value="image.alt_text ?? ''"
+                      :label="t('products.imageAlt')"
+                      @update:model-value="image.alt_text = $event"
+                    />
+                    <BaseInput
+                      :model-value="image.caption ?? ''"
+                      :label="t('products.imageCaption')"
+                      @update:model-value="image.caption = $event"
+                    />
+                  </div>
+
+                  <div class="flex shrink-0 flex-wrap gap-2">
+                    <BaseButton
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      :loading="imageCopySaving === image.id"
+                      :disabled="imageCopySaving !== null"
+                      @click="saveImageCopy(image)"
+                    >
+                      {{ t('action.save') }}
+                    </BaseButton>
+                    <BaseButton
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      :icon="Globe"
+                      @click="imageTranslationId = image.id"
+                    >
+                      {{ t('products.translate') }}
+                    </BaseButton>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Product languages: only the copy, never the price or identity -->
+            <div v-if="isEditing && product" class="border-t border-line pt-6">
+              <LocalizedContentEditor
+                entity="product"
+                :record-id="product.id"
+                :source-locale="productStoreDefaultLocale"
+                @open-ai="translationOpen = true"
+              />
             </div>
 
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
@@ -1111,6 +1377,50 @@ onBeforeUnmount(revokePending)
       :entity-name="product.name"
       @changed="load"
     />
+
+    <!-- Variant language editor -->
+    <BaseModal
+      :open="variantTranslationId !== null"
+      :title="t('productTranslations.translateVariant')"
+      size="lg"
+      @close="variantTranslationId = null"
+    >
+      <LocalizedContentEditor
+        v-if="variantTranslationTarget && variantTranslationTarget.id"
+        entity="product_variant"
+        :record-id="variantTranslationTarget.id"
+        :entity-name="variantTranslationTarget.name"
+        :source-locale="productStoreDefaultLocale"
+      />
+
+      <template #footer>
+        <BaseButton variant="secondary" @click="variantTranslationId = null">
+          {{ t('action.close') }}
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <!-- Image language editor -->
+    <BaseModal
+      :open="imageTranslationId !== null"
+      :title="t('productTranslations.translateImage')"
+      size="lg"
+      @close="imageTranslationId = null"
+    >
+      <LocalizedContentEditor
+        v-if="imageTranslationTarget"
+        entity="product_image"
+        :record-id="imageTranslationTarget.id"
+        :entity-name="imageTranslationTarget.alt_text ?? ''"
+        :source-locale="productStoreDefaultLocale"
+      />
+
+      <template #footer>
+        <BaseButton variant="secondary" @click="imageTranslationId = null">
+          {{ t('action.close') }}
+        </BaseButton>
+      </template>
+    </BaseModal>
 
     <!-- Delete confirmation -->
     <BaseModal

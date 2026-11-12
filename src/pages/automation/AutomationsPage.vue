@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
 import {
   Activity,
   CheckCircle2,
@@ -1383,6 +1384,7 @@ onMounted(() => {
   <div class="space-y-5">
     <PageHeader :title="t('automation.title')" :description="t('automation.subtitle')">
       <template v-if="canManage" #actions>
+        <ContextualHelpLink topic="automations" />
         <BaseButton :icon="Plus" :disabled="metaLoading || !meta" @click="openCreate">
           {{ t('automation.newRule') }}
         </BaseButton>

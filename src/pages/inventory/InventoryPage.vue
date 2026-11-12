@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
 import {
   Activity,
   AlertTriangle,
@@ -601,6 +602,7 @@ onMounted(() => {
   <div class="space-y-5">
     <PageHeader :title="t('inventory.title')" :description="t('inventory.subtitle')">
       <template #actions>
+        <ContextualHelpLink topic="inventory" />
         <BaseButton variant="secondary" :loading="exporting" @click="exportRows">
           <Download class="size-4" />
           {{ t('action.export') }}

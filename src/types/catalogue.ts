@@ -4,12 +4,16 @@ export interface ProductVariant {
   id: number
   product_id: number
   name: string
+  description?: string | null
   sku: string | null
   barcode?: string | null
   price: number
   cost: number
   is_default: boolean
   position: number
+  /** Present when the request carried a `locale` query parameter. */
+  localized_name?: string
+  localized_description?: string | null
   stock?: {
     quantity: number
     reserved: number
@@ -25,9 +29,42 @@ export interface ProductImage {
   path?: string
   disk?: string
   alt_text: string | null
+  caption?: string | null
+  /** Present when the request carried a `locale` query parameter. */
+  localized_alt_text?: string | null
+  localized_caption?: string | null
   position?: number
   is_primary?: boolean
 }
+
+/** One row of the canonical specification table (`label: value` in translations). */
+export interface ProductSpecification {
+  label: string
+  value: string
+}
+
+/**
+ * Prose resolved in one language, with canonical fallbacks.
+ *
+ * The canonical product columns stay the source of truth; this is the
+ * merchant-facing view of what the storefront would serve in `locale`.
+ */
+export interface LocalizedProduct {
+  name: string
+  slug: string
+  short_description: string | null
+  description: string | null
+  highlights: string[]
+  features: string[]
+  specifications: ProductSpecification[]
+  tags: string[]
+  seo_title: string | null
+  seo_description: string | null
+  seo_keywords: string | null
+}
+
+/** locale → field → merchant-authored text, for the inline language tabs. */
+export type ProductTranslations = Record<string, Record<string, string | null>>
 
 export interface Product {
   id: number
@@ -37,6 +74,18 @@ export interface Product {
   slug: string
   sku: string | null
   description?: string | null
+  short_description?: string | null
+  highlights?: string[]
+  features?: string[]
+  specifications?: ProductSpecification[]
+  tags?: string[]
+  seo_title?: string | null
+  seo_description?: string | null
+  seo_keywords?: string | null
+  /** locale → approved localized slug. The canonical `slug` always resolves. */
+  localized_slugs?: Record<string, string>
+  /** Present when the request carried a `locale` query parameter. */
+  localized?: LocalizedProduct
   status: ProductStatus
   status_label: string
   price: number
@@ -135,6 +184,9 @@ export interface Store {
   timezone: string
   /** Languages this storefront can be browsed in; AI translation targets this list. */
   enabled_locales?: string[] | null
+  /** Canonical language the store's own copy is written in. */
+  default_locale?: string | null
+  direction?: 'ltr' | 'rtl'
   is_default: boolean
   products_count?: number
   created_at?: string | null

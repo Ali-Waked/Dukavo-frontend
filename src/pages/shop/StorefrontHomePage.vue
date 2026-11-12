@@ -23,7 +23,7 @@ import type { PublicProduct } from '@/types/storefront'
 
 /** The shop's landing page: identity first, then what can actually be bought. */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const storefront = useStorefrontStore()
 
@@ -53,6 +53,7 @@ async function load(): Promise<void> {
     const result = await fetchPublicProducts(tenantSlug.value, storeSlug.value, {
       per_page: 24,
       sort: 'newest',
+      locale: locale.value,
     })
     products.value = result.data
   } catch (caught) {
@@ -68,7 +69,7 @@ async function load(): Promise<void> {
 }
 
 onMounted(load)
-watch([tenantSlug, storeSlug], () => void load())
+watch([tenantSlug, storeSlug, locale], () => void load())
 </script>
 
 <template>

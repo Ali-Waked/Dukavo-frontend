@@ -2,12 +2,14 @@
 import { onMounted } from 'vue'
 import {
   ArrowRight,
+  Bot,
   CheckCircle2,
   MessageCircle,
   Package,
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Store,
   UserCog,
   Users,
   type LucideIcon,
@@ -28,36 +30,50 @@ interface Step {
   detailKey: MessageKey
 }
 
+/**
+ * The operational journey, not a WhatsApp-only funnel.
+ *
+ * A merchant can arrive through a conversation or a storefront; either way the
+ * order, stock, automation and team layers are the same. The six steps below
+ * follow that reality, and each detail line names a capability that exists in
+ * the product today.
+ */
 const STEPS: Step[] = [
   {
     icon: MessageCircle,
-    titleKey: 'marketing.home.stepConversation',
-    bodyKey: 'marketing.home.stepConversationBody',
-    detailKey: 'marketing.how.step1Detail',
+    titleKey: 'marketing.how.journeyConnectTitle',
+    bodyKey: 'marketing.how.journeyConnectBody',
+    detailKey: 'marketing.how.journeyConnectDetail',
   },
   {
     icon: Users,
-    titleKey: 'marketing.home.stepCustomer',
-    bodyKey: 'marketing.home.stepCustomerBody',
-    detailKey: 'marketing.how.step2Detail',
+    titleKey: 'marketing.how.journeyCustomerTitle',
+    bodyKey: 'marketing.how.journeyCustomerBody',
+    detailKey: 'marketing.how.journeyCustomerDetail',
   },
   {
     icon: ShoppingCart,
-    titleKey: 'marketing.home.stepOrder',
-    bodyKey: 'marketing.home.stepOrderBody',
-    detailKey: 'marketing.how.step3Detail',
+    titleKey: 'marketing.how.journeyOrderTitle',
+    bodyKey: 'marketing.how.journeyOrderBody',
+    detailKey: 'marketing.how.journeyOrderDetail',
   },
   {
     icon: Package,
-    titleKey: 'marketing.home.stepInventory',
-    bodyKey: 'marketing.home.stepInventoryBody',
-    detailKey: 'marketing.how.step4Detail',
+    titleKey: 'marketing.how.journeyFulfilTitle',
+    bodyKey: 'marketing.how.journeyFulfilBody',
+    detailKey: 'marketing.how.journeyFulfilDetail',
+  },
+  {
+    icon: Bot,
+    titleKey: 'marketing.how.journeyAutomateTitle',
+    bodyKey: 'marketing.how.journeyAutomateBody',
+    detailKey: 'marketing.how.journeyAutomateDetail',
   },
   {
     icon: UserCog,
-    titleKey: 'marketing.home.stepTeam',
-    bodyKey: 'marketing.home.stepTeamBody',
-    detailKey: 'marketing.how.step5Detail',
+    titleKey: 'marketing.how.journeyTeamTitle',
+    bodyKey: 'marketing.how.journeyTeamBody',
+    detailKey: 'marketing.how.journeyTeamDetail',
   },
 ]
 
@@ -69,13 +85,13 @@ const SETUP = [
   },
   {
     icon: MessageCircle,
-    titleKey: 'marketing.how.setupWhatsappTitle',
-    bodyKey: 'marketing.how.setupWhatsappBody',
+    titleKey: 'marketing.how.setupChannelsTitle',
+    bodyKey: 'marketing.how.setupChannelsBody',
   },
   {
-    icon: Users,
-    titleKey: 'marketing.how.setupTeamTitle',
-    bodyKey: 'marketing.how.setupTeamBody',
+    icon: Store,
+    titleKey: 'marketing.how.setupStorefrontTitle',
+    bodyKey: 'marketing.how.setupStorefrontBody',
   },
 ] as const
 

@@ -63,8 +63,8 @@ const price = computed(() =>
         {{ product.category.name }}
       </p>
       <h3 class="line-clamp-2 text-sm font-semibold text-ink">{{ product.name }}</h3>
-      <p v-if="product.description" class="line-clamp-2 text-sm text-muted">
-        {{ product.description }}
+      <p v-if="product.short_description || product.description" class="line-clamp-2 text-sm text-muted">
+        {{ product.short_description || product.description }}
       </p>
 
       <div class="mt-auto flex items-end justify-between gap-2 pt-2">

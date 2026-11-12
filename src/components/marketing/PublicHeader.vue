@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   House,
   Info,
@@ -13,10 +14,12 @@ import {
   Menu,
   Moon,
   Newspaper,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   Sun,
   Tag,
+  User,
   Workflow,
   X,
   type LucideIcon,
@@ -43,7 +46,7 @@ interface NavLink {
 const links: NavLink[] = [
   { to: '/', label: 'marketing.nav.home', icon: House, secondary: true },
   { to: '/features', label: 'marketing.nav.features', icon: Sparkles },
-  { to: '/how-it-works', label: 'marketing.nav.howItWorks', icon: Workflow, secondary: true },
+  { to: '/how-it-works', label: 'marketing.nav.howItWorks', icon: Workflow },
   { to: '/pricing', label: 'marketing.nav.pricing', icon: Tag },
   { to: '/blog', label: 'marketing.nav.blog', icon: Newspaper },
   { to: '/about', label: 'marketing.nav.about', icon: Info },
@@ -235,40 +238,40 @@ onBeforeUnmount(() => {
                   <RouterLink
                     :to="dashboardRoute"
                     role="menuitem"
-                    class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink transition hover:bg-surface-2"
                     @click="close()"
                   >
-                    <LayoutDashboard class="size-4 text-muted" aria-hidden="true" />
+                    <LayoutDashboard class="size-4 shrink-0 text-muted" aria-hidden="true" />
                     {{ t('nav.dashboard') }}
                   </RouterLink>
 
                   <RouterLink
                     to="/profile"
                     role="menuitem"
-                    class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink transition hover:bg-surface-2"
                     @click="close()"
                   >
-                    <UserCog class="size-4 text-muted" aria-hidden="true" />
+                    <User class="size-4 shrink-0 text-muted" aria-hidden="true" />
                     {{ t('nav.profile') }}
                   </RouterLink>
 
                   <RouterLink
                     to="/settings"
                     role="menuitem"
-                    class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink transition hover:bg-surface-2"
                     @click="close()"
                   >
-                    <Settings class="size-4 text-muted" aria-hidden="true" />
+                    <Settings class="size-4 shrink-0 text-muted" aria-hidden="true" />
                     {{ t('nav.settings') }}
                   </RouterLink>
 
                   <button
                     type="button"
                     role="menuitem"
-                    class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    class="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start text-sm text-ink transition hover:bg-surface-2"
                     @click="close(); handleLogout()"
                   >
-                    <LogOut class="size-4 text-muted" aria-hidden="true" />
+                    <LogOut class="size-4 shrink-0 text-muted" aria-hidden="true" />
                     {{ t('common.signOut') }}
                   </button>
                 </div>
@@ -310,7 +313,7 @@ onBeforeUnmount(() => {
               v-for="item in links"
               :key="`mobile-${item.to}`"
               :to="item.to"
-              class="flex items-center gap-3 rounded-lg ps-3 pe-3 py-2.5 text-sm font-medium transition"
+              class="flex min-h-11 items-center gap-3 rounded-lg ps-3 pe-3 py-2.5 text-sm font-medium transition"
               :class="
                 isActive(item.to)
                   ? 'bg-brand-soft text-brand-ink'
@@ -323,18 +326,6 @@ onBeforeUnmount(() => {
               <ArrowRight class="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </RouterLink>
           </nav>
-
-          <div
-            v-if="isAuthenticated"
-            class="mx-auto mt-3 flex max-w-7xl flex-col gap-2 border-t border-line pt-4"
-          >
-            <BaseButton :to="dashboardHref" variant="secondary" block>
-              {{ t('nav.dashboard') }}
-            </BaseButton>
-            <BaseButton variant="ghost" block @click="handleLogout">
-              {{ t('common.signOut') }}
-            </BaseButton>
-          </div>
 
           <div class="mx-auto mt-4 max-w-7xl border-t border-line pt-4">
             <p class="flex items-center gap-2 px-1 text-caption font-semibold uppercase tracking-wide text-subtle">
@@ -425,6 +416,68 @@ onBeforeUnmount(() => {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div class="mx-auto mt-4 max-w-7xl border-t border-line pt-4">
+            <p class="flex items-center gap-2 px-1 text-caption font-semibold uppercase tracking-wide text-subtle">
+              <User class="size-3.5" aria-hidden="true" />
+              {{ t('marketing.nav.account') }}
+            </p>
+
+            <div v-if="isAuthenticated" class="mt-3 flex flex-col gap-1">
+              <RouterLink
+                :to="dashboardHref"
+                class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-2"
+              >
+                <LayoutDashboard class="size-5 shrink-0 text-muted" aria-hidden="true" />
+                <span class="min-w-0 flex-1 truncate text-start">{{ t('nav.dashboard') }}</span>
+              </RouterLink>
+
+              <RouterLink
+                to="/profile"
+                class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-2"
+              >
+                <User class="size-5 shrink-0 text-muted" aria-hidden="true" />
+                <span class="min-w-0 flex-1 truncate text-start">{{ t('nav.profile') }}</span>
+              </RouterLink>
+
+              <RouterLink
+                to="/settings"
+                class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-2"
+              >
+                <Settings class="size-5 shrink-0 text-muted" aria-hidden="true" />
+                <span class="min-w-0 flex-1 truncate text-start">{{ t('nav.settings') }}</span>
+              </RouterLink>
+
+              <button
+                type="button"
+                class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm font-medium text-danger-ink transition hover:bg-danger-soft"
+                @click="handleLogout"
+              >
+                <LogOut class="size-5 shrink-0" aria-hidden="true" />
+                <span class="min-w-0 flex-1 truncate">{{ t('common.signOut') }}</span>
+              </button>
+            </div>
+
+            <div v-else class="mt-3 flex flex-col gap-2">
+              <RouterLink
+                to="/login"
+                class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-2"
+              >
+                <User class="size-5 shrink-0 text-muted" aria-hidden="true" />
+                <span class="min-w-0 flex-1 truncate text-start">{{ t('marketing.nav.login') }}</span>
+              </RouterLink>
+              <BaseButton
+                to="/waitlist"
+                size="lg"
+                block
+                :icon="Sparkles"
+                class="min-h-11"
+                @click="menuOpen = false"
+              >
+                {{ t('marketing.nav.waitlistCta') }}
+              </BaseButton>
             </div>
           </div>
         </div>

@@ -1,5 +1,109 @@
 import type { UserStatus } from './enums'
 
+/* -------------------------------------------------------------------------
+ * Identity catalogues
+ * ---------------------------------------------------------------------- */
+
+/** Where a detected or stored preference came from. */
+export type PreferenceSource = 'ip' | 'device' | 'browser' | 'manual' | 'default' | 'existing'
+
+/** A preference value plus its honest provenance. */
+export interface SourcedValue<T = string> {
+  value: T | null
+  source: PreferenceSource
+  confidence: number
+}
+
+/**
+ * One country as the server's catalogue describes it.
+ *
+ * `iso2` is the stable identifier stored on the account; the dial code and
+ * suggested currency are conveniences derived from it, never stored instead.
+ */
+export interface CountryOption {
+  iso2: string
+  name: string
+  name_en: string
+  name_ar: string
+  native: string
+  dial_code: string
+  currency: string
+  currencies: string[]
+  flag: string
+  cities_count: number
+}
+
+export interface CountryList {
+  default: string | null
+  countries: CountryOption[]
+}
+
+export interface CityList {
+  country: CountryOption
+  query: string
+  /** City names are suggestions; the selector also accepts a typed value. */
+  cities: string[]
+  manual_entry: boolean
+}
+
+export interface TimezoneOption {
+  value: string
+  label: string
+  region: string
+}
+
+export interface TimezoneList {
+  fallback: string
+  timezones: TimezoneOption[]
+}
+
+/* -------------------------------------------------------------------------
+ * Profile
+ * ---------------------------------------------------------------------- */
+
+export type ThemePreference = 'light' | 'dark' | 'system'
+
+export interface ProfileLocation {
+  country_code: string | null
+  country: CountryOption | null
+  city: string | null
+  timezone: string | null
+}
+
+export interface ProfileDisplay {
+  theme: ThemePreference
+  date_format: string
+  time_format: string
+}
+
+/** The per-field preferences block, with source and confidence for each value. */
+export interface ProfilePreferences {
+  country: SourcedValue
+  country_meta: CountryOption | null
+  city: SourcedValue
+  timezone: SourcedValue
+  locale: SourcedValue
+  theme: SourcedValue
+  currency: SourcedValue & { name: string; symbol: string; decimals: number }
+  date_format: SourcedValue
+  time_format: SourcedValue
+  phone_country_code: SourcedValue
+  initialized_at: string | null
+}
+
+export interface ProfileCompletion {
+  percentage: number
+  completed: string[]
+  missing: string[]
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean
+  pending: boolean
+  confirmed_at: string | null
+  recovery_codes_count: number
+}
+
 /**
  * The signed-in user's own account, as `ProfileResource` describes it.
  *
@@ -12,7 +116,11 @@ export interface Profile {
   id: number
   name: string
   email: string
+  bio: string | null
   phone: string | null
+  phone_country_code: string | null
+  phone_country: CountryOption | null
+  phone_verified_at: string | null
   locale: string | null
   preferred_currency: string
   preferred_currency_name: string
@@ -25,27 +133,163 @@ export interface Profile {
   avatar_url: string | null
   email_verified_at: string | null
   last_login_at: string | null
+  password_changed_at: string | null
   created_at: string | null
   updated_at: string | null
+  location: ProfileLocation
+  display: ProfileDisplay
+  preferences: ProfilePreferences
+  two_factor: TwoFactorStatus
+  profile_completion: ProfileCompletion
+  preferences_initialized_at: string | null
 }
 
 /** Fields a user may change about their own identity. */
 export interface UpdateProfilePayload {
   name?: string
+  bio?: string | null
   phone?: string | null
+  phone_country_code?: string | null
+  country_code?: string | null
+  city?: string | null
+  timezone?: string | null
   locale?: string | null
+  theme?: ThemePreference
   preferred_currency?: string
+  date_format?: string
+  time_format?: string
+}
+
+/* -------------------------------------------------------------------------
+ * First-login onboarding
+ * ---------------------------------------------------------------------- */
+
+export interface DetectedPreferences {
+  country: SourcedValue & { country: CountryOption | null }
+  city: SourcedValue
+  timezone: SourcedValue
+  locale: SourcedValue
+  theme: SourcedValue
+  currency: SourcedValue & { name: string; symbol: string; decimals: number }
+  date_format: SourcedValue
+  time_format: SourcedValue
+  phone_country_code: SourcedValue & { dial_code: string | null }
+}
+
+export interface OnboardingStatus {
+  required: boolean
+  completed_at: string | null
+  detected: DetectedPreferences
+}
+
+export interface CompleteOnboardingPayload {
+  name?: string
+  bio?: string | null
+  phone?: string | null
+  phone_country_code?: string | null
+  country_code?: string | null
+  city?: string | null
+  timezone?: string | null
+  locale?: string
+  theme?: ThemePreference
+  preferred_currency?: string
+  date_format?: string
+  time_format?: string
+}
+
+/* -------------------------------------------------------------------------
+ * Security
+ * ---------------------------------------------------------------------- */
+
+export interface TwoFactorSetup {
+  secret: string
+  provisioning_uri: string
+  qr_svg: string
+  issuer: string
+  account: string
+}
+
+export interface TwoFactorConfirmResult {
+  codes: string[]
+  confirmed_at: string
+  two_factor: TwoFactorStatus
+}
+
+export type SecurityEventStatus = 'success' | 'failure'
+
+/** One immutable row in the account's own security history. */
+export interface SecurityEvent {
+  id: number
+  event: string
+  label: string
+  category: string
+  status: SecurityEventStatus
+  status_label: string
+  ip_address: string | null
+  device: string | null
+  country_code: string | null
+  metadata: Record<string, unknown>
+  created_at: string | null
 }
 
 /** One signed-in client, backed by a Sanctum personal access token. */
 export interface ProfileSession {
   id: number | string
   name: string
+  device: string
+  browser: string
+  platform: string
+  device_type: string
+  ip_address: string | null
+  country_code: string | null
+  country_name: string | null
+  first_login_at: string | null
   last_used_at: string | null
+  last_activity_at: string | null
   expires_at: string | null
   created_at: string | null
   is_current: boolean
 }
+
+/* -------------------------------------------------------------------------
+ * Account overview
+ * ---------------------------------------------------------------------- */
+
+export interface AccountOverview {
+  account: {
+    member_since: string | null
+    age_days: number
+    status: UserStatus
+    status_label: string
+    type: 'platform' | 'merchant' | 'staff' | 'member'
+    email_verified: boolean
+    phone_verified: boolean
+    two_factor_enabled: boolean
+    password_changed_at: string | null
+    last_login_at: string | null
+  }
+  profile: ProfileCompletion
+  workspaces: {
+    count: number
+    stores_count: number
+    items: Array<{
+      id: number
+      name: string
+      slug: string
+      roles: string[]
+      is_owner: boolean
+    }>
+  }
+  security: {
+    active_sessions: number
+    recent_events: number
+    two_factor_enabled: boolean
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Notifications and workspace settings
+ * ---------------------------------------------------------------------- */
 
 /**
  * The notification catalogue, mirroring `User::NOTIFICATION_CHANNELS`.

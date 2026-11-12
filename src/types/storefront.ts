@@ -49,10 +49,14 @@ export interface PublicStorefront {
   email?: string | null
   phone?: string | null
   currency: string
+  currency_name?: string | null
   currency_symbol?: string | null
   currency_decimals?: number | null
   timezone?: string | null
   locale?: string
+  direction?: 'ltr' | 'rtl'
+  default_locale?: string
+  enabled_locales?: string[]
   settings: StorefrontSettings
 }
 
@@ -67,6 +71,7 @@ export interface PublicCategory {
 export interface PublicProductVariant {
   id: number
   name: string
+  description?: string | null
   sku?: string | null
   price: number
   is_default: boolean
@@ -77,13 +82,35 @@ export interface PublicProductVariant {
 export interface PublicProductImage {
   url: string
   alt_text?: string | null
+  caption?: string | null
   is_primary?: boolean
 }
 
-export interface PublicProduct {
-  slug: string
-  name: string
+export interface PublicProductSpecification {
+  label: string
+  value: string
+}
+
+/** The copy search engines should index for the resolved language. */
+export interface PublicProductSeo {
+  title?: string | null
   description?: string | null
+  keywords?: string | null
+}
+
+export interface PublicProduct {
+  /** The requested language's slug when it has one, else the canonical slug. */
+  slug: string
+  canonical_slug: string
+  localized_slugs?: Record<string, string>
+  name: string
+  short_description?: string | null
+  description?: string | null
+  highlights?: string[]
+  features?: string[]
+  specifications?: PublicProductSpecification[]
+  tags?: string[]
+  seo?: PublicProductSeo
   price: number
   currency: string
   is_taxable: boolean
@@ -92,6 +119,10 @@ export interface PublicProduct {
   category?: { slug: string; name: string } | null
   images?: PublicProductImage[]
   variants: PublicProductVariant[]
+  locale?: string
+  direction?: 'ltr' | 'rtl'
+  default_locale?: string
+  available_locales?: string[]
   created_at?: string | null
 }
 
@@ -103,6 +134,8 @@ export interface PublicProductFilters {
   search?: string
   category?: string
   sort?: PublicProductSort
+  /** Requested storefront language; the server resolves the fallback chain. */
+  locale?: string
 }
 
 /** Customer-facing copy for one delivery option. */

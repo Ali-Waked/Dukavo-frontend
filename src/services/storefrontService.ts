@@ -20,12 +20,20 @@ const publicBase = (tenantSlug: string, storeSlug: string) =>
 
 const tenantBase = (storeId: number | string) => `/tenant/stores/${storeId}`
 
-export function fetchPublicStorefront(tenantSlug: string, storeSlug: string): Promise<PublicStorefront> {
-  return api.get<PublicStorefront>(publicBase(tenantSlug, storeSlug))
+export function fetchPublicStorefront(
+  tenantSlug: string,
+  storeSlug: string,
+  locale?: string,
+): Promise<PublicStorefront> {
+  return api.get<PublicStorefront>(publicBase(tenantSlug, storeSlug), { locale })
 }
 
-export function fetchPublicCategories(tenantSlug: string, storeSlug: string): Promise<PublicCategory[]> {
-  return api.get<PublicCategory[]>(`${publicBase(tenantSlug, storeSlug)}/categories`)
+export function fetchPublicCategories(
+  tenantSlug: string,
+  storeSlug: string,
+  locale?: string,
+): Promise<PublicCategory[]> {
+  return api.get<PublicCategory[]>(`${publicBase(tenantSlug, storeSlug)}/categories`, { locale })
 }
 
 export function fetchPublicProducts(
@@ -39,6 +47,7 @@ export function fetchPublicProducts(
     search: params.search,
     category: params.category,
     sort: params.sort,
+    locale: params.locale,
   })
 }
 
@@ -46,8 +55,11 @@ export function fetchPublicProduct(
   tenantSlug: string,
   storeSlug: string,
   productSlug: string,
+  locale?: string,
 ): Promise<PublicProduct> {
-  return api.get<PublicProduct>(`${publicBase(tenantSlug, storeSlug)}/products/${productSlug}`)
+  return api.get<PublicProduct>(`${publicBase(tenantSlug, storeSlug)}/products/${productSlug}`, {
+    locale,
+  })
 }
 
 export function fetchPublicShippingZones(tenantSlug: string, storeSlug: string): Promise<ShippingZone[]> {

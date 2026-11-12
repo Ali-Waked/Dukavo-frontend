@@ -5,6 +5,7 @@ import type {
   ProvisionedTenant,
   ProvisionTenantPayload,
   Session,
+  TwoFactorChallengePayload,
 } from '@/types/auth'
 
 /**
@@ -22,6 +23,7 @@ import type {
 
 const PATHS = {
   login: '/auth/login',
+  twoFactorChallenge: '/auth/two-factor-challenge',
   onboarding: '/onboarding/tenant',
   logout: '/auth/logout',
   forgotPassword: '/auth/forgot-password',
@@ -42,6 +44,26 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
   await ensureCsrfToken()
 
   const data = await api.post<LoginResponse>(PATHS.login, payload)
+
+  if (data.token) {
+    setAccessToken(data.token)
+  }
+
+  return data
+}
+
+/**
+ * Exchange a pending two-factor challenge for a real session.
+ *
+ * This runs before the client holds any credential for the account, so it is
+ * the one authenticated-looking call that deliberately has no bearer token yet.
+ */
+export async function verifyTwoFactorChallenge(
+  payload: TwoFactorChallengePayload,
+): Promise<LoginResponse> {
+  await ensureCsrfToken()
+
+  const data = await api.post<LoginResponse>(PATHS.twoFactorChallenge, payload)
 
   if (data.token) {
     setAccessToken(data.token)

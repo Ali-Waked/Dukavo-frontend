@@ -273,6 +273,10 @@ export function archivePlatformAutomationTemplate(id: number): Promise<Automatio
   return api.post<AutomationTemplate>(`/platform/automation-templates/${id}/archive`)
 }
 
+export function restorePlatformAutomationTemplate(id: number): Promise<AutomationTemplate> {
+  return api.post<AutomationTemplate>(`/platform/automation-templates/${id}/restore`)
+}
+
 export function fetchPlatformAutomationTemplateVersions(
   id: number,
 ): Promise<Paginated<AutomationTemplateVersion>> {

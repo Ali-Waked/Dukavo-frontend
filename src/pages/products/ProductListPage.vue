@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
 import { Eye, MoreHorizontal, Pencil, Plus, Trash2 } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
@@ -169,6 +170,7 @@ onMounted(load)
   <div class="space-y-5">
     <PageHeader :title="t('products.title')" :description="t('products.subtitle')">
       <template #actions>
+        <ContextualHelpLink topic="products" />
         <BaseButton v-if="canCreate" to="/products/new" :icon="Plus">
           {{ t('products.add') }}
         </BaseButton>

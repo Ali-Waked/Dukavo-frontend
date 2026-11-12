@@ -1,4 +1,5 @@
 import { api } from '@/lib/axiosClient'
+import { currentLocale } from '@/i18n'
 import type { Paginated } from '@/types/api'
 import type { ContentPage, FaqEntry, MarketingFeature, NewsletterArticle, NewsletterSummary, PricingPlan } from '@/types/marketing'
 
@@ -11,6 +12,18 @@ import type { ContentPage, FaqEntry, MarketingFeature, NewsletterArticle, Newsle
  * enumeration), so the pages never branch on the response body — a 2xx means
  * "we have it", whatever state it landed in.
  */
+
+/**
+ * The active language, sent explicitly as well as via `Accept-Language`.
+ *
+ * Public resources resolve their copy from the request locale. The header is
+ * what the server reads; the query parameter is what any upstream cache keys
+ * on, so a language switch can never be answered from an English cache entry
+ * (or vice versa).
+ */
+function localeParams(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return { locale: currentLocale.value, ...extra }
+}
 
 export interface ContactMessagePayload {
   name: string
@@ -46,7 +59,7 @@ export function fetchPublicPricing(): Promise<PricingPlan[]> {
 }
 
 export function fetchPublicFaq(): Promise<FaqEntry[]> {
-  return api.get<FaqEntry[]>('/public/faq')
+  return api.get<FaqEntry[]>('/public/faq', localeParams())
 }
 
 /**
@@ -55,7 +68,7 @@ export function fetchPublicFaq(): Promise<FaqEntry[]> {
  * "not available yet" state rather than an error.
  */
 export function fetchPublicContentPage(key: string): Promise<ContentPage> {
-  return api.get<ContentPage>(`/public/pages/${key}`)
+  return api.get<ContentPage>(`/public/pages/${key}`, localeParams())
 }
 
 export function submitContact(payload: ContactMessagePayload): Promise<void> {
@@ -91,7 +104,10 @@ export interface PublicNewsletterParams {
 export function fetchPublicNewsletters(
   params: PublicNewsletterParams = {},
 ): Promise<Paginated<NewsletterSummary>> {
-  return api.list<NewsletterSummary>('/public/newsletters', { ...(params as Record<string, unknown>) })
+  return api.list<NewsletterSummary>(
+    '/public/newsletters',
+    localeParams(params as Record<string, unknown>),
+  )
 }
 
 /**
@@ -99,5 +115,5 @@ export function fetchPublicNewsletters(
  * page renders as a "not found" state rather than an error.
  */
 export function fetchPublicNewsletter(slug: string): Promise<NewsletterArticle> {
-  return api.get<NewsletterArticle>(`/public/newsletters/${slug}`)
+  return api.get<NewsletterArticle>(`/public/newsletters/${slug}`, localeParams())
 }

@@ -3,9 +3,11 @@ import type {
   GenerateTranslationsPayload,
   GenerateTranslationsResult,
   RegenerateTranslationPayload,
+  SaveTranslationsResult,
   TranslationEntityCatalog,
   TranslationOverview,
   TranslationRow,
+  TranslationSaveInput,
   TranslationSurface,
   TranslationUsage,
 } from '@/types/translations'
@@ -52,9 +54,26 @@ export function fetchTranslations(
   })
 }
 
-/** Generate proposals. Nothing becomes public until an explicit approval. */
-export function generateTranslations(
+/**
+ * Save merchant-authored copy from the inline per-language editor.
+ *
+ * This is not the AI path: a person typed the text and pressed save, so the
+ * server approves and mirrors it immediately. Omitted fields are left untouched;
+ * an empty value is an omission rather than a request to erase published copy.
+ */
+export function saveTranslations(
   surface: TranslationSurface,
+  entity: string,
+  recordId: number,
+  translations: TranslationSaveInput,
+): Promise<SaveTranslationsResult> {
+  return api.put<SaveTranslationsResult>(`${base(surface)}/${entity}/${recordId}`, {
+    translations,
+  })
+}
+
+/** Generate proposals. Nothing becomes public until an explicit approval. */
+export function generateTranslations(  surface: TranslationSurface,
   entity: string,
   recordId: number,
   payload: GenerateTranslationsPayload,

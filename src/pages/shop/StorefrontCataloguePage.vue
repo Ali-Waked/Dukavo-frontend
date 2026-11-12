@@ -29,7 +29,7 @@ import type { PublicProduct, PublicProductSort } from '@/types/storefront'
 
 const PER_PAGE = 24
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const storefront = useStorefrontStore()
@@ -90,6 +90,7 @@ async function load(): Promise<void> {
       search: debouncedSearch.value || undefined,
       category: category.value || undefined,
       sort: sort.value,
+      locale: locale.value,
     })
     if (id !== requestId) return
     rows.value = result.data
@@ -157,6 +158,11 @@ watch(
 )
 
 onMounted(load)
+// Localised names, descriptions and tags mean a search is language-specific.
+watch(locale, () => {
+  page.value = 1
+  void load()
+})
 </script>
 
 <template>

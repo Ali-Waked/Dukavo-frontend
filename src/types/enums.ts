@@ -56,6 +56,20 @@ export type BillingInterval = 'monthly' | 'yearly' | 'one_time'
  */
 export type NewsletterArticleStatus = 'draft' | 'published'
 
+/* ------------------------------------------------------ help centre */
+/**
+ * The editorial lifecycle of a Help Center article. `in_review` is a real
+ * resting state an author chooses, not an automatic gate.
+ */
+export type HelpArticleStatus = 'draft' | 'in_review' | 'published' | 'archived'
+
+/**
+ * Who may read an article. The tiers are cumulative and enforced by the
+ * server: a merchant sees everything public and merchants-tier, never the
+ * platform tier. A restricted article answers 404, not 403.
+ */
+export type HelpArticleVisibility = 'public' | 'authenticated' | 'merchants' | 'platform'
+
 /**
  * AI action governance.
  *

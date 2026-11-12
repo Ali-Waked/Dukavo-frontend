@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import { useI18n } from '@/i18n'
 import { useTheme } from '@/composables/useTheme'
 import { Moon, Sun } from '@/components/icons'
@@ -8,6 +9,9 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 
 const { t } = useI18n()
 const { effectiveTheme, store: ui } = useTheme()
+const route = useRoute()
+
+const columnClass = computed(() => (route.meta.wide ? 'max-w-3xl' : 'max-w-md'))
 </script>
 
 <template>
@@ -38,7 +42,7 @@ const { effectiveTheme, store: ui } = useTheme()
     </header>
 
     <main class="relative z-10 flex flex-1 items-center justify-center px-4 pb-16 pt-4 md:px-8">
-      <div class="w-full max-w-md">
+      <div class="w-full" :class="columnClass">
         <RouterView />
       </div>
     </main>

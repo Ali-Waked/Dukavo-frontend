@@ -11,8 +11,15 @@ import { onUnmounted } from 'vue'
  */
 
 const BASE_TITLE = 'Dukavo'
-const BASE_DESCRIPTION = 'Dukavo — commerce operations for growing businesses.'
+const BASE_DESCRIPTION =
+  'Dukavo brings catalogue, per-store inventory, orders, customer conversations, a public storefront and AI assistance into one workspace.'
+const DEFAULT_OG_IMAGE = '/og-image.png'
 const JSON_LD_ID = 'seo-structured-data'
+
+export interface SeoAlternate {
+  hreflang: string
+  href: string
+}
 
 export interface SeoInput {
   title?: string | null
@@ -21,6 +28,8 @@ export interface SeoInput {
   image?: string | null
   type?: 'website' | 'article'
   noindex?: boolean
+  /** Other language versions of this page, advertised with `hreflang`. */
+  alternates?: SeoAlternate[]
   jsonLd?: Record<string, unknown> | Record<string, unknown>[] | null
 }
 
@@ -79,6 +88,7 @@ function canonicalTag(href: string | null, remember: Remember): void {
 export function useSeo(): { set: (input: SeoInput) => void } {
   const created: CreatedTag[] = []
   let jsonLdElement: Element | null = null
+  let alternateLinks: Element[] = []
 
   function remember(element: Element, previous: string | null): void {
     created.push({ element, previous })
@@ -105,6 +115,27 @@ export function useSeo(): { set: (input: SeoInput) => void } {
     jsonLdElement = script
   }
 
+  /**
+   * Language alternates are recomputed from scratch on every `set` call: a
+   * language switch must not leave the previous language's `hreflang` links in
+   * the head pointing at stale slugs.
+   */
+  function setAlternates(alternates: SeoAlternate[]): void {
+    for (const link of alternateLinks) {
+      link.remove()
+    }
+    alternateLinks = []
+
+    for (const alternate of alternates) {
+      const link = document.createElement('link')
+      link.setAttribute('rel', 'alternate')
+      link.setAttribute('hreflang', alternate.hreflang)
+      link.setAttribute('href', alternate.href)
+      document.head.appendChild(link)
+      alternateLinks.push(link)
+    }
+  }
+
   function set(input: SeoInput): void {
     if (typeof document === 'undefined') {
       return
@@ -123,6 +154,12 @@ export function useSeo(): { set: (input: SeoInput) => void } {
 
     const href = input.canonical ?? `${window.location.origin}${window.location.pathname}`
     canonicalTag(href, remember)
+    setAlternates(input.alternates ?? [])
+
+    // A page that does not supply its own artwork still needs a share card, so
+    // the default image is resolved against the current origin rather than
+    // left out (which would make every share render a bare link).
+    const image = input.image?.trim() || `${window.location.origin}${DEFAULT_OG_IMAGE}`
 
     propertyMeta('og:title', document.title, remember)
     propertyMeta('og:description', description, remember)
@@ -130,16 +167,13 @@ export function useSeo(): { set: (input: SeoInput) => void } {
     propertyMeta('og:url', href, remember)
     propertyMeta('og:site_name', BASE_TITLE, remember)
     propertyMeta('og:locale', document.documentElement.lang === 'ar' ? 'ar_AR' : 'en_US', remember)
-    if (input.image) {
-      propertyMeta('og:image', input.image, remember)
-    }
+    propertyMeta('og:image', image, remember)
+    propertyMeta('og:image:alt', `${BASE_TITLE} — ${description}`, remember)
 
-    namedMeta('twitter:card', input.image ? 'summary_large_image' : 'summary', remember)
+    namedMeta('twitter:card', 'summary_large_image', remember)
     namedMeta('twitter:title', document.title, remember)
     namedMeta('twitter:description', description, remember)
-    if (input.image) {
-      namedMeta('twitter:image', input.image, remember)
-    }
+    namedMeta('twitter:image', image, remember)
 
     setJsonLd(input.jsonLd)
   }
@@ -162,6 +196,8 @@ export function useSeo(): { set: (input: SeoInput) => void } {
       jsonLdElement.remove()
     }
     jsonLdElement = null
+
+    setAlternates([])
 
     document.title = previousTitle || BASE_TITLE
     namedMeta('description', previousDescription, () => undefined)

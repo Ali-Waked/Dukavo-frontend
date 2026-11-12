@@ -8,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   Trash2,
+  Undo,
   Upload,
 } from '@/components/icons'
 import { useI18n } from '@/i18n'
@@ -25,6 +26,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BasePagination from '@/components/ui/BasePagination.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
+import BaseTabs, { type TabItem } from '@/components/ui/BaseTabs.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import {
@@ -35,6 +37,7 @@ import {
   fetchPlatformAutomationTemplates,
   fetchPlatformAutomationTemplateVersions,
   publishPlatformAutomationTemplate,
+  restorePlatformAutomationTemplate,
   updatePlatformAutomationTemplate,
 } from '@/services/automationService'
 import type { Paginated } from '@/types/api'
@@ -78,7 +81,8 @@ const error = ref<string | null>(null)
 const page = ref(1)
 const search = ref('')
 const debouncedSearch = useDebounce(search, 300)
-const statusFilter = ref('')
+const activeTab = ref<AutomationTemplateStatus | 'all'>('active')
+const statusFilter = computed(() => (activeTab.value === 'all' ? '' : activeTab.value))
 const triggerFilter = ref('')
 
 const definitions = ref<PlatformMeta | null>(null)
@@ -95,12 +99,24 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'actions', label: '', align: 'end', width: '250px' },
 ])
 
-const statusOptions = computed(() => [
-  { value: '', label: t('automation.allStatuses') },
-  { value: 'draft', label: t('automation.platform.draft') },
-  { value: 'active', label: t('automation.platform.active') },
-  { value: 'archived', label: t('automation.platform.archived') },
+const statusTabs = computed<TabItem[]>(() => [
+  { key: 'active', label: t('automation.platform.tabActive') },
+  { key: 'archived', label: t('automation.platform.tabArchived') },
+  { key: 'draft', label: t('automation.platform.tabDrafts') },
+  { key: 'all', label: t('automation.platform.tabAll') },
 ])
+
+const emptyTitle = computed(() =>
+  activeTab.value === 'archived'
+    ? t('automation.platform.emptyArchivedTitle')
+    : t('automation.platform.emptyTitle'),
+)
+
+const emptyBody = computed(() =>
+  activeTab.value === 'archived'
+    ? t('automation.platform.emptyArchivedBody')
+    : t('automation.platform.emptyBody'),
+)
 
 const triggerOptions = computed(() => [
   { value: '', label: t('automation.allTriggers') },
@@ -175,9 +191,13 @@ async function load(): Promise<void> {
 
 function resetFilters(): void {
   search.value = ''
-  statusFilter.value = ''
+  activeTab.value = 'active'
   triggerFilter.value = ''
   page.value = 1
+}
+
+function selectStatusTab(key: string): void {
+  activeTab.value = key as AutomationTemplateStatus | 'all'
 }
 
 watch(debouncedSearch, () => {
@@ -185,7 +205,7 @@ watch(debouncedSearch, () => {
   void load()
 })
 
-watch([statusFilter, triggerFilter], () => {
+watch([activeTab, triggerFilter], () => {
   page.value = 1
   void load()
 })
@@ -346,7 +366,7 @@ async function save(): Promise<void> {
   }
 }
 
-/* ------------------------------------------------------ publish / archive */
+/* ------------------------------------------------------ publish / lifecycle */
 
 const busyId = ref<number | null>(null)
 
@@ -364,16 +384,96 @@ async function publish(template: AutomationTemplate): Promise<void> {
   }
 }
 
-async function archive(template: AutomationTemplate): Promise<void> {
-  busyId.value = template.id
+type TemplateTransition = 'archive' | 'restore'
+
+const pendingTransition = ref<{ template: AutomationTemplate; action: TemplateTransition } | null>(null)
+const transitioning = ref(false)
+
+function askArchive(template: AutomationTemplate): void {
+  pendingTransition.value = { template, action: 'archive' }
+}
+
+function askRestore(template: AutomationTemplate): void {
+  pendingTransition.value = { template, action: 'restore' }
+}
+
+const transitionTitle = computed(() =>
+  pendingTransition.value?.action === 'restore'
+    ? t('automation.platform.restoreTitle')
+    : t('automation.platform.archiveTitle'),
+)
+
+const transitionBody = computed(() => {
+  const name = pendingTransition.value?.template.name ?? ''
+
+  return pendingTransition.value?.action === 'restore'
+    ? t('automation.platform.restoreBody', { name })
+    : t('automation.platform.archiveBody', { name })
+})
+
+const transitionConfirmLabel = computed(() =>
+  pendingTransition.value?.action === 'restore'
+    ? t('automation.platform.restore')
+    : t('automation.platform.archive'),
+)
+
+/**
+ * Reflect a lifecycle change in the current page without a full reload.
+ *
+ * When the new status no longer belongs to the selected tab the row is removed;
+ * otherwise it is replaced with the server's representation. Removing the last
+ * row of a later page steps back one page so the operator never sees a false
+ * empty state.
+ */
+function applyTemplateTransition(updated: AutomationTemplate): void {
+  const index = rows.value.findIndex((row) => row.id === updated.id)
+  if (index === -1) return
+
+  const staysVisible = activeTab.value === 'all' || activeTab.value === updated.status
+
+  if (staysVisible) {
+    rows.value[index] = { ...rows.value[index], ...updated }
+    return
+  }
+
+  rows.value.splice(index, 1)
+
+  if (meta.value) {
+    meta.value.total = Math.max(0, meta.value.total - 1)
+    meta.value.to = rows.value.length > 0 ? (meta.value.from ?? 1) + rows.value.length - 1 : null
+  }
+
+  if (rows.value.length === 0 && page.value > 1) {
+    page.value -= 1
+  }
+}
+
+async function confirmTransition(): Promise<void> {
+  const pending = pendingTransition.value
+  if (!pending) return
+
+  transitioning.value = true
+  busyId.value = pending.template.id
 
   try {
-    await archivePlatformAutomationTemplate(template.id)
-    toast.success(t('automation.platform.archivedToast'))
-    await load()
+    const updated =
+      pending.action === 'archive'
+        ? await archivePlatformAutomationTemplate(pending.template.id)
+        : await restorePlatformAutomationTemplate(pending.template.id)
+
+    applyTemplateTransition(updated)
+
+    if (pending.action === 'archive') {
+      toast.success(t('automation.platform.archivedToast'))
+    } else {
+      toast.success(t('automation.platform.restoredToast'))
+    }
+
+    pendingTransition.value = null
   } catch (caught) {
     toast.error(errorMessage(caught, t('error.title')))
   } finally {
+    transitioning.value = false
     busyId.value = null
   }
 }
@@ -460,6 +560,12 @@ onMounted(() => {
 
     <BaseAlert tone="info">{{ t('automation.platform.globalHint') }}</BaseAlert>
 
+    <BaseTabs
+      :tabs="statusTabs"
+      :model-value="activeTab"
+      @update:model-value="selectStatusTab"
+    />
+
     <div class="flex flex-wrap items-end gap-3">
       <BaseInput
         v-model="search"
@@ -470,13 +576,6 @@ onMounted(() => {
       />
 
       <BaseSelect
-        v-model="statusFilter"
-        class="w-44"
-        :label="t('common.status')"
-        :options="statusOptions"
-      />
-
-      <BaseSelect
         v-model="triggerFilter"
         class="w-56"
         :label="t('automation.trigger')"
@@ -484,7 +583,7 @@ onMounted(() => {
       />
 
       <BaseButton
-        v-if="search || statusFilter || triggerFilter"
+        v-if="search || activeTab !== 'active' || triggerFilter"
         variant="ghost"
         @click="resetFilters"
       >
@@ -550,9 +649,20 @@ onMounted(() => {
                 variant="ghost"
                 :icon="Archive"
                 :loading="busyId === template.id"
-                @click="archive(template)"
+                @click="askArchive(template)"
               >
                 {{ t('automation.platform.archive') }}
+              </BaseButton>
+
+              <BaseButton
+                v-if="canManage && template.status === 'archived'"
+                size="sm"
+                variant="secondary"
+                :icon="Undo"
+                :loading="busyId === template.id"
+                @click="askRestore(template)"
+              >
+                {{ t('automation.platform.restore') }}
               </BaseButton>
 
               <BaseButton
@@ -578,8 +688,8 @@ onMounted(() => {
         <template #empty>
           <BaseEmptyState
             :icon="CheckCircle2"
-            :title="t('automation.platform.emptyTitle')"
-            :description="t('automation.platform.emptyBody')"
+            :title="emptyTitle"
+            :description="emptyBody"
           />
         </template>
 
@@ -732,6 +842,29 @@ onMounted(() => {
             <p v-if="version.changelog" class="mt-1 text-small text-muted">{{ version.changelog }}</p>
           </div>
         </div>
+      </div>
+    </BaseModal>
+
+    <!-- ---------------------------------------------------------- lifecycle -->
+    <BaseModal
+      :open="pendingTransition !== null"
+      :title="transitionTitle"
+      size="sm"
+      @close="pendingTransition = null"
+    >
+      <p class="text-body text-muted">{{ transitionBody }}</p>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <BaseButton variant="secondary" :disabled="transitioning" @click="pendingTransition = null">
+          {{ t('action.cancel') }}
+        </BaseButton>
+        <BaseButton
+          :variant="pendingTransition?.action === 'restore' ? 'primary' : 'danger'"
+          :loading="transitioning"
+          @click="confirmTransition"
+        >
+          {{ transitionConfirmLabel }}
+        </BaseButton>
       </div>
     </BaseModal>
 

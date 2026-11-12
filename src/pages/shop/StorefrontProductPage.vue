@@ -36,7 +36,7 @@ import type { PublicProduct, PublicProductVariant } from '@/types/storefront'
  * total can be in stock while the chosen size is not.
  */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const toast = useToast()
 const { set: setSeo } = useSeo()
@@ -82,6 +82,52 @@ const activeImageUrl = computed(() => {
   const image = images.value[activeImage.value]
   return image?.url ?? images.value[0]?.url ?? null
 })
+
+const activeImageCaption = computed(
+  () => images.value[activeImage.value]?.caption ?? images.value[0]?.caption ?? null,
+)
+
+/**
+ * The public URL for one language version.
+ *
+ * A localized slug is preferred so a shared link keeps the language's own
+ * address. Languages without a slug fall back to the canonical one plus an
+ * explicit `?locale=`, which keeps their canonical/hreflang URLs distinct.
+ */
+function productUrl(current: PublicProduct, forLocale: string): string {
+  const slug =
+    current.localized_slugs?.[forLocale] ??
+    (forLocale === (current.default_locale ?? 'en') ? current.canonical_slug : current.slug)
+  const storePath = basePath.value || `/shop/${tenantSlug.value}/${storeSlug.value}`
+  const query = forLocale === (current.default_locale ?? 'en') ? '' : `?locale=${forLocale}`
+
+  return `${window.location.origin}${storePath}/products/${slug}${query}`
+}
+
+/** Product structured data for the language currently being viewed. */
+function productJsonLd(current: PublicProduct): Record<string, unknown> {
+  const offerPrices = current.variants.map((variant) => variant.price)
+  const lowPrice = offerPrices.length > 0 ? Math.min(...offerPrices) : current.price
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: current.name,
+    description: current.seo?.description ?? current.short_description ?? current.description ?? current.name,
+    ...(images.value[0]?.url ? { image: [images.value[0].url] } : {}),
+    ...(current.category ? { category: current.category.name } : {}),
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: current.currency,
+      lowPrice,
+      offerCount: Math.max(1, current.variants.length),
+      availability: current.in_stock
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
+      url: productUrl(current, locale.value),
+    },
+  }
+}
 
 function chooseVariant(variant: PublicProductVariant): void {
   if (selectedVariantId.value === variant.id) return
@@ -129,7 +175,12 @@ async function load(): Promise<void> {
   activeImage.value = 0
 
   try {
-    const result = await fetchPublicProduct(tenantSlug.value, storeSlug.value, debouncedSlug.value)
+    const result = await fetchPublicProduct(
+      tenantSlug.value,
+      storeSlug.value,
+      debouncedSlug.value,
+      locale.value,
+    )
     product.value = result
 
     const preferred =
@@ -142,10 +193,19 @@ async function load(): Promise<void> {
     selectedVariantId.value = preferred?.id ?? null
     quantity.value = 1
 
+    const alternates = (result.available_locales ?? []).map((availableLocale) => ({
+      hreflang: availableLocale,
+      href: productUrl(result, availableLocale),
+    }))
+
     setSeo({
-      title: result.name,
-      description: result.description ?? result.name,
+      title: result.seo?.title || result.name,
+      description:
+        result.seo?.description || result.short_description || result.description || result.name,
+      canonical: productUrl(result, locale.value),
       image: images.value[0]?.url ?? null,
+      alternates,
+      jsonLd: productJsonLd(result),
     })
   } catch (caught) {
     if (caught instanceof ApiError && caught.status === 404) {
@@ -164,7 +224,7 @@ async function load(): Promise<void> {
 }
 
 onMounted(load)
-watch(debouncedSlug, () => void load())
+watch([debouncedSlug, locale], () => void load())
 </script>
 
 <template>
@@ -225,6 +285,10 @@ watch(debouncedSlug, () => void load())
           <div v-else class="grid aspect-square place-items-center text-subtle">
             <ShoppingBag class="size-16" aria-hidden="true" />
           </div>
+
+          <p v-if="activeImageCaption" class="border-t border-line bg-surface px-4 py-2 text-caption text-muted">
+            {{ activeImageCaption }}
+          </p>
         </div>
 
         <div v-if="images.length > 1" class="flex flex-wrap gap-2">
@@ -274,9 +338,57 @@ watch(debouncedSlug, () => void load())
 
         <p class="text-3xl font-semibold tabular-nums text-ink">{{ price }}</p>
 
+        <p v-if="product.short_description" class="text-body font-medium text-ink">
+          {{ product.short_description }}
+        </p>
+
         <p v-if="product.description" class="whitespace-pre-line text-body text-muted">
           {{ product.description }}
         </p>
+
+        <ul v-if="(product.highlights ?? []).length > 0" class="space-y-1.5 text-sm text-ink">
+          <li
+            v-for="(highlight, index) in product.highlights"
+            :key="`highlight-${index}`"
+            class="flex items-start gap-2"
+          >
+            <Check class="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+            <span>{{ highlight }}</span>
+          </li>
+        </ul>
+
+        <div v-if="(product.features ?? []).length > 0" class="space-y-2">
+          <h2 class="text-sm font-semibold text-ink">{{ t('shop.product.features') }}</h2>
+          <ul class="list-disc space-y-1 ps-5 text-sm text-muted">
+            <li v-for="(feature, index) in product.features" :key="`feature-${index}`">
+              {{ feature }}
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="(product.specifications ?? []).length > 0" class="space-y-2">
+          <h2 class="text-sm font-semibold text-ink">{{ t('shop.product.specifications') }}</h2>
+          <dl class="overflow-hidden rounded-lg border border-line text-sm">
+            <div
+              v-for="(specification, index) in product.specifications"
+              :key="`spec-${index}`"
+              class="grid grid-cols-2 gap-3 border-b border-line px-3 py-2 last:border-b-0 even:bg-surface-2"
+            >
+              <dt class="font-medium text-ink">{{ specification.label }}</dt>
+              <dd class="text-muted">{{ specification.value }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div v-if="(product.tags ?? []).length > 0" class="flex flex-wrap gap-1.5">
+          <span
+            v-for="tag in product.tags"
+            :key="tag"
+            class="rounded-full bg-surface-2 px-2.5 py-0.5 text-caption text-muted"
+          >
+            {{ tag }}
+          </span>
+        </div>
 
         <!-- Variants -->
         <div v-if="variants.length > 0" class="space-y-2">
@@ -303,6 +415,9 @@ watch(debouncedSlug, () => void load())
               </span>
             </button>
           </div>
+          <p v-if="selectedVariant?.description" class="text-small text-muted">
+            {{ selectedVariant.description }}
+          </p>
           <p v-if="selectedVariant?.sku" class="text-caption text-subtle">
             {{ t('shop.product.sku') }}: <span dir="ltr">{{ selectedVariant.sku }}</span>
           </p>

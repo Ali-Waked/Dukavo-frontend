@@ -136,3 +136,10 @@ export interface RegenerateTranslationPayload {
   confirm_overwrite?: boolean
   protected_terms?: string[]
 }
+
+/** locale → field → merchant-authored text, for the inline language editor. */
+export type TranslationSaveInput = Record<string, Record<string, string | null>>
+
+export interface SaveTranslationsResult {
+  translations: TranslationRow[]
+}

@@ -1,23 +1,35 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
+  ArrowLeftRight,
   ArrowRight,
+  Bell,
   Bot,
   Boxes,
   CheckCircle2,
   CircleMinus,
+  FileText,
+  Info,
+  Languages,
   Layers,
+  LifeBuoy,
   LoaderCircle,
+  Mail,
+  MapPin,
   MessageCircle,
+  MessageSquare,
   Package,
   Phone,
   RefreshCw,
   Settings,
   ShoppingCart,
+  Store,
   TrendingUp,
+  Truck,
   UserCog,
   Users,
   Wallet,
+  Workflow,
   type LucideIcon,
 } from '@/components/icons'
 import AOS from 'aos'
@@ -35,74 +47,120 @@ import CtaSection from '@/components/marketing/CtaSection.vue'
 import { fetchPublicFeatures } from '@/services/marketingService'
 import type { MarketingFeature } from '@/types/marketing'
 
+/**
+ * The public capability catalogue.
+ *
+ * Grouping and availability come from the backend (`config/dukavo.php`), not
+ * from a list in this file: a capability that is not released, or that needs a
+ * provider account before a merchant can use it, says so on the card. That is
+ * the whole point of this page — no feature is presented as ready when it is
+ * only planned.
+ */
+
 interface FeatureCategory {
   id: string
   titleKey: MessageKey
   bodyKey: MessageKey
   icon: LucideIcon
-  slugs: string[]
 }
 
-const CATEGORIES: FeatureCategory[] = [
+const CATEGORY_META: FeatureCategory[] = [
   {
     id: 'catalogue',
     titleKey: 'marketing.features.categories.catalogue.title',
     bodyKey: 'marketing.features.categories.catalogue.body',
     icon: Boxes,
-    slugs: ['products', 'inventory', 'bundles'],
   },
   {
     id: 'sales',
     titleKey: 'marketing.features.categories.sales.title',
     bodyKey: 'marketing.features.categories.sales.body',
     icon: ShoppingCart,
-    slugs: ['orders', 'customers', 'conversations', 'recovery'],
   },
   {
-    id: 'operations',
-    titleKey: 'marketing.features.categories.operations.title',
-    bodyKey: 'marketing.features.categories.operations.body',
-    icon: Settings,
-    slugs: ['whatsapp', 'analytics', 'automation', 'team'],
+    id: 'channels',
+    titleKey: 'marketing.features.categories.channels.title',
+    bodyKey: 'marketing.features.categories.channels.body',
+    icon: MessageCircle,
+  },
+  {
+    id: 'storefront',
+    titleKey: 'marketing.features.categories.storefront.title',
+    bodyKey: 'marketing.features.categories.storefront.body',
+    icon: Store,
   },
   {
     id: 'ai',
     titleKey: 'marketing.features.categories.ai.title',
     bodyKey: 'marketing.features.categories.ai.body',
     icon: Bot,
-    slugs: ['ai-copilot'],
+  },
+  {
+    id: 'automation',
+    titleKey: 'marketing.features.categories.automation.title',
+    bodyKey: 'marketing.features.categories.automation.body',
+    icon: Workflow,
+  },
+  {
+    id: 'insights',
+    titleKey: 'marketing.features.categories.insights.title',
+    bodyKey: 'marketing.features.categories.insights.body',
+    icon: TrendingUp,
+  },
+  {
+    id: 'workspace',
+    titleKey: 'marketing.features.categories.workspace.title',
+    bodyKey: 'marketing.features.categories.workspace.body',
+    icon: UserCog,
   },
 ]
 
 const FEATURE_ICONS: Record<string, LucideIcon> = {
   products: Package,
   inventory: Boxes,
+  'stock-transfers': ArrowLeftRight,
   bundles: Layers,
   orders: ShoppingCart,
   customers: Users,
   conversations: MessageCircle,
   recovery: Wallet,
   whatsapp: Phone,
-  analytics: TrendingUp,
-  automation: Settings,
-  team: UserCog,
+  instagram: MessageCircle,
+  messenger: MessageSquare,
+  telegram: MessageCircle,
+  'email-channel': Mail,
+  sms: Phone,
+  storefront: Store,
+  'public-cart': ShoppingCart,
+  'guest-checkout': ShoppingCart,
+  'order-tracking': MapPin,
+  payments: Wallet,
+  shipping: Truck,
   'ai-copilot': Bot,
+  'ai-summary': FileText,
+  'ai-translation': Languages,
+  'ai-insights': TrendingUp,
+  'ai-providers': Workflow,
+  automation: Settings,
+  'automation-rules': Workflow,
+  analytics: TrendingUp,
+  'profit-intelligence': TrendingUp,
+  'inventory-intelligence': Boxes,
+  team: UserCog,
+  'multi-store': Store,
+  translations: Languages,
+  notifications: Bell,
+  mobile: Phone,
+  'help-center': LifeBuoy,
 }
 
-const STATS: { value: string; key: MessageKey }[] = [
-  { value: '12', key: 'marketing.features.statModules' },
-  { value: '2', key: 'marketing.features.statLanguages' },
-  { value: '1', key: 'marketing.features.statWorkspace' },
-  { value: '100%', key: 'marketing.features.statApproval' },
-]
-
-const STEPS = [
+const WORKFLOW_STEPS: MessageKey[] = [
   'marketing.home.stepConversation',
   'marketing.home.stepCustomer',
   'marketing.home.stepOrder',
   'marketing.home.stepInventory',
   'marketing.home.stepTeam',
-] as const
+]
 
 const { t } = useI18n()
 const { set: setSeo } = useSeo()
@@ -112,13 +170,24 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 
 const groups = computed(() =>
-  CATEGORIES.map((category) => ({
+  CATEGORY_META.map((category) => ({
     ...category,
-    features: category.slugs
-      .map((slug) => features.value.find((feature) => feature.slug === slug))
-      .filter((feature): feature is MarketingFeature => feature !== undefined),
+    features: features.value.filter((feature) => feature.category === category.id),
   })).filter((category) => category.features.length > 0),
 )
+
+const availableCount = computed(
+  () => features.value.filter((feature) => feature.availability === 'available').length,
+)
+
+const channelCount = computed(
+  () =>
+    features.value.filter(
+      (feature) => feature.category === 'channels' && feature.availability === 'available',
+    ).length,
+)
+
+const areaCount = computed(() => groups.value.length)
 
 function localized(key: string, fallback: string): string {
   return hasMessage(key) ? t(key) : fallback
@@ -134,6 +203,18 @@ function featureDescription(feature: MarketingFeature): string {
 
 function featureIcon(slug: string): LucideIcon {
   return FEATURE_ICONS[slug] ?? Layers
+}
+
+function availabilityLabel(feature: MarketingFeature): string {
+  if (feature.availability === 'partial') return t('marketing.features.partial')
+  if (feature.availability === 'coming_soon') return t('marketing.features.comingSoon')
+  return t('marketing.features.available')
+}
+
+function availabilityTone(feature: MarketingFeature): 'success' | 'warning' | 'info' {
+  if (feature.availability === 'partial') return 'warning'
+  if (feature.availability === 'coming_soon') return 'info'
+  return 'success'
 }
 
 function errorMessage(caught: unknown): string {
@@ -180,12 +261,28 @@ onMounted(() => {
 
       <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div
-          v-for="stat in STATS"
-          :key="stat.key"
           class="rounded-2xl border border-line bg-surface/80 p-4 text-center shadow-xs backdrop-blur"
         >
-          <dt class="order-2 mt-1 text-caption text-muted">{{ t(stat.key) }}</dt>
-          <dd class="metric text-h2 font-semibold text-ink">{{ stat.value }}</dd>
+          <dt class="order-2 mt-1 text-caption text-muted">{{ t('marketing.features.statCapabilities') }}</dt>
+          <dd class="metric text-h2 font-semibold text-ink">{{ availableCount }}</dd>
+        </div>
+        <div
+          class="rounded-2xl border border-line bg-surface/80 p-4 text-center shadow-xs backdrop-blur"
+        >
+          <dt class="order-2 mt-1 text-caption text-muted">{{ t('marketing.features.statChannels') }}</dt>
+          <dd class="metric text-h2 font-semibold text-ink">{{ channelCount }}</dd>
+        </div>
+        <div
+          class="rounded-2xl border border-line bg-surface/80 p-4 text-center shadow-xs backdrop-blur"
+        >
+          <dt class="order-2 mt-1 text-caption text-muted">{{ t('marketing.features.statAreas') }}</dt>
+          <dd class="metric text-h2 font-semibold text-ink">{{ areaCount }}</dd>
+        </div>
+        <div
+          class="rounded-2xl border border-line bg-surface/80 p-4 text-center shadow-xs backdrop-blur"
+        >
+          <dt class="order-2 mt-1 text-caption text-muted">{{ t('marketing.features.statApproval') }}</dt>
+          <dd class="metric text-h2 font-semibold text-ink">100%</dd>
         </div>
       </dl>
     </PageHero>
@@ -250,25 +347,44 @@ onMounted(() => {
                 data-aos="fade-up"
                 :data-aos-delay="index * 40"
               >
-                <div class="flex items-start justify-between gap-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
                   <span class="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand-ink ring-1 ring-brand-ring">
                     <component :is="featureIcon(feature.slug)" class="size-5" aria-hidden="true" />
                   </span>
-                  <BaseBadge
-                    :tone="feature.status === 'available' ? 'success' : 'info'"
-                    size="sm"
-                    :dot="feature.status === 'available'"
-                  >
-                    {{ feature.status === 'available' ? t('marketing.features.available') : t('marketing.features.comingSoon') }}
-                  </BaseBadge>
+                  <span class="flex flex-wrap items-center justify-end gap-1.5">
+                    <BaseBadge
+                      v-if="feature.requires_configuration && feature.availability !== 'coming_soon'"
+                      tone="neutral"
+                      size="sm"
+                    >
+                      {{ t('marketing.features.needsSetup') }}
+                    </BaseBadge>
+                    <BaseBadge
+                      :tone="availabilityTone(feature)"
+                      size="sm"
+                      :dot="feature.availability === 'available'"
+                    >
+                      {{ availabilityLabel(feature) }}
+                    </BaseBadge>
+                  </span>
                 </div>
 
                 <h3 class="mt-4 text-h3 font-semibold text-ink">{{ featureName(feature) }}</h3>
                 <p class="mt-2 text-body leading-relaxed text-muted">{{ featureDescription(feature) }}</p>
 
-                <span class="mt-auto inline-flex items-center gap-1.5 pt-5 text-small font-medium text-brand-ink">
+                <p
+                  v-if="feature.note"
+                  class="mt-auto flex items-start gap-1.5 pt-4 text-caption leading-relaxed text-subtle"
+                >
+                  <Info class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{{ feature.note }}</span>
+                </p>
+                <span
+                  v-else
+                  class="mt-auto inline-flex items-center gap-1.5 pt-4 text-caption text-subtle"
+                >
+                  <CheckCircle2 class="size-3.5 shrink-0 text-success" aria-hidden="true" />
                   {{ t('marketing.features.included') }}
-                  <CheckCircle2 class="size-4" aria-hidden="true" />
                 </span>
               </article>
             </div>
@@ -287,7 +403,7 @@ onMounted(() => {
 
         <ol class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <li
-            v-for="(step, index) in STEPS"
+            v-for="(step, index) in WORKFLOW_STEPS"
             :key="step"
             class="surface flex flex-col p-5"
             data-aos="fade-up"
@@ -298,8 +414,8 @@ onMounted(() => {
             </span>
             <h3 class="mt-4 text-h4 font-semibold text-ink">{{ t(step) }}</h3>
             <span class="mt-4 inline-flex items-center gap-1 text-caption text-subtle">
-              {{ index < STEPS.length - 1 ? t('marketing.features.nextStep') : t('marketing.features.done') }}
-              <ArrowRight v-if="index < STEPS.length - 1" class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              {{ index < WORKFLOW_STEPS.length - 1 ? t('marketing.features.nextStep') : t('marketing.features.done') }}
+              <ArrowRight v-if="index < WORKFLOW_STEPS.length - 1" class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               <CheckCircle2 v-else class="size-3.5 text-success" aria-hidden="true" />
             </span>
           </li>

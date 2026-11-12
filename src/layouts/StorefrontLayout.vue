@@ -20,7 +20,7 @@ import { useStorefrontCartStore } from '@/stores/storefrontCartStore'
  * never left wondering whether the shop simply has no products.
  */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const storefront = useStorefrontStore()
 const cart = useStorefrontCartStore()
@@ -37,6 +37,9 @@ async function load(): Promise<void> {
 }
 
 watch([tenantSlug, storeSlug], () => void load())
+// The shop copy, categories and direction are language-specific, so a switch
+// reloads the shell from the API instead of leaving the old language on screen.
+watch(locale, () => void load())
 watch(
   () => storefront.cartScope,
   (scope) => {

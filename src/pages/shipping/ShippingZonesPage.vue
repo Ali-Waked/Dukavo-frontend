@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
 import { Globe, Pencil, Plus, RefreshCw, Save, Trash2, Truck } from '@/components/icons'
 import MerchantStoreSelector from '@/components/storefront/MerchantStoreSelector.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -342,6 +343,7 @@ onMounted(loadStores)
   <div class="space-y-6">
     <PageHeader :title="t('shop.admin.shipping.title')" :description="t('shop.admin.shipping.subtitle')">
       <template #actions>
+        <ContextualHelpLink topic="shipping" />
         <BaseButton v-if="canManage" :icon="Plus" :disabled="selectedId === ''" @click="openCreate">
           {{ t('shop.admin.shipping.add') }}
         </BaseButton>

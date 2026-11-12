@@ -1,7 +1,12 @@
 import { api } from '@/lib/axiosClient'
 import type { Paginated } from '@/types/api'
 import type { ProductStatus } from '@/types/enums'
-import type { Product, ProductImage } from '@/types/catalogue'
+import type {
+  Product,
+  ProductImage,
+  ProductSpecification,
+  ProductTranslations,
+} from '@/types/catalogue'
 
 /**
  * The product catalogue.
@@ -31,6 +36,14 @@ export interface ProductPayload {
   slug?: string
   sku?: string | null
   description?: string | null
+  short_description?: string | null
+  highlights?: string[]
+  features?: string[]
+  specifications?: ProductSpecification[]
+  tags?: string[]
+  seo_title?: string | null
+  seo_description?: string | null
+  seo_keywords?: string | null
   status?: ProductStatus
   price?: number
   cost?: number
@@ -38,11 +51,18 @@ export interface ProductPayload {
   is_taxable?: boolean
   category_id?: number | null
   store_id?: number | null
+  /**
+   * Merchant-authored per-language copy, sent on create. On edit the same shape
+   * is saved through the translation ledger endpoint so a single field can be
+   * approved without touching the canonical product.
+   */
+  translations?: ProductTranslations
   variants?: Array<{
     /** Present when editing an existing variant, so it is updated in place
      *  rather than deleted and recreated (which would drop its inventory). */
     id?: number
     name: string
+    description?: string | null
     sku?: string | null
     barcode?: string | null
     price: number
@@ -126,7 +146,7 @@ export function uploadProductImages(
 export function updateProductImage(
   slug: string,
   imageId: number,
-  payload: { alt_text?: string | null; is_primary?: boolean; position?: number },
+  payload: { alt_text?: string | null; caption?: string | null; is_primary?: boolean; position?: number },
 ): Promise<ProductImage> {
   return api.patch<ProductImage>(`/tenant/products/${slug}/images/${imageId}`, payload)
 }

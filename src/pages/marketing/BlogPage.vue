@@ -4,6 +4,7 @@ import 'aos/dist/aos.css'
 import { computed, onMounted, ref } from 'vue'
 import { Newspaper, RefreshCw } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useLocaleRefresh } from '@/composables/useLocaleRefresh'
 import { useSeo } from '@/composables/useSeo'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -63,6 +64,10 @@ function changePage(next: number): void {
   void load()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
+
+// Editions are translated on the server; switching language refetches the page
+// instead of leaving the archive in the previous language.
+useLocaleRefresh(load)
 
 onMounted(() => {
   setSeo({

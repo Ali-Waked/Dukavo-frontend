@@ -6,7 +6,8 @@ import { Eye, EyeOff } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { ApiError } from '@/lib/axiosClient'
-import { ACCOUNT_STATUS_ROUTE, isSafeInternalRedirect } from '@/lib/authDestination'
+import { ACCOUNT_STATUS_ROUTE, ONBOARDING_ROUTE, isSafeInternalRedirect } from '@/lib/authDestination'
+import type { TwoFactorChallenge } from '@/types/auth'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
@@ -30,6 +31,13 @@ const email = ref('')
 const password = ref('')
 const remember = ref(true)
 const showPassword = ref(false)
+
+/** Non-null while the account still owes its second factor. */
+const challenge = ref<TwoFactorChallenge | null>(null)
+const code = ref('')
+const recoveryCode = ref('')
+const recoveryMode = ref(false)
+let pendingRemember = true
 
 const fieldErrors = ref<Record<string, string>>({})
 const formError = ref<string | null>(null)
@@ -68,30 +76,52 @@ function describe(error: unknown): string {
   return t('auth.unexpectedError')
 }
 
+/** Land on the requested protected page, the first-login confirmation, or home. */
+async function finishLogin(): Promise<void> {
+  // A brand-new account with no workspace must create one first; preferences
+  // can wait on the dashboard banner rather than delaying that step.
+  if (auth.needsOnboarding && auth.homeDestination.name !== ONBOARDING_ROUTE) {
+    await router.replace({ name: 'onboarding.preferences' })
+    return
+  }
+
+  // Honour a protected page the visitor originally asked for, but never a
+  // public marketing page: that is how an authenticated merchant used to end
+  // up back on the waitlist. Everything else lands on the account resolver.
+  const requested = route.query.redirect
+  let destination: RouteLocationRaw = auth.homeDestination
+
+  if (isSafeInternalRedirect(requested)) {
+    const resolved = router.resolve(requested)
+    const isProtectedAppRoute =
+      resolved.matched.some((record) => record.meta.requiresAuth) && !resolved.meta.guest
+
+    if (isProtectedAppRoute) {
+      destination = requested
+    }
+  }
+
+  await router.replace(destination)
+}
+
 async function submit(): Promise<void> {
   formError.value = null
   if (!validate()) return
 
   try {
-    await auth.login(email.value.trim(), password.value, remember.value)
+    const pending = await auth.login(email.value.trim(), password.value, remember.value)
 
-    // Honour a protected page the visitor originally asked for, but never a
-    // public marketing page: that is how an authenticated merchant used to end
-    // up back on the waitlist. Everything else lands on the account resolver.
-    const requested = route.query.redirect
-    let destination: RouteLocationRaw = auth.homeDestination
-
-    if (isSafeInternalRedirect(requested)) {
-      const resolved = router.resolve(requested)
-      const isProtectedAppRoute =
-        resolved.matched.some((record) => record.meta.requiresAuth) && !resolved.meta.guest
-
-      if (isProtectedAppRoute) {
-        destination = requested
-      }
+    // A protected account has not signed in yet: the server returned a
+    // short-lived challenge instead of a token, and only the code exchange
+    // creates a session.
+    if (pending) {
+      challenge.value = pending
+      pendingRemember = remember.value
+      password.value = ''
+      return
     }
 
-    await router.replace(destination)
+    await finishLogin()
   } catch (error) {
     if (error instanceof ApiError && error.status === 403 && error.code === 'account_suspended') {
       await router.replace({ name: ACCOUNT_STATUS_ROUTE, query: { status: 'suspended' } })
@@ -102,16 +132,81 @@ async function submit(): Promise<void> {
     password.value = ''
   }
 }
+
+async function submitChallenge(): Promise<void> {
+  if (!challenge.value) return
+
+  formError.value = null
+  fieldErrors.value = {}
+
+  const value = (recoveryMode.value ? recoveryCode.value : code.value).trim()
+
+  if (!value) {
+    fieldErrors.value = recoveryMode.value ? { recovery_code: t('validation.required') } : { code: t('validation.required') }
+    return
+  }
+
+  try {
+    await auth.completeTwoFactor(
+      challenge.value.challenge_token,
+      recoveryMode.value ? { recoveryCode: value } : { code: value.replace(/\s+/g, '') },
+      pendingRemember,
+    )
+
+    await finishLogin()
+  } catch (error) {
+    // An expired or locked challenge cannot be retried; send the person back to
+    // the password step rather than letting them type codes forever.
+    if (error instanceof ApiError && error.isValidation && error.fields?.challenge_token?.[0]) {
+      challenge.value = null
+      code.value = ''
+      recoveryCode.value = ''
+      formError.value = error.fields.challenge_token[0]
+      return
+    }
+
+    if (error instanceof ApiError && error.isValidation && error.fields) {
+      for (const [field, messages] of Object.entries(error.fields)) {
+        if (messages[0]) fieldErrors.value[field] = messages[0]
+      }
+      code.value = ''
+      recoveryCode.value = ''
+      return
+    }
+
+    formError.value = describe(error)
+    code.value = ''
+    recoveryCode.value = ''
+  }
+}
+
+function switchFactorMethod(): void {
+  recoveryMode.value = !recoveryMode.value
+  fieldErrors.value = {}
+  formError.value = null
+}
+
+function backToPassword(): void {
+  challenge.value = null
+  code.value = ''
+  recoveryCode.value = ''
+  recoveryMode.value = false
+  fieldErrors.value = {}
+}
 </script>
 
 <template>
   <div class="surface p-6 shadow-xs sm:p-8">
     <header class="mb-6">
-      <h1 class="text-h1 font-semibold tracking-tight text-ink">{{ t('auth.signIn') }}</h1>
-      <p class="mt-1.5 text-body text-muted">{{ t('auth.signInSubtitle') }}</p>
+      <h1 class="text-h1 font-semibold tracking-tight text-ink">
+        {{ challenge ? t('auth.twoFactorTitle') : t('auth.signIn') }}
+      </h1>
+      <p class="mt-1.5 text-body text-muted">
+        {{ challenge ? t('auth.twoFactorSubtitle') : t('auth.signInSubtitle') }}
+      </p>
     </header>
 
-    <BaseAlert v-if="expired" tone="warning" class="mb-4">
+    <BaseAlert v-if="expired && !challenge" tone="warning" class="mb-4">
       {{ t('auth.sessionExpired') }}
     </BaseAlert>
 
@@ -119,7 +214,55 @@ async function submit(): Promise<void> {
       {{ formError }}
     </BaseAlert>
 
-    <form class="space-y-4" novalidate @submit.prevent="submit">
+    <form v-if="challenge" class="space-y-4" novalidate @submit.prevent="submitChallenge">
+      <p class="text-sm text-muted">{{ t('auth.twoFactorPrompt') }}</p>
+
+      <BaseInput
+        v-if="!recoveryMode"
+        v-model="code"
+        name="code"
+        autocomplete="one-time-code"
+        :label="t('auth.twoFactorCode')"
+        :placeholder="t('auth.twoFactorCodePlaceholder')"
+        :error="fieldErrors.code"
+        required
+      />
+
+      <BaseInput
+        v-else
+        v-model="recoveryCode"
+        name="recovery_code"
+        autocomplete="one-time-code"
+        :label="t('auth.twoFactorRecoveryCode')"
+        :hint="t('auth.twoFactorRecoveryHint')"
+        :error="fieldErrors.recovery_code"
+        required
+      />
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          class="text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
+          @click="switchFactorMethod"
+        >
+          {{ recoveryMode ? t('auth.twoFactorUseCode') : t('auth.twoFactorUseRecovery') }}
+        </button>
+
+        <button
+          type="button"
+          class="text-sm text-muted underline-offset-4 hover:underline"
+          @click="backToPassword"
+        >
+          {{ t('auth.backToSignIn') }}
+        </button>
+      </div>
+
+      <BaseButton type="submit" block :loading="loading">
+        {{ loading ? t('auth.verifying') : t('auth.twoFactorVerify') }}
+      </BaseButton>
+    </form>
+
+    <form v-else class="space-y-4" novalidate @submit.prevent="submit">
       <BaseInput
         v-model="email"
         type="email"

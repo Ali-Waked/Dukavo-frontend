@@ -67,7 +67,11 @@ const ctaLabel = computed(() =>
     </div>
 
     <div class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <template v-if="plan.price !== null">
+      <template v-if="plan.price !== null && plan.price === 0">
+        <span class="text-h1 font-semibold tracking-tight text-ink">{{ t('pricing.free') }}</span>
+        <span class="text-caption text-muted">{{ t('pricing.duringEarlyAccess') }}</span>
+      </template>
+      <template v-else-if="plan.price !== null">
         <span class="text-h1 font-semibold tracking-tight text-ink">
           {{ formatCurrency(plan.price, plan.currency) }}
         </span>

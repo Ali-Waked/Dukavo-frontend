@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { ChevronDown } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import type { FaqEntry } from '@/types/marketing'
+import { contentDirection, localizedFaqAnswer, localizedFaqQuestion } from '@/utils/localizedContent'
 
 /**
  * One accessible accordion for every FAQ surface. The trigger owns
@@ -17,7 +18,7 @@ const props = withDefaults(
   { idPrefix: 'faq' },
 )
 
-const { t } = useI18n()
+const { t, dir, locale } = useI18n()
 const openId = ref<number | null>(null)
 
 function toggle(id: number): void {
@@ -41,7 +42,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-    <div v-for="entry in items" :key="entry.id">
+    <div v-for="entry in items" :key="entry.id" :dir="contentDirection(entry.locale, dir)">
       <button
         type="button"
         class="flex w-full items-center justify-between gap-4 px-4 py-4 text-start transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus md:px-5"
@@ -49,7 +50,7 @@ onBeforeUnmount(() => {
         :aria-controls="`${idPrefix}-panel-${entry.id}`"
         @click="toggle(entry.id)"
       >
-        <span class="text-body font-medium text-ink">{{ entry.question }}</span>
+        <span class="text-body font-medium text-ink">{{ localizedFaqQuestion(entry, locale) }}</span>
         <ChevronDown
           class="size-5 shrink-0 text-muted transition-transform duration-200"
           :class="openId === entry.id ? 'rotate-180' : ''"
@@ -65,7 +66,7 @@ onBeforeUnmount(() => {
         :id="`${idPrefix}-panel-${entry.id}`"
         class="border-t border-line px-4 py-4 text-body leading-relaxed text-muted md:px-5"
       >
-        {{ entry.answer }}
+        {{ localizedFaqAnswer(entry, locale) }}
       </div>
     </div>
   </div>

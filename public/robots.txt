@@ -7,3 +7,5 @@ Disallow: /settings
 Disallow: /platform
 Disallow: /login
 Disallow: /verify-email
+Disallow: /waitlist
+Disallow: /unsubscribe

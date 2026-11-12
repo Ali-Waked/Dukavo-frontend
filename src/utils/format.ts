@@ -1,4 +1,5 @@
 import { currentLocale as appLocale } from '@/i18n'
+import { dateOrder, usesTwelveHourClock } from '@/lib/displayPreferences'
 import { activeCurrency, currencyMeta } from './currency'
 
 /**
@@ -89,28 +90,45 @@ function toDate(iso: string | Date | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/**
+ * A date in the order the person chose (day-first, month-first or ISO).
+ *
+ * The locale still supplies the digits, month names and separators; only the
+ * order of the three parts comes from the preference. That keeps Arabic
+ * numerals and month names intact while honouring an explicit format choice.
+ */
 export function formatDate(iso: string | Date | null | undefined): string {
   const date = toDate(iso)
   if (!date) return '—'
 
-  return new Intl.DateTimeFormat(currentLocale(), {
+  const parts = new Intl.DateTimeFormat(currentLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-  }).format(date)
+  }).formatToParts(date)
+
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((entry) => entry.type === type)?.value ?? ''
+
+  const day = part('day')
+  const month = part('month')
+  const year = part('year')
+
+  switch (dateOrder()) {
+    case 'mdy':
+      return `${month} ${day}, ${year}`
+    case 'ymd':
+      return `${year}-${month}-${day}`
+    default:
+      return `${day} ${month} ${year}`
+  }
 }
 
 export function formatDateTime(iso: string | Date | null | undefined): string {
   const date = toDate(iso)
   if (!date) return '—'
 
-  return new Intl.DateTimeFormat(currentLocale(), {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+  return `${formatDate(date)}, ${formatTime(date)}`
 }
 
 export function formatTime(iso: string | Date | null | undefined): string {
@@ -120,6 +138,7 @@ export function formatTime(iso: string | Date | null | undefined): string {
   return new Intl.DateTimeFormat(currentLocale(), {
     hour: '2-digit',
     minute: '2-digit',
+    hour12: usesTwelveHourClock(),
   }).format(date)
 }
 

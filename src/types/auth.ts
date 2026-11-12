@@ -45,7 +45,13 @@ export interface SessionUser {
   name: string
   email: string
   phone?: string | null
+  bio?: string | null
   locale?: string | null
+  theme?: 'light' | 'dark' | 'system'
+  date_format?: string
+  time_format?: string
+  preferences_initialized_at?: string | null
+  two_factor_enabled?: boolean
   preferred_currency?: string
   preferred_currency_name?: string
   preferred_currency_name_en?: string
@@ -70,16 +76,43 @@ export interface Session {
   permission_catalogue: Record<string, string[]>
 }
 
+/**
+ * The second-factor step of a sign-in.
+ *
+ * A protected account receives this instead of a token: the challenge is
+ * short-lived, single-use and rate-limited, and only the code exchange mints a
+ * real session.
+ */
+export interface TwoFactorChallenge {
+  two_factor_required: true
+  challenge_token: string
+  expires_at: string
+  methods: Array<'totp' | 'recovery_code'>
+}
+
 /** `POST /api/v1/auth/login` — the credential exchange. */
 export interface LoginResponse {
   user: { id: number; name: string; email: string; locale?: string | null } | null
   token: string | null
   token_type: string
+  device?: string
+  is_new_device?: boolean
+  two_factor?: boolean
+  two_factor_required?: boolean
+  challenge_token?: string
+  expires_at?: string
+  methods?: Array<'totp' | 'recovery_code'>
 }
 
 export interface LoginPayload {
   email: string
   password: string
+}
+
+export interface TwoFactorChallengePayload {
+  challenge_token: string
+  code?: string
+  recovery_code?: string
 }
 
 /** `POST /api/v1/onboarding/tenant` — the account's first workspace. */
