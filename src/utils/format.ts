@@ -56,6 +56,32 @@ export function formatCompact(value: number | null | undefined): string {
   }).format(value ?? 0)
 }
 
+/**
+ * A byte count as a human-readable file size (for example "24.6 MB").
+ *
+ * Binary units (1024) are used because that is what an Android build tool and
+ * a file manager report; the unit itself is not translated, matching how
+ * "MB" is written in both supported languages.
+ */
+export function formatBytes(value: number | null | undefined): string {
+  if (value === null || value === undefined || value <= 0) {
+    return '—'
+  }
+
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'] as const
+  let size = value
+  let unitIndex = 0
+
+  while (size >= 1024 && unitIndex < units.length - 1) {
+    size /= 1024
+    unitIndex += 1
+  }
+
+  const maximumFractionDigits = unitIndex === 0 || size >= 100 ? 0 : size >= 10 ? 1 : 2
+
+  return `${new Intl.NumberFormat(currentLocale(), { maximumFractionDigits }).format(size)} ${units[unitIndex]}`
+}
+
 export function formatPercent(value: number | null | undefined, maximumFractionDigits = 1): string {
   return new Intl.NumberFormat(currentLocale(), {
     style: 'percent',

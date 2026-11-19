@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
-import { LoaderCircle, type LucideIcon } from '@/components/icons'
+import { LoaderCircle } from '@/components/icons'
 
 /**
  * The one button in the application.
@@ -22,8 +22,8 @@ const props = withDefaults(
     loading?: boolean
     disabled?: boolean
     type?: 'button' | 'submit' | 'reset'
-    /** Leading icon, rendered before the label. */
-    icon?: LucideIcon
+    /** Leading icon, rendered before the label. Lucide and brand marks are both supported. */
+    icon?: Component
     /** Renders the button stretched to its container's width. */
     block?: boolean
     /** Internal navigation; renders a RouterLink instead of a button. */
@@ -67,7 +67,7 @@ const classes = computed(() => {
   const sizes: Record<ButtonSize, string[]> = {
     sm: ['h-8 px-3 text-sm rounded-md'],
     md: ['h-9 px-4 text-sm rounded-lg'],
-    lg: ['h-11 px-5 text-body rounded-lg'],
+    lg: ['h-11 px-5 text-body rounded-xl'],
   }
 
   if (props.variant === 'link') {

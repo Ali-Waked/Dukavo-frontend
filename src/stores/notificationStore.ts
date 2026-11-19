@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ApiError } from '@/lib/axiosClient'
+import { registerTenantCacheInvalidator } from '@/lib/tenantContext'
 import {
   disconnectEcho,
   getEcho,
@@ -432,6 +433,24 @@ export const useNotificationStore = defineStore('notifications', () => {
     error.value = null
   }
 
+  /**
+   * A workspace change must not leave the previous tenant's notifications — or
+   * its unread badge — on screen. `startRealtime` resubscribes to the new
+   * channels through the existing identity watcher in `NotificationBell`.
+   */
+  function clearTenantData(): void {
+    stopRealtime()
+    stopPolling()
+    items.value = []
+    meta.value = null
+    unreadCount.value = 0
+    loading.value = false
+    error.value = null
+    lastRequest = { status: 'all', category: null, severity: null, scope: null }
+  }
+
+  registerTenantCacheInvalidator(clearTenantData)
+
   return {
     items,
     meta,
@@ -453,5 +472,6 @@ export const useNotificationStore = defineStore('notifications', () => {
     startPolling,
     stopPolling,
     reset,
+    clearTenantData,
   }
 })

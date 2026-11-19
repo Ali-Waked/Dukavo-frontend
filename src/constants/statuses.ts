@@ -12,10 +12,12 @@ import type {
   ProductStatus,
   StoreStatus,
   TenantStatus,
+  TenantInvitationStatus,
+  TenantSubscriptionStatus,
   AiActionStatus,
   UserStatus,
-  WaitlistStatus,
   WhatsappStatus,
+  AppReleaseStatus,
 } from '@/types/enums'
 
 /**
@@ -50,7 +52,9 @@ export const ORDER_STATUS: Record<OrderStatus, StatusMeta> = {
 export const CART_STATUS: Record<CartStatus, StatusMeta> = {
   draft: { tone: 'neutral', key: 'status.cart.draft' },
   pending_confirmation: { tone: 'warning', key: 'status.cart.pending_confirmation' },
+  pending_approval: { tone: 'warning', key: 'status.cart.pending_approval' },
   converted: { tone: 'success', key: 'status.cart.converted' },
+  rejected: { tone: 'danger', key: 'status.cart.rejected' },
   cancelled: { tone: 'danger', key: 'status.cart.cancelled' },
 }
 
@@ -91,8 +95,29 @@ export const STORE_STATUS: Record<StoreStatus, StatusMeta> = {
 }
 
 export const TENANT_STATUS: Record<TenantStatus, StatusMeta> = {
+  pending_email_verification: {
+    tone: 'warning',
+    key: 'status.tenant.pending_email_verification',
+  },
+  pending_payment: { tone: 'warning', key: 'status.tenant.pending_payment' },
+  pending_admin_approval: { tone: 'warning', key: 'status.tenant.pending_admin_approval' },
   active: { tone: 'success', key: 'status.tenant.active' },
+  rejected: { tone: 'danger', key: 'status.tenant.rejected' },
   suspended: { tone: 'danger', key: 'status.tenant.suspended' },
+}
+
+export const TENANT_INVITATION_STATUS: Record<TenantInvitationStatus, StatusMeta> = {
+  pending: { tone: 'warning', key: 'status.invitation.pending' },
+  accepted: { tone: 'success', key: 'status.invitation.accepted' },
+  expired: { tone: 'neutral', key: 'status.invitation.expired' },
+  revoked: { tone: 'danger', key: 'status.invitation.revoked' },
+}
+
+export const TENANT_SUBSCRIPTION_STATUS: Record<TenantSubscriptionStatus, StatusMeta> = {
+  pending_payment: { tone: 'warning', key: 'status.subscription.pending_payment' },
+  active: { tone: 'success', key: 'status.subscription.active' },
+  past_due: { tone: 'danger', key: 'status.subscription.past_due' },
+  cancelled: { tone: 'neutral', key: 'status.subscription.cancelled' },
 }
 
 export const WHATSAPP_STATUS: Record<WhatsappStatus, StatusMeta> = {
@@ -123,13 +148,6 @@ export const AI_ACTION_STATUS: Record<AiActionStatus, StatusMeta> = {
   expired: { tone: 'neutral', key: 'status.aiAction.expired' },
 }
 
-export const WAITLIST_STATUS: Record<WaitlistStatus, StatusMeta> = {
-  pending: { tone: 'warning', key: 'status.waitlist.pending' },
-  invited: { tone: 'info', key: 'status.waitlist.invited' },
-  joined: { tone: 'success', key: 'status.waitlist.joined' },
-  disqualified: { tone: 'neutral', key: 'status.waitlist.disqualified' },
-}
-
 export const CONTACT_STATUS: Record<ContactStatus, StatusMeta> = {
   new: { tone: 'warning', key: 'status.contact.new' },
   read: { tone: 'info', key: 'status.contact.read' },
@@ -147,6 +165,17 @@ export const BILLING_INTERVAL: Record<BillingInterval, StatusMeta> = {
   monthly: { tone: 'brand', key: 'billing.monthly' },
   yearly: { tone: 'success', key: 'billing.yearly' },
   one_time: { tone: 'neutral', key: 'billing.one_time' },
+}
+
+/**
+ * The distribution lifecycle of a mobile release. `published` is the single
+ * release the public download page serves; `archived` is history that is kept,
+ * never deleted.
+ */
+export const APP_RELEASE_STATUS: Record<AppReleaseStatus, StatusMeta> = {
+  draft: { tone: 'neutral', key: 'status.appRelease.draft' },
+  published: { tone: 'success', key: 'status.appRelease.published' },
+  archived: { tone: 'neutral', key: 'status.appRelease.archived' },
 }
 
 /**

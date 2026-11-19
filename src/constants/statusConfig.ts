@@ -1,8 +1,8 @@
 import type { BadgeTone } from '@/components/ui/badgeTones'
 import type { MessageKey } from '@/i18n'
-import { CONTACT_STATUS, NEWSLETTER_STATUS, WAITLIST_STATUS, statusOptions } from './statuses'
+import { CONTACT_STATUS, NEWSLETTER_STATUS, statusOptions } from './statuses'
 import type { StatusMeta } from './statuses'
-import type { ContactStatus, NewsletterStatus, WaitlistStatus } from '@/types/enums'
+import type { ContactStatus, NewsletterStatus } from '@/types/enums'
 
 /**
  * Option shapes for <StatusSelect>, assembled once from the shared status
@@ -32,6 +32,3 @@ export const CONTACT_STATUS_OPTIONS: StatusSelectOption<ContactStatus>[] =
 
 export const NEWSLETTER_STATUS_OPTIONS: StatusSelectOption<NewsletterStatus>[] =
   fromGroup(NEWSLETTER_STATUS)
-
-export const WAITLIST_STATUS_OPTIONS: StatusSelectOption<WaitlistStatus>[] =
-  fromGroup(WAITLIST_STATUS)

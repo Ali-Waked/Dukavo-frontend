@@ -49,6 +49,19 @@ export type AiCopilotTone = 'friendly' | 'formal' | 'concise' | 'apologetic'
  * the displayed name, SKU, price and stock can be trusted far more than the
  * surrounding prose.
  */
+export interface AiSalesAlternative {
+  product_id: number
+  variant_id: number
+  name: string
+  sku: string | null
+  unit_price: number
+  currency: string
+  available: number
+  reason: string
+  price_difference: number | null
+  score: number
+}
+
 export interface AiCopilotProduct {
   product_id: number
   variant_id: number
@@ -60,6 +73,8 @@ export interface AiCopilotProduct {
   requested_quantity: number | null
   sufficient_stock: boolean | null
   reason: string
+  /** Real in-stock substitutes, attached by the server when one cannot be sold. */
+  alternatives?: AiSalesAlternative[]
 }
 
 export interface AiCopilotDraftItem {
@@ -72,6 +87,7 @@ export interface AiCopilotDraftItem {
   line_total: number
   available: number | null
   sufficient_stock: boolean | null
+  alternatives?: AiSalesAlternative[]
 }
 
 export interface AiCopilotDraftIssue {
@@ -121,6 +137,103 @@ export interface AiSalesCopilotSuggestion {
   warning_codes: string[]
   ignored_references: number[]
   usage: AiUsage
+  /** The store's resolved agent configuration at the moment of the suggestion. */
+  agent?: AiSalesAgentSettings
+  /** Reply language the UI should use for this suggestion. */
+  lang?: 'ar' | 'en'
+  /** The open proposal for this conversation, when one already exists. */
+  active_cart?: AiSalesCartSummary | null
+}
+
+/* ------------------------------------------------------------ sales agent */
+
+export type AiSalesConfirmationMode = 'merchant_approval' | 'customer_confirmation'
+
+/**
+ * The effective sales-agent configuration for one store.
+ *
+ * `enabled`, `auto_reply_enabled` and `offer_alternatives` are already narrowed
+ * by the platform flag, the plan entitlements and the store's own opt-in, so
+ * the UI cannot offer a switch the backend would refuse.
+ */
+export interface AiSalesAgentSettings {
+  enabled: boolean
+  order_confirmation_mode: AiSalesConfirmationMode
+  reservation_ttl_minutes: number
+  auto_reply_enabled: boolean
+  /** The store's own opt-in, independent of whether the platform allows it. */
+  auto_reply_requested: boolean
+  offer_alternatives: boolean
+  collect_customer_details: boolean
+  capabilities: string[]
+  platform_enabled: boolean
+  can_auto_reply: boolean
+  max_reply_chars: number
+  supported_locales: string[]
+}
+
+/** Only the keys a merchant may narrow. */
+export interface AiSalesAgentSettingsPayload {
+  order_confirmation_mode?: AiSalesConfirmationMode
+  reservation_ttl_minutes?: number
+  auto_reply_enabled?: boolean
+  offer_alternatives?: boolean
+  collect_customer_details?: boolean
+}
+
+/** The open proposal attached to a suggestion. */
+export interface AiSalesCartSummary {
+  id: number
+  status: string
+  status_label: string
+  version: number
+  grand_total: number
+  currency: string
+  confirmation_mode: AiSalesConfirmationMode | null
+  is_open: boolean
+}
+
+/** An item accepted from a reviewed suggestion, before the server prices it. */
+export interface AiSalesProposalItem {
+  product_id: number
+  variant_id: number
+  quantity: number
+}
+
+/** One event counter over the analytics window. */
+export interface AiSalesAnalyticsTotals {
+  [event: string]: number
+}
+
+export interface AiSalesAnalyticsStoreRow {
+  store_id: number | null
+  events: number
+  suggestions: number
+  approved: number
+  auto_replies: number
+}
+
+export interface AiSalesAnalyticsDayRow {
+  date: string
+  suggestions: number
+  proposals: number
+  approved: number
+  auto_replies: number
+}
+
+export interface AiSalesAnalytics {
+  window_days: number
+  since: string
+  totals: AiSalesAnalyticsTotals
+  rates: {
+    apply_rate: number
+    submission_rate: number
+    approval_rate: number
+    auto_reply_rate: number
+  }
+  by_store: AiSalesAnalyticsStoreRow[]
+  by_day: AiSalesAnalyticsDayRow[]
+  block_reasons: Array<{ reason: string; count: number }>
 }
 
 export type AiHighlightSeverity = 'positive' | 'neutral' | 'warning'
@@ -251,6 +364,150 @@ export interface AiAction {
   expires_at: string | null
   created_at: string | null
   updated_at: string | null
+}
+
+/* -------------------------------------------------------- ai control center */
+
+export type AiControlMode = 'fully_automated' | 'approval_required' | 'disabled'
+export type AiCapabilityKey =
+  | 'customer_communication'
+  | 'order_creation'
+  | 'product_recommendations'
+  | 'customer_information_collection'
+  | 'inventory_adjustment'
+  | 'order_transition'
+export type AiCapabilityAccess = 'automatic' | 'approval' | 'off'
+export type AiWindowPolicy = 'automatic' | 'communication_only' | 'approval' | 'disabled'
+export type AiPolicyDecision =
+  | 'allow_automatically'
+  | 'require_approval'
+  | 'allow_draft_only'
+  | 'deny'
+  | 'human_handoff'
+export type AiControlDayKey =
+  | 'sunday'
+  | 'monday'
+  | 'tuesday'
+  | 'wednesday'
+  | 'thursday'
+  | 'friday'
+  | 'saturday'
+
+export interface AiControlInterval {
+  start: string
+  end: string
+}
+
+export interface AiControlDay {
+  enabled: boolean
+  intervals: AiControlInterval[]
+}
+
+export interface AiControlException {
+  date: string
+  kind: 'closed' | 'override'
+  label: string
+  intervals?: AiControlInterval[]
+  policy?: AiWindowPolicy
+}
+
+export interface AiControlApprovalPreferences {
+  actions: AiCapabilityKey[]
+  approver_ids: number[]
+  channels: Array<'in_app' | 'email' | 'push'>
+  reminders_enabled: boolean
+}
+
+export interface AiControlOption {
+  value: string
+  label_key: string
+  description_key?: string
+}
+
+export interface AiCapabilityDescriptor {
+  key: AiCapabilityKey
+  label_key: string
+  description_key: string
+  access: AiCapabilityAccess
+  default_access: AiCapabilityAccess
+}
+
+export interface AiControlConfiguration {
+  scope: 'store' | 'tenant' | 'default'
+  store: { id: number; name: string; timezone: string }
+  mode: AiControlMode
+  capabilities: AiCapabilityDescriptor[]
+  other_actions: AiCapabilityDescriptor[]
+  schedule: {
+    timezone: string | null
+    effective_timezone: string
+    timezone_source: 'policy' | 'store' | 'tenant'
+    days: Record<AiControlDayKey, AiControlDay>
+    exceptions: AiControlException[]
+  }
+  working_hours_policy: AiWindowPolicy
+  outside_hours_policy: AiWindowPolicy
+  closed_day_policy: AiWindowPolicy
+  approval_preferences: AiControlApprovalPreferences
+  options: {
+    modes: AiControlOption[]
+    capability_access: AiControlOption[]
+    window_policies: AiControlOption[]
+  }
+}
+
+export interface AiControlWindow {
+  type: 'working' | 'outside' | 'closed' | 'override'
+  policy: AiWindowPolicy
+  timezone: string
+  local_time: string
+  day: string
+  reason: string
+}
+
+export interface AiControlSummaryRow {
+  key: string
+  communication: AiPolicyDecision
+  orders: AiPolicyDecision
+}
+
+/** Live posture returned by the show/update endpoints. */
+export interface AiControlStatus {
+  mode: AiControlMode
+  available: boolean
+  availability_state: string
+  availability_reason: string | null
+  window: AiControlWindow
+  current_decision: AiPolicyDecision
+  order_decision: AiPolicyDecision
+  status_key: string
+  summary: {
+    working_hours: AiControlSummaryRow
+    outside_hours: AiControlSummaryRow
+    closed_days: AiControlSummaryRow
+  }
+  configuration: AiControlConfiguration
+  checked_at: string
+}
+
+export interface AiControlUpdatePayload {
+  mode?: AiControlMode
+  working_hours_policy?: AiWindowPolicy
+  outside_hours_policy?: AiWindowPolicy
+  closed_day_policy?: AiWindowPolicy
+  capabilities?: Partial<Record<AiCapabilityKey, AiCapabilityAccess>>
+  schedule?: {
+    timezone?: string | null
+    days?: Partial<Record<AiControlDayKey, AiControlDay>>
+    exceptions?: AiControlException[]
+  }
+  approval_preferences?: Partial<AiControlApprovalPreferences>
+}
+
+export interface AiControlApprovals {
+  counts: { sales_proposals: number; ai_actions: number }
+  sales_proposals: Array<Record<string, unknown>>
+  ai_actions: AiAction[]
 }
 
 export interface AiActionRequirements {

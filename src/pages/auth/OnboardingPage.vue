@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { LogOut, Store } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
+import { useAuthPageHeader } from '@/composables/useAuthPageHeader'
 import { ApiError } from '@/lib/axiosClient'
 import { provisionTenant } from '@/services/authService'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -22,6 +23,13 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 const { t } = useI18n()
 const router = useRouter()
 const { store: auth, user } = useAuth()
+const { setHeader } = useAuthPageHeader()
+
+setHeader({
+  eyebrow: t('auth.eyebrow.create'),
+  title: t('onboarding.title'),
+  subtitle: t('onboarding.subtitle'),
+})
 
 const name = ref('')
 const storeName = ref('')
@@ -76,22 +84,16 @@ async function signOut(): Promise<void> {
 </script>
 
 <template>
-  <div class="surface p-6 shadow-xs sm:p-8">
-    <div class="flex items-start gap-3 border-b border-line pb-5">
-      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink ring-1 ring-brand-ring">
-        <Store class="size-5" aria-hidden="true" />
-      </span>
-      <div class="min-w-0">
-        <h1 class="text-h1 font-semibold tracking-tight text-ink">{{ t('onboarding.title') }}</h1>
-        <p class="mt-1 text-body text-muted">{{ t('onboarding.subtitle') }}</p>
-      </div>
-    </div>
+  <div class="space-y-5">
+    <span class="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand-ink ring-1 ring-brand-ring">
+      <Store class="size-5" aria-hidden="true" />
+    </span>
 
-    <BaseAlert v-if="formError" tone="danger" class="mt-5" dismissible @dismiss="formError = null">
+    <BaseAlert v-if="formError" tone="danger" dismissible @dismiss="formError = null">
       {{ formError }}
     </BaseAlert>
 
-    <form class="mt-5 space-y-4" novalidate @submit.prevent="submit">
+    <form class="space-y-4" novalidate @submit.prevent="submit">
       <BaseInput
         v-model="name"
         name="name"
@@ -99,6 +101,7 @@ async function signOut(): Promise<void> {
         :placeholder="t('auth.workspaceNamePlaceholder')"
         :error="nameError"
         autocomplete="organization"
+        auth
         required
       />
 
@@ -108,6 +111,7 @@ async function signOut(): Promise<void> {
         :label="t('auth.storeName')"
         :hint="t('auth.storeNameHint')"
         autocomplete="organization"
+        auth
       />
 
       <BaseButton type="submit" block :loading="saving">

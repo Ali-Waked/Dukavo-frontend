@@ -5,6 +5,7 @@ import {
   Check,
   Info,
   RefreshCw,
+  Send,
   ShoppingCart,
   Sparkles,
   Users,
@@ -16,10 +17,11 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { useI18n } from '@/i18n'
-import { suggestSalesCopilot } from '@/services/aiService'
-import type { AiSalesCopilotSuggestion } from '@/types/ai'
+import { applySalesProposal, submitSalesProposal, suggestSalesCopilot } from '@/services/aiService'
+import type { AiSalesAlternative, AiSalesCopilotSuggestion } from '@/types/ai'
+import type { Cart } from '@/types/cart'
 import { aiErrorMessage } from '@/utils/ai'
-import { formatCurrency } from '@/utils/format'
+import { formatCurrency, formatDateTime } from '@/utils/format'
 
 /**
  * The sales copilot's review surface.
@@ -41,11 +43,17 @@ const props = withDefaults(
     canBuildOrder?: boolean
     /** False while the reply window or conversation status blocks a text reply. */
     canUseReply?: boolean
+    /** Whether the viewer may write a reviewed suggestion into the cart. */
+    canApply?: boolean
+    /** Whether the viewer may submit the draft for the configured decision. */
+    canSubmitProposal?: boolean
   }>(),
   {
     canAssign: false,
     canBuildOrder: false,
     canUseReply: true,
+    canApply: false,
+    canSubmitProposal: false,
   },
 )
 
@@ -54,6 +62,8 @@ const emit = defineEmits<{
   useReply: [value: string]
   handoff: []
   buildOrder: []
+  applied: [cart: Cart]
+  submitted: [cart: Cart]
 }>()
 
 const { t, tDynamic } = useI18n()
@@ -63,6 +73,54 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const result = ref<AiSalesCopilotSuggestion | null>(null)
 const editedReply = ref('')
+
+/** The cart produced by applying the reviewed suggestion, if any. */
+const appliedCart = ref<Cart | null>(null)
+const applying = ref(false)
+const submitting = ref(false)
+const actionError = ref<string | null>(null)
+
+/** The substitute a reviewer picked for an unavailable line, keyed by variant id. */
+const chosenAlternatives = ref<Record<number, AiSalesAlternative>>({})
+
+const confirmationMode = computed(
+  () => appliedCart.value?.confirmation_mode ?? result.value?.agent?.order_confirmation_mode ?? 'merchant_approval',
+)
+
+const draftItems = computed(() => result.value?.draft_order?.items ?? [])
+
+/** Lines the catalogue cannot fill and the reviewer has not substituted yet. */
+const unresolvedLines = computed(() =>
+  draftItems.value.filter(
+    (item) => item.sufficient_stock === false && !chosenAlternatives.value[item.variant_id],
+  ),
+)
+
+const canApplyNow = computed(
+  () =>
+    props.canApply &&
+    result.value?.draft_order !== null &&
+    draftItems.value.length > 0 &&
+    unresolvedLines.value.length === 0 &&
+    appliedCart.value === null &&
+    !applying.value &&
+    !submitting.value,
+)
+
+/** A draft already on the conversation can be submitted without re-applying. */
+const submitVersion = computed<number | null>(() => {
+  if (appliedCart.value) return appliedCart.value.version
+
+  const active = result.value?.active_cart
+
+  return active && active.is_open && active.status === 'draft' ? active.version : null
+})
+
+const canSubmitNow = computed(
+  () => props.canSubmitProposal && submitVersion.value !== null && !applying.value && !submitting.value,
+)
+
+const submitted = computed(() => appliedCart.value?.status === 'pending_approval' || appliedCart.value?.status === 'pending_confirmation')
 
 const intentTone = computed(() => {
   switch (result.value?.intent) {
@@ -105,6 +163,11 @@ watch(
     error.value = null
     result.value = null
     editedReply.value = ''
+    appliedCart.value = null
+    applying.value = false
+    submitting.value = false
+    actionError.value = null
+    chosenAlternatives.value = {}
   },
 )
 
@@ -113,6 +176,9 @@ async function generate(): Promise<void> {
 
   loading.value = true
   error.value = null
+  actionError.value = null
+  appliedCart.value = null
+  chosenAlternatives.value = {}
 
   try {
     result.value = await suggestSalesCopilot(props.conversationId, instruction.value)
@@ -123,6 +189,75 @@ async function generate(): Promise<void> {
     error.value = aiErrorMessage(caught, t)
   } finally {
     loading.value = false
+  }
+}
+
+function chooseAlternative(originalVariantId: number, alternative: AiSalesAlternative): void {
+  chosenAlternatives.value = {
+    ...chosenAlternatives.value,
+    [originalVariantId]: alternative,
+  }
+}
+
+function clearAlternative(originalVariantId: number): void {
+  const next = { ...chosenAlternatives.value }
+  delete next[originalVariantId]
+  chosenAlternatives.value = next
+}
+
+/**
+ * The reviewed lines, with a substitute swapped in wherever the reviewer picked
+ * one. Only references and quantities travel; the server prices them again.
+ */
+function proposalItems(): Array<{ product_id: number; variant_id: number; quantity: number }> {
+  return draftItems.value.map((item) => {
+    const substitute = chosenAlternatives.value[item.variant_id]
+
+    return substitute
+      ? { product_id: substitute.product_id, variant_id: substitute.variant_id, quantity: item.quantity }
+      : { product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity }
+  })
+}
+
+async function applyToCart(): Promise<void> {
+  if (!canApplyNow.value || props.conversationId === null) return
+
+  applying.value = true
+  actionError.value = null
+
+  try {
+    const cart = await applySalesProposal(props.conversationId, {
+      items: proposalItems(),
+      version: result.value?.active_cart?.is_open ? result.value.active_cart.version : undefined,
+    })
+
+    appliedCart.value = cart
+    emit('applied', cart)
+  } catch (caught) {
+    actionError.value = aiErrorMessage(caught, t)
+  } finally {
+    applying.value = false
+  }
+}
+
+async function submitForDecision(): Promise<void> {
+  if (!canSubmitNow.value || props.conversationId === null || submitVersion.value === null) return
+
+  submitting.value = true
+  actionError.value = null
+
+  try {
+    const cart = await submitSalesProposal(props.conversationId, {
+      version: submitVersion.value,
+      notify: confirmationMode.value === 'customer_confirmation',
+    })
+
+    appliedCart.value = cart
+    emit('submitted', cart)
+  } catch (caught) {
+    actionError.value = aiErrorMessage(caught, t)
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -304,6 +439,26 @@ function handoffReason(value: AiSalesCopilotSuggestion): string {
                 </span>
               </p>
               <p v-if="product.reason" class="mt-1 text-small text-muted">{{ product.reason }}</p>
+              <div
+                v-if="product.alternatives && product.alternatives.length > 0"
+                class="mt-2 rounded-md border border-line bg-surface p-2"
+              >
+                <p class="text-caption font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('ai.copilot.alternatives') }}
+                </p>
+                <ul class="mt-1 space-y-1">
+                  <li
+                    v-for="alternative in product.alternatives"
+                    :key="alternative.variant_id"
+                    class="flex items-center justify-between gap-2 text-caption"
+                  >
+                    <span class="min-w-0 truncate text-ink">{{ alternative.name }}</span>
+                    <span class="shrink-0 text-muted tabular-nums">
+                      {{ formatCurrency(alternative.unit_price, alternative.currency) }}
+                    </span>
+                  </li>
+                </ul>
+              </div>
             </li>
           </ul>
         </section>
@@ -323,20 +478,64 @@ function handoffReason(value: AiSalesCopilotSuggestion): string {
 
           <div class="mt-3 overflow-hidden rounded-lg border border-line">
             <ul class="divide-y divide-line">
-              <li
-                v-for="item in result.draft_order.items"
-                :key="item.variant_id"
-                class="flex items-start justify-between gap-3 px-3 py-2"
-              >
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-ink">{{ item.name }}</p>
-                  <p class="text-caption text-muted">
-                    {{ item.quantity }} × {{ formatCurrency(item.unit_price, result.draft_order.currency) }}
+              <li v-for="item in result.draft_order.items" :key="item.variant_id" class="px-3 py-2">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-ink">{{ item.name }}</p>
+                    <p class="text-caption text-muted">
+                      {{ item.quantity }} × {{ formatCurrency(item.unit_price, result.draft_order.currency) }}
+                    </p>
+                  </div>
+                  <p class="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                    {{ formatCurrency(item.line_total, result.draft_order.currency) }}
                   </p>
                 </div>
-                <p class="shrink-0 text-sm font-semibold text-ink tabular-nums">
-                  {{ formatCurrency(item.line_total, result.draft_order.currency) }}
-                </p>
+
+                <div
+                  v-if="item.sufficient_stock === false"
+                  class="mt-2 rounded-md border border-warning/30 bg-warning-soft p-2"
+                >
+                  <p class="flex items-center gap-1.5 text-caption font-medium text-warning-ink">
+                    <AlertTriangle class="size-3 shrink-0" aria-hidden="true" />
+                    {{ t('ai.copilot.lineUnavailable', { available: item.available ?? 0, requested: item.quantity }) }}
+                  </p>
+
+                  <div
+                    v-if="chosenAlternatives[item.variant_id]"
+                    class="mt-1.5 flex items-center justify-between gap-2 rounded bg-surface px-2 py-1"
+                  >
+                    <span class="flex min-w-0 items-center gap-1.5 text-caption text-ink">
+                      <Check class="size-3 shrink-0 text-success-ink" aria-hidden="true" />
+                      <span class="truncate">{{ chosenAlternatives[item.variant_id]?.name }}</span>
+                    </span>
+                    <BaseButton size="sm" variant="ghost" @click="clearAlternative(item.variant_id)">
+                      {{ t('common.clear') }}
+                    </BaseButton>
+                  </div>
+
+                  <ul v-else-if="item.alternatives && item.alternatives.length > 0" class="mt-1.5 space-y-1">
+                    <li
+                      v-for="alternative in item.alternatives"
+                      :key="alternative.variant_id"
+                      class="flex items-center justify-between gap-2 rounded bg-surface px-2 py-1"
+                    >
+                      <span class="min-w-0 text-caption">
+                        <span class="block truncate text-ink">{{ alternative.name }}</span>
+                        <span class="block text-muted">
+                          {{ formatCurrency(alternative.unit_price, alternative.currency) }}
+                          · {{ t('ai.copilot.alternativeStock', { available: alternative.available }) }}
+                        </span>
+                      </span>
+                      <BaseButton size="sm" variant="secondary" @click="chooseAlternative(item.variant_id, alternative)">
+                        {{ t('ai.copilot.useAlternative') }}
+                      </BaseButton>
+                    </li>
+                  </ul>
+
+                  <p v-else class="mt-1 text-caption text-warning-ink">
+                    {{ t('ai.copilot.noAlternatives') }}
+                  </p>
+                </div>
               </li>
             </ul>
 
@@ -381,16 +580,80 @@ function handoffReason(value: AiSalesCopilotSuggestion): string {
             </li>
           </ul>
 
-          <BaseButton
-            v-if="canBuildOrder"
-            size="sm"
-            variant="secondary"
-            :icon="ShoppingCart"
+          <p v-if="unresolvedLines.length > 0" class="mt-2 text-small text-warning-ink">
+            {{ t('ai.copilot.resolveLines') }}
+          </p>
+
+          <BaseAlert
+            v-if="appliedCart"
             class="mt-3"
-            @click="emit('buildOrder')"
+            :tone="submitted ? 'info' : 'success'"
+            :title="submitted ? t('ai.copilot.submittedTitle') : t('ai.copilot.appliedTitle')"
           >
-            {{ t('ai.copilot.draftBuild') }}
-          </BaseButton>
+            <p>
+              {{
+                submitted
+                  ? confirmationMode === 'customer_confirmation'
+                    ? t('ai.copilot.submittedCustomer')
+                    : t('ai.copilot.submittedMerchant')
+                  : t('ai.copilot.appliedBody', {
+                      total: formatCurrency(appliedCart.grand_total, appliedCart.currency),
+                      lines: appliedCart.items.length,
+                    })
+              }}
+            </p>
+            <p v-if="appliedCart.stock_hold_active" class="mt-1 text-caption">
+              {{ t('ai.copilot.holdUntil', { time: formatDateTime(appliedCart.stock_hold_expires_at) }) }}
+            </p>
+          </BaseAlert>
+
+          <BaseAlert v-if="actionError" class="mt-3" tone="danger" dismissible @dismiss="actionError = null">
+            {{ actionError }}
+          </BaseAlert>
+
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <BaseButton
+              v-if="canApplyNow"
+              size="sm"
+              :icon="ShoppingCart"
+              :loading="applying"
+              :disabled="applying || submitting"
+              @click="applyToCart"
+            >
+              {{ t('ai.copilot.applyToCart') }}
+            </BaseButton>
+            <BaseButton
+              v-if="canSubmitNow && !submitted"
+              size="sm"
+              :icon="Send"
+              :loading="submitting"
+              :disabled="applying || submitting"
+              @click="submitForDecision"
+            >
+              {{
+                confirmationMode === 'customer_confirmation'
+                  ? t('ai.copilot.submitCustomer')
+                  : t('ai.copilot.submitMerchant')
+              }}
+            </BaseButton>
+            <BaseButton
+              v-if="canBuildOrder"
+              size="sm"
+              variant="secondary"
+              :icon="ShoppingCart"
+              @click="emit('buildOrder')"
+            >
+              {{ t('ai.copilot.draftBuild') }}
+            </BaseButton>
+          </div>
+
+          <p v-if="canSubmitNow && !submitted" class="mt-2 text-caption text-muted">
+            {{
+              confirmationMode === 'customer_confirmation'
+                ? t('ai.copilot.submitCustomerHint')
+                : t('ai.copilot.submitMerchantHint')
+            }}
+          </p>
         </section>
 
         <section v-if="warningItems.length > 0">

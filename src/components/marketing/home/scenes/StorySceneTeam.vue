@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Users } from '@/components/icons'
 import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
@@ -11,15 +12,31 @@ const PERMISSIONS = [
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-xs">
+  <div
+    class="flex w-full flex-col rounded-xl border border-line bg-surface p-[clamp(0.75rem,2vw,1rem)] shadow-xs"
+  >
+    <div class="flex items-center gap-2 border-b border-line pb-2.5">
+      <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink">
+        <Users class="size-4" aria-hidden="true" />
+      </span>
+      <b class="min-w-0 truncate text-[clamp(0.9375rem,0.9rem+0.14vw,1rem)] text-ink">
+        {{ t('marketing.home.stepTeam') }}
+      </b>
+      <span
+        class="ms-auto shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[clamp(0.75rem,0.72rem+0.1vw,0.8125rem)] font-medium text-muted ring-1 ring-line"
+      >
+        {{ t('marketing.home.roleOwner') }}
+      </span>
+    </div>
+
     <div
       v-for="(permission, index) in PERMISSIONS"
       :key="permission"
-      class="scene-row flex items-center justify-between gap-2 text-small"
-      :style="{ '--d': `${0.3 + index * 0.35}s` }"
+      class="scene-row flex items-center justify-between gap-2 border-b border-line py-2.5 text-[clamp(0.875rem,0.84rem+0.14vw,0.9375rem)] text-ink last:border-b-0 last:pb-0"
+      :style="{ '--d': `${0.25 + index * 0.3}s` }"
     >
-      <span class="text-ink">{{ t(permission) }}</span>
-      <!-- Decorative switch — flips on, one by one -->
+      <span class="min-w-0 break-words">{{ t(permission) }}</span>
+      <!-- Decorative switch — flips on, one by one. -->
       <span class="story-toggle" aria-hidden="true" />
     </div>
   </div>
@@ -61,7 +78,7 @@ const PERMISSIONS = [
 @keyframes scene-rise {
   from {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateY(0.75rem);
   }
 }
 

@@ -66,3 +66,24 @@ export function confirmCart(
 ): Promise<Order> {
   return api.post<Order>(`${base(conversationId)}/confirm`, payload)
 }
+
+/**
+ * Approve a proposal that was submitted under merchant-approval mode.
+ *
+ * The server reprices the cart before creating the order, so a total that moved
+ * between review and approval is refused rather than silently accepted.
+ */
+export function approveCart(
+  conversationId: number,
+  payload: { version: number; expected_grand_total: number },
+): Promise<Order> {
+  return api.post<Order>(`${base(conversationId)}/approve`, payload)
+}
+
+/** Reject a proposal from the approval queue, optionally with an internal note. */
+export function rejectCart(
+  conversationId: number,
+  payload: { version: number; reason?: string | null },
+): Promise<Cart> {
+  return api.post<Cart>(`${base(conversationId)}/reject`, payload)
+}

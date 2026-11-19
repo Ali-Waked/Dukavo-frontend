@@ -4,11 +4,13 @@ import { ArrowRight, CheckCircle2, Sparkles } from '@/components/icons'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { useI18n } from '@/i18n'
+import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import type { PricingPlan } from '@/types/marketing'
 import { formatCurrency, formatNumber } from '@/utils/format'
 
 const props = defineProps<{ plan: PricingPlan }>()
 const { t, tDynamic } = useI18n()
+const { planTarget, registrationOpen } = useRegistrationCta()
 
 const limitRows = computed(() => {
   const limits = props.plan.limits
@@ -30,7 +32,7 @@ const limitRows = computed(() => {
     })
 })
 
-const target = computed(() => `/waitlist?plan=${encodeURIComponent(props.plan.slug)}`)
+const target = computed(() => planTarget(props.plan.slug, props.plan.purchase_available))
 
 const periodSuffix = computed(() => {
   if (props.plan.billing_interval === 'one_time') return t('billing.once')
@@ -38,9 +40,17 @@ const periodSuffix = computed(() => {
   return t('billing.perMonth')
 })
 
-const ctaLabel = computed(() =>
-  props.plan.price === null ? t('pricing.notifyMe') : t('pricing.joinWaitlist'),
-)
+const ctaLabel = computed(() => {
+  if (!registrationOpen.value) {
+    return props.plan.price === null ? t('pricing.notifyMe') : t('pricing.choosePlan')
+  }
+
+  if (props.plan.price !== null && props.plan.price <= 0) {
+    return t('marketing.pricing.registerFreeCta')
+  }
+
+  return props.plan.purchase_available ? t('marketing.pricing.registerCta') : t('pricing.contactUs')
+})
 </script>
 
 <template>

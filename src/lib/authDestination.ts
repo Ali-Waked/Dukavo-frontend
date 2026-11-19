@@ -5,8 +5,8 @@ import type { Session } from '@/types/auth'
  *
  * A destination is derived from the session the server just described — never
  * from the page the visitor happened to be on. That is what stops a merchant
- * from being sent back to the public waitlist after signing in, and what keeps
- * a platform operator out of a tenant dashboard they did not choose.
+ * from being sent back to a public marketing page after signing in, and what
+ * keeps a platform operator out of a tenant dashboard they did not choose.
  *
  * The route guard and the login form both call this, so the answer after a
  * fresh sign-in is identical to the answer after a refresh or a guest was
@@ -49,8 +49,34 @@ const TENANT_LANDING_ROUTES: ReadonlyArray<{ name: string; permission: string }>
 export const ACCOUNT_STATUS_ROUTE = 'account.status'
 export const ONBOARDING_ROUTE = 'onboarding'
 
-function accountStatus(status: 'invited' | 'suspended' | 'tenant-suspended'): AuthDestination {
+function accountStatus(
+  status:
+    | 'invited'
+    | 'suspended'
+    | 'tenant-suspended'
+    | 'tenant-pending-email'
+    | 'tenant-pending-payment'
+    | 'tenant-pending-approval'
+    | 'tenant-rejected',
+): AuthDestination {
   return { name: ACCOUNT_STATUS_ROUTE, query: { status } }
+}
+
+function tenantStatusDestination(status: string): AuthDestination | null {
+  switch (status) {
+    case 'pending_email_verification':
+      return accountStatus('tenant-pending-email')
+    case 'pending_payment':
+      return accountStatus('tenant-pending-payment')
+    case 'pending_admin_approval':
+      return accountStatus('tenant-pending-approval')
+    case 'rejected':
+      return accountStatus('tenant-rejected')
+    case 'suspended':
+      return accountStatus('tenant-suspended')
+    default:
+      return null
+  }
 }
 
 function isActiveMembership(tenant: Session['tenants'][number]): boolean {
@@ -88,7 +114,13 @@ export function resolveAuthDestination(session: Session | null): AuthDestination
   }
 
   if (session.user.status === 'invited') {
-    return accountStatus('invited')
+    // A self-service applicant has a pending workspace and only needs to
+    // confirm their email. An invited teammate has no membership yet and must
+    // accept the invitation instead.
+    const pending = session.tenants[0]
+    const pendingDestination = pending ? tenantStatusDestination(pending.status) : null
+
+    return pendingDestination ?? accountStatus('invited')
   }
 
   if (session.user.is_platform_user) {
@@ -106,9 +138,15 @@ export function resolveAuthDestination(session: Session | null): AuthDestination
   }
 
   if (session.tenants.length > 0) {
-    // A live membership exists but the boot request did not activate it. The
-    // store repairs that on the next fetch; until then, a suspended membership
-    // is the only reason a merchant should be held outside a workspace.
+    // A live membership exists but the boot request did not activate it. Its
+    // own lifecycle explains why far better than a generic suspension.
+    const pending = session.tenants.find((tenant) => !isActiveMembership(tenant))
+
+    if (pending) {
+      const destination = tenantStatusDestination(pending.status)
+      if (destination) return destination
+    }
+
     return session.tenants.some(isActiveMembership)
       ? tenantLanding(session.permissions)
       : accountStatus('tenant-suspended')

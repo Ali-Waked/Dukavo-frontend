@@ -29,6 +29,8 @@ const props = withDefaults(
     dashboardNoRevenue?: string
     ariaLabel?: string
     ordersWord?: string
+    /** When 'count', format the primary value as a number instead of currency. */
+    valueMode?: 'currency' | 'count'
   }>(),
   {
     currency: activeCurrency(),
@@ -37,6 +39,7 @@ const props = withDefaults(
     dashboardNoRevenue: '',
     ariaLabel: 'Revenue over time',
     ordersWord: '',
+    valueMode: 'currency',
   },
 )
 
@@ -129,7 +132,7 @@ function onPointerMove(event: PointerEvent): void {
     <BaseEmptyState
       v-else-if="points.length === 0"
       compact
-      :title="formatCurrency(0, currency)"
+      :title="valueMode === 'count' ? formatNumber(0) : formatCurrency(0, currency)"
       :description="dashboardNoRevenue"
     />
 
@@ -225,9 +228,9 @@ function onPointerMove(event: PointerEvent): void {
           {{ formatDate(hovered.point.date) }}
         </p>
         <p class="whitespace-nowrap text-sm font-semibold tabular-nums text-ink">
-          {{ formatCurrency(hovered.point.total, currency) }}
+          {{ valueMode === 'count' ? formatNumber(hovered.point.total) : formatCurrency(hovered.point.total, currency) }}
         </p>
-        <p class="whitespace-nowrap text-caption text-subtle">
+        <p v-if="ordersWord" class="whitespace-nowrap text-caption text-subtle">
           {{ formatNumber(hovered.point.orders) }} {{ ordersWord }}
         </p>
       </div>

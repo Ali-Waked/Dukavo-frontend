@@ -37,8 +37,10 @@ export interface Autoplay {
  * IntersectionObserver), the tab is visible, and nobody is hovering, focusing
  * or holding it down; any of those pause the current step mid-way and resume
  * it where it left off. `userPaused` is the visitor's own sticky choice via
- * the Play/Pause button. Reduced-motion visitors never get a timer at all.
- * Every observer, listener and timeout is torn down on unmount.
+ * the Play/Pause button; choosing play also clears the ambient hover/focus
+ * pause caused by the button itself, so "Play" actually starts the timer.
+ * Reduced-motion visitors never get a timer at all. Every observer, listener
+ * and timeout is torn down on unmount.
  */
 export function useAutoplay(stepCount: number, options: AutoplayOptions = {}): Autoplay {
   const { durationMs = 4000, container } = options
@@ -126,6 +128,19 @@ export function useAutoplay(stepCount: number, options: AutoplayOptions = {}): A
 
   function toggleUserPause(): void {
     userPaused.value = !userPaused.value
+
+    /*
+     * Explicit play wins over the ambient pause that is still active because
+     * the pointer or the keyboard focus is sitting on the Play button itself.
+     * Without this, pressing Play would leave `focused`/`hovered` true and the
+     * timer would stay stopped until focus or the pointer left the section.
+     * A fresh mouseenter/focusin pauses it again, as intended.
+     */
+    if (!userPaused.value) {
+      hovered.value = false
+      focused.value = false
+      pointerDown.value = false
+    }
   }
 
   /* --------------------------- environment ----------------------------- */

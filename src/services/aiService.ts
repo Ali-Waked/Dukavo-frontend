@@ -9,10 +9,15 @@ import type {
   AiNewsletterAction,
   AiNewsletterContent,
   AiReplyDraft,
+  AiSalesAgentSettings,
+  AiSalesAgentSettingsPayload,
+  AiSalesAnalytics,
   AiSalesCopilotSuggestion,
+  AiSalesProposalItem,
   AiSummaryRequestResult,
 } from '@/types/ai'
 import type { AiActionStatus } from '@/types/enums'
+import type { Cart } from '@/types/cart'
 
 /**
  * AI assistance.
@@ -74,6 +79,69 @@ export function suggestSalesCopilot(
       instruction: instruction?.trim() ? instruction.trim() : undefined,
     },
   )
+}
+
+/* ---------------------------------------------------------- sales agent */
+
+/**
+ * The store's resolved sales-agent configuration.
+ *
+ * The server narrows the stored choices by the platform flag and the plan, so
+ * the page can render the effective behaviour rather than the raw JSON.
+ */
+export function fetchSalesAgentSettings(storeId: number): Promise<AiSalesAgentSettings> {
+  return api.get<AiSalesAgentSettings>(`/tenant/stores/${storeId}/ai-sales`)
+}
+
+export function updateSalesAgentSettings(
+  storeId: number,
+  payload: AiSalesAgentSettingsPayload,
+): Promise<AiSalesAgentSettings> {
+  return api.patch<AiSalesAgentSettings>(`/tenant/stores/${storeId}/ai-sales`, payload)
+}
+
+/**
+ * Replace the conversation's draft with the reviewed suggestion.
+ *
+ * Only catalogue references and quantities travel; prices and stock are
+ * resolved again on the server, so the browser's figures are never trusted.
+ */
+export function applySalesProposal(
+  conversationId: number,
+  payload: { items: AiSalesProposalItem[]; version?: number },
+): Promise<Cart> {
+  return api.post<Cart>(`/tenant/conversations/${conversationId}/ai-sales/apply`, payload)
+}
+
+/**
+ * Submit the draft for the store's configured decision.
+ *
+ * `notify` only matters in customer-confirmation mode; merchant approval never
+ * messages the customer from this endpoint.
+ */
+export function submitSalesProposal(
+  conversationId: number,
+  payload: { version: number; notify?: boolean; message?: string | null },
+): Promise<Cart> {
+  return api.post<Cart>(`/tenant/conversations/${conversationId}/ai-sales/submit`, payload)
+}
+
+/** The proposals waiting for a merchant decision in this workspace. */
+export function fetchSalesApprovals(params: {
+  storeId?: number | null
+  page?: number
+  perPage?: number
+} = {}): Promise<Paginated<Cart>> {
+  return api.list<Cart>('/tenant/ai-sales/approvals', {
+    store_id: params.storeId ?? undefined,
+    page: params.page ?? undefined,
+    per_page: params.perPage ?? undefined,
+  })
+}
+
+/** What the agent did over the reporting window. */
+export function fetchSalesAnalytics(days = 30): Promise<AiSalesAnalytics> {
+  return api.get<AiSalesAnalytics>('/tenant/ai-sales/analytics', { days })
 }
 
 /* ------------------------------------------------------------- summary */

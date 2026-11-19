@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watchEffect } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
-import { Eye, EyeOff } from '@/components/icons'
+import { ShieldCheck } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
+import { useAuthPageHeader } from '@/composables/useAuthPageHeader'
 import { ApiError } from '@/lib/axiosClient'
 import { ACCOUNT_STATUS_ROUTE, ONBOARDING_ROUTE, isSafeInternalRedirect } from '@/lib/authDestination'
 import type { TwoFactorChallenge } from '@/types/auth'
@@ -12,25 +13,29 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import PasswordInput from '@/components/auth/PasswordInput.vue'
+import AuthFormActions from '@/components/auth/AuthFormActions.vue'
+import SocialAuth from '@/components/auth/SocialAuth.vue'
 
 /**
- * Sign-in.
+ * Sign-in, rendered inside the shared AuthLayout.
  *
- * Errors are classified before they are shown: a 401/422 is "your credentials",
- * a 429 is "slow down", a transport failure is "we never reached the server".
- * Server-side field errors are bound to the inputs they belong to instead of
- * being flattened into one banner.
+ * Everything below the surface is the original authentication contract. Errors
+ * are still classified before display: 401/422 means "your credentials", 429
+ * means "slow down", a transport failure means "we never reached the server".
+ * Server field errors stay bound to the input they belong to.
  */
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { store: auth } = useAuth()
+const { setHeader } = useAuthPageHeader()
 
 const email = ref('')
 const password = ref('')
 const remember = ref(true)
-const showPassword = ref(false)
+const submitting = ref(false)
 
 /** Non-null while the account still owes its second factor. */
 const challenge = ref<TwoFactorChallenge | null>(null)
@@ -43,22 +48,53 @@ const fieldErrors = ref<Record<string, string>>({})
 const formError = ref<string | null>(null)
 
 const expired = computed(() => route.query.reason === 'expired')
-const loading = computed(() => auth.loading)
+const loading = computed(() => auth.loading || submitting.value)
+
+watchEffect(() => {
+  setHeader({
+    eyebrow: challenge.value ? t('auth.twoFactorEyebrow') : t('auth.loginEyebrow'),
+    title: challenge.value ? t('auth.twoFactorTitle') : t('auth.welcomeBack'),
+    subtitle: challenge.value ? t('auth.twoFactorSubtitle') : t('auth.signInSubtitle'),
+  })
+})
+
+type Field = 'email' | 'password' | 'code' | 'recovery_code'
+
+function messageFor(field: Field): string | null {
+  const value =
+    field === 'email'
+      ? email.value
+      : field === 'password'
+        ? password.value
+        : field === 'code'
+          ? code.value
+          : recoveryCode.value
+
+  if (!value.trim()) return t('validation.required')
+  if (field === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return t('validation.email')
+  return null
+}
+
+function onBlur(field: Field): void {
+  const message = messageFor(field)
+  if (message) fieldErrors.value[field] = message
+  else delete fieldErrors.value[field]
+}
+
+async function focusFirstError(): Promise<void> {
+  await nextTick()
+  document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
 
 function validate(): boolean {
   const errors: Record<string, string> = {}
-
-  if (!email.value.trim()) {
-    errors.email = t('validation.required')
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-    errors.email = t('validation.email')
-  }
-
-  if (!password.value) {
-    errors.password = t('validation.required')
+  for (const field of ['email', 'password'] as const) {
+    const message = messageFor(field)
+    if (message) errors[field] = message
   }
 
   fieldErrors.value = errors
+  if (Object.keys(errors).length) void focusFirstError()
   return Object.keys(errors).length === 0
 }
 
@@ -78,8 +114,6 @@ function describe(error: unknown): string {
 
 /** Land on the requested protected page, the first-login confirmation, or home. */
 async function finishLogin(): Promise<void> {
-  // A brand-new account with no workspace must create one first; preferences
-  // can wait on the dashboard banner rather than delaying that step.
   if (auth.needsOnboarding && auth.homeDestination.name !== ONBOARDING_ROUTE) {
     await router.replace({ name: 'onboarding.preferences' })
     return
@@ -87,7 +121,7 @@ async function finishLogin(): Promise<void> {
 
   // Honour a protected page the visitor originally asked for, but never a
   // public marketing page: that is how an authenticated merchant used to end
-  // up back on the waitlist. Everything else lands on the account resolver.
+  // up back on sign-up or marketing copy instead of their workspace.
   const requested = route.query.redirect
   let destination: RouteLocationRaw = auth.homeDestination
 
@@ -96,18 +130,18 @@ async function finishLogin(): Promise<void> {
     const isProtectedAppRoute =
       resolved.matched.some((record) => record.meta.requiresAuth) && !resolved.meta.guest
 
-    if (isProtectedAppRoute) {
-      destination = requested
-    }
+    if (isProtectedAppRoute) destination = requested
   }
 
   await router.replace(destination)
 }
 
 async function submit(): Promise<void> {
+  if (submitting.value) return
   formError.value = null
   if (!validate()) return
 
+  submitting.value = true
   try {
     const pending = await auth.login(email.value.trim(), password.value, remember.value)
 
@@ -130,19 +164,26 @@ async function submit(): Promise<void> {
 
     formError.value = describe(error)
     password.value = ''
+  } finally {
+    submitting.value = false
   }
 }
 
 async function submitChallenge(): Promise<void> {
-  if (!challenge.value) return
+  if (!challenge.value || submitting.value) return
 
+  submitting.value = true
   formError.value = null
   fieldErrors.value = {}
 
   const value = (recoveryMode.value ? recoveryCode.value : code.value).trim()
 
   if (!value) {
-    fieldErrors.value = recoveryMode.value ? { recovery_code: t('validation.required') } : { code: t('validation.required') }
+    fieldErrors.value = recoveryMode.value
+      ? { recovery_code: t('validation.required') }
+      : { code: t('validation.required') }
+    await focusFirstError()
+    submitting.value = false
     return
   }
 
@@ -177,6 +218,8 @@ async function submitChallenge(): Promise<void> {
     formError.value = describe(error)
     code.value = ''
     recoveryCode.value = ''
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -196,36 +239,42 @@ function backToPassword(): void {
 </script>
 
 <template>
-  <div class="surface p-6 shadow-xs sm:p-8">
-    <header class="mb-6">
-      <h1 class="text-h1 font-semibold tracking-tight text-ink">
-        {{ challenge ? t('auth.twoFactorTitle') : t('auth.signIn') }}
-      </h1>
-      <p class="mt-1.5 text-body text-muted">
-        {{ challenge ? t('auth.twoFactorSubtitle') : t('auth.signInSubtitle') }}
+  <div class="space-y-5">
+    <!-- Social sign-in is an opt-in slot; no OAuth connector exists yet. -->
+    <SocialAuth />
+
+    <!-- Reserves its height so a rejected sign-in never moves the fields. -->
+    <div class="min-h-12">
+      <BaseAlert v-if="formError" tone="danger" class="w-full" role="alert">
+        {{ formError }}
+      </BaseAlert>
+      <BaseAlert v-else-if="expired && !challenge" tone="warning" class="w-full">
+        {{ t('auth.sessionExpired') }}
+      </BaseAlert>
+      <p v-else class="flex items-center gap-2 text-small text-muted">
+        <ShieldCheck class="size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+        {{ t('auth.loginSecure') }}
       </p>
-    </header>
+    </div>
 
-    <BaseAlert v-if="expired && !challenge" tone="warning" class="mb-4">
-      {{ t('auth.sessionExpired') }}
-    </BaseAlert>
-
-    <BaseAlert v-if="formError" tone="danger" class="mb-4" role="alert">
-      {{ formError }}
-    </BaseAlert>
-
-    <form v-if="challenge" class="space-y-4" novalidate @submit.prevent="submitChallenge">
-      <p class="text-sm text-muted">{{ t('auth.twoFactorPrompt') }}</p>
+    <form v-if="challenge" id="challenge-form" class="space-y-5" novalidate @submit.prevent="submitChallenge">
+      <p class="text-sm leading-6 text-muted">{{ t('auth.twoFactorPrompt') }}</p>
 
       <BaseInput
         v-if="!recoveryMode"
         v-model="code"
         name="code"
         autocomplete="one-time-code"
+        inputmode="numeric"
+        field-dir="ltr"
         :label="t('auth.twoFactorCode')"
         :placeholder="t('auth.twoFactorCodePlaceholder')"
         :error="fieldErrors.code"
+        :success="!!code && !fieldErrors.code"
+        reserve-message
+        auth
         required
+        @blur="onBlur('code')"
       />
 
       <BaseInput
@@ -236,81 +285,81 @@ function backToPassword(): void {
         :label="t('auth.twoFactorRecoveryCode')"
         :hint="t('auth.twoFactorRecoveryHint')"
         :error="fieldErrors.recovery_code"
+        reserve-message
+        auth
         required
+        @blur="onBlur('recovery_code')"
       />
 
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          class="text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
-          @click="switchFactorMethod"
-        >
+        <BaseButton type="button" variant="link" @click="switchFactorMethod">
           {{ recoveryMode ? t('auth.twoFactorUseCode') : t('auth.twoFactorUseRecovery') }}
-        </button>
-
-        <button
-          type="button"
-          class="text-sm text-muted underline-offset-4 hover:underline"
-          @click="backToPassword"
-        >
+        </BaseButton>
+        <BaseButton type="button" variant="link" @click="backToPassword">
           {{ t('auth.backToSignIn') }}
-        </button>
+        </BaseButton>
       </div>
 
-      <BaseButton type="submit" block :loading="loading">
-        {{ loading ? t('auth.verifying') : t('auth.twoFactorVerify') }}
-      </BaseButton>
+      <AuthFormActions
+        :primary-label="t('auth.twoFactorVerify')"
+        :loading-label="t('auth.verifying')"
+        :loading="loading"
+        @submit="submitChallenge"
+      />
     </form>
 
-    <form v-else class="space-y-4" novalidate @submit.prevent="submit">
+    <form v-else id="login-form" class="space-y-5" novalidate @submit.prevent="submit">
       <BaseInput
         v-model="email"
         type="email"
         name="email"
         autocomplete="username"
+        inputmode="email"
+        field-dir="ltr"
         :label="t('auth.emailLabel')"
         :placeholder="t('auth.emailPlaceholder')"
         :error="fieldErrors.email"
+        :success="!!email && !fieldErrors.email"
+        reserve-message
+        auth
         required
+        @blur="onBlur('email')"
       />
 
-      <BaseInput
+      <PasswordInput
         v-model="password"
-        :type="showPassword ? 'text' : 'password'"
-        name="password"
-        autocomplete="current-password"
         :label="t('auth.passwordLabel')"
         :placeholder="t('auth.passwordPlaceholder')"
         :error="fieldErrors.password"
+        autocomplete="current-password"
+        reserve-message
         required
-      >
-        <template #suffix>
-          <button
-            type="button"
-            class="grid size-7 place-items-center rounded-md text-muted transition hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            :aria-label="showPassword ? t('auth.hidePassword') : t('auth.showPassword')"
-            :aria-pressed="showPassword"
-            @click="showPassword = !showPassword"
-          >
-            <EyeOff v-if="showPassword" class="size-4" />
-            <Eye v-else class="size-4" />
-          </button>
-        </template>
-      </BaseInput>
+        @blur="onBlur('password')"
+      />
 
-      <div class="flex items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <BaseCheckbox v-model="remember" :label="t('auth.remember')" />
         <RouterLink
-          to="/auth/forgot-password"
-          class="text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
+          to="/forgot-password"
+          class="min-h-11 inline-flex items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
         >
           {{ t('auth.forgotPassword') }}
         </RouterLink>
       </div>
 
-      <BaseButton type="submit" block :loading="loading">
-        {{ loading ? t('auth.signingIn') : t('auth.signIn') }}
-      </BaseButton>
+      <AuthFormActions
+        :primary-label="t('auth.signInAction')"
+        :loading-label="t('auth.signingIn')"
+        :loading="loading"
+        @submit="submit"
+      />
     </form>
+
+    <p class="border-t border-line pt-5 text-center text-sm text-muted">
+      {{ t('auth.login.newHere') }}
+      <RouterLink to="/register" class="font-semibold text-brand-ink underline-offset-4 hover:underline">
+        {{ t('auth.login.tryFree') }}
+      </RouterLink>
+    </p>
   </div>
 </template>

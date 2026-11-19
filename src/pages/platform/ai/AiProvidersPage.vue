@@ -31,6 +31,7 @@ import { ApiError } from '@/lib/axiosClient'
 import {
   createAiProviderModel,
   deleteAiProviderModel,
+  discoverAiProviderModels,
   fetchAiProviderCatalog,
   fetchAiProviderModels,
   fetchAiProviders,
@@ -41,12 +42,15 @@ import {
   updateAiProvider,
   updateAiProviderModel,
 } from '@/services/aiAdminService'
+import { fetchPlatformAiStatus, invalidateAiStatus } from '@/services/aiStatusService'
 import type {
   AiConnectionTestResult,
+  AiPlatformStatus,
   AiProvider,
   AiProviderCatalogEntry,
   AiProviderCredential,
   AiProviderModel,
+  AiProviderState,
   AiRegisteredCatalogEntry,
 } from '@/types/aiAdmin'
 import { formatCurrency, formatDateTime } from '@/utils/format'
@@ -75,6 +79,31 @@ const saving = ref(false)
 
 const providers = ref<AiProvider[]>([])
 const catalog = ref<AiRegisteredCatalogEntry[]>([])
+const status = ref<AiPlatformStatus | null>(null)
+
+/** Backend-derived provider states, keyed by provider id. */
+const providerState = computed<Record<number, AiProviderState>>(() => {
+  const map: Record<number, AiProviderState> = {}
+
+  for (const provider of status.value?.providers ?? []) {
+    map[provider.id] = provider.state
+  }
+
+  return map
+})
+
+function providerStateTone(state: AiProviderState | undefined): 'success' | 'warning' | 'danger' | 'neutral' | 'info' {
+  if (state === 'active') return 'success'
+  if (state === 'not_verified') return 'info'
+  if (state === 'rate_limited' || state === 'temporarily_unavailable') return 'warning'
+  if (state === 'connection_failed' || state === 'configuration_error') return 'danger'
+
+  return 'neutral'
+}
+
+function providerStateLabel(state: AiProviderState | undefined): string {
+  return state ? t(`aiAdmin.providerState.${state}`) : t('aiAdmin.health.unknown')
+}
 
 const tabs = computed<TabItem[]>(() => [
   { key: 'providers', label: t('aiAdmin.providers.tabProviders'), count: providers.value.length },
@@ -102,16 +131,29 @@ async function load(): Promise<void> {
   loadError.value = null
 
   try {
-    const [providerPage, catalogEntries] = await Promise.all([
+    const [providerPage, catalogEntries, platformStatus] = await Promise.all([
       fetchAiProviders(),
       fetchAiProviderCatalog(),
+      fetchPlatformAiStatus(true),
     ])
     providers.value = providerPage.data
     catalog.value = catalogEntries
+    status.value = platformStatus
   } catch (caught) {
     loadError.value = errorMessage(caught)
   } finally {
     loading.value = false
+  }
+}
+
+/** Re-read the derived provider states after a write that can change them. */
+async function refreshStatus(force = false): Promise<void> {
+  if (force) invalidateAiStatus()
+
+  try {
+    status.value = await fetchPlatformAiStatus(force)
+  } catch {
+    // The write succeeded; a stale badge is better than a failed mutation.
   }
 }
 
@@ -137,6 +179,7 @@ async function toggleProvider(provider: AiProvider): Promise<void> {
         ? t('aiAdmin.provider.enabledToast', { name: provider.name })
         : t('aiAdmin.provider.disabledToast', { name: provider.name }),
     )
+    await refreshStatus(true)
   } catch (caught) {
     toast.error(errorMessage(caught))
   } finally {
@@ -252,6 +295,7 @@ async function saveCredential(): Promise<void> {
     credentialOpen.value = false
     toast.success(t('aiAdmin.credential.stored'))
     void refreshProvider(credentialProvider.value.id)
+    void refreshStatus(true)
   } catch (caught) {
     if (caught instanceof ApiError && caught.status === 422) {
       credentialFields.value = caught.fields ?? {}
@@ -282,6 +326,7 @@ async function confirmRevoke(): Promise<void> {
     pendingRevoke.value = null
     toast.success(t('aiAdmin.credential.revoked'))
     await refreshProvider(target.provider.id)
+    void refreshStatus(true)
   } catch (caught) {
     toast.error(errorMessage(caught))
   } finally {
@@ -314,7 +359,8 @@ async function runTest(provider: AiProvider): Promise<void> {
   testing.value = provider.id
 
   try {
-    const result = await testAiProviderConnection(provider.id)
+    const response = await testAiProviderConnection(provider.id)
+    const result = response.result
     testResults.value[provider.id] = result
 
     if (result.ok) {
@@ -324,6 +370,7 @@ async function runTest(provider: AiProvider): Promise<void> {
     }
 
     void refreshProvider(provider.id)
+    void refreshStatus(true)
   } catch (caught) {
     toast.error(errorMessage(caught))
   } finally {
@@ -336,15 +383,42 @@ async function runTest(provider: AiProvider): Promise<void> {
  * element access cannot be narrowed inside `v-if`, so the null handling lives
  * here instead of the template.
  */
-function providerTestOutcome(id: number): { ok: boolean; message: string } | null {
+function providerTestOutcome(id: number): { ok: boolean; message: string; detail: string | null } | null {
   const result = testResults.value[id]
   if (!result) return null
 
+  const detail: string[] = []
+
+  if (result.model) {
+    detail.push(t('aiAdmin.test.modelUsed', { model: result.model }))
+  }
+
+  if (typeof result.models_count === 'number') {
+    detail.push(t('aiAdmin.test.modelsCount', { count: result.models_count }))
+  }
+
+  if (result.checked_at) {
+    detail.push(t('aiAdmin.test.checkedAt', { at: formatDateTime(result.checked_at) }))
+  }
+
+  if (result.ok) {
+    return {
+      ok: true,
+      message: t('aiAdmin.test.ok', { status: result.status, latency: result.latency_ms }),
+      detail: detail.length > 0 ? detail.join(' · ') : null,
+    }
+  }
+
+  if (result.status > 0) {
+    detail.unshift(t('aiAdmin.test.httpStatus', { status: result.status }))
+  }
+
   return {
-    ok: result.ok,
-    message: result.ok
-      ? t('aiAdmin.test.ok', { status: result.status, latency: result.latency_ms })
-      : t('aiAdmin.test.failed', { reason: result.reason ?? 'unknown' }),
+    ok: false,
+    message: t('aiAdmin.test.failed', {
+      reason: t(`aiAdmin.test.reason.${result.reason ?? 'unknown'}`),
+    }),
+    detail: detail.length > 0 ? detail.join(' · ') : null,
   }
 }
 
@@ -458,6 +532,41 @@ async function loadModels(): Promise<void> {
 function selectModelProvider(value: string): void {
   modelProviderKey.value = value
   void loadModels()
+}
+
+const discovering = ref(false)
+
+/**
+ * Ask the provider what it currently serves and reconcile the local list.
+ *
+ * The server keeps operator-entered prices and capabilities, adds identifiers
+ * it has never seen and marks retired ones inactive; this only re-reads the
+ * reconciled rows so the tab shows the result immediately.
+ */
+async function refreshModelsFromProvider(): Promise<void> {
+  if (!modelProvider.value || discovering.value) return
+
+  discovering.value = true
+
+  try {
+    const response = await discoverAiProviderModels(modelProvider.value.id)
+    models.value = response.models
+
+    toast.success(
+      t('aiAdmin.models.discovered', {
+        count: response.summary.discovered,
+        created: response.summary.created,
+        deactivated: response.summary.deactivated,
+      }),
+    )
+
+    void refreshProvider(modelProvider.value.id)
+    void refreshStatus(true)
+  } catch (caught) {
+    toast.error(errorMessage(caught))
+  } finally {
+    discovering.value = false
+  }
 }
 
 const modelOpen = ref(false)
@@ -649,7 +758,10 @@ onMounted(() => {
                 <BaseBadge :tone="provider.enabled ? 'success' : 'neutral'" dot>
                   {{ provider.enabled ? t('aiAdmin.provider.enabled') : t('aiAdmin.provider.disabled') }}
                 </BaseBadge>
-                <BaseBadge v-if="provider.health" :tone="provider.health.state === 'healthy' ? 'success' : provider.health.state === 'degraded' ? 'warning' : 'danger'">
+                <BaseBadge v-if="providerState[provider.id]" :tone="providerStateTone(providerState[provider.id])" dot>
+                  {{ providerStateLabel(providerState[provider.id]) }}
+                </BaseBadge>
+                <BaseBadge v-else-if="provider.health" :tone="provider.health.state === 'healthy' ? 'success' : provider.health.state === 'degraded' ? 'warning' : 'danger'">
                   {{ t(`aiAdmin.health.${provider.health.state}`) }}
                 </BaseBadge>
                 <BaseBadge v-if="provider.platform_credential" tone="info">
@@ -715,6 +827,9 @@ onMounted(() => {
             <p :class="providerTestOutcome(provider.id)?.ok ? 'text-success-ink' : 'text-danger-ink'">
               {{ providerTestOutcome(provider.id)?.message }}
             </p>
+            <p v-if="providerTestOutcome(provider.id)?.detail" class="mt-0.5 text-muted">
+              {{ providerTestOutcome(provider.id)?.detail }}
+            </p>
           </div>
 
           <dl v-if="provider.platform_credential" class="grid gap-2 border-t border-line pt-4 text-caption sm:grid-cols-3">
@@ -761,13 +876,25 @@ onMounted(() => {
               @update:model-value="selectModelProvider"
             />
 
-            <BaseButton
-              v-if="canManage && modelProviderKey !== ''"
-              :icon="Plus"
-              @click="openModel(null)"
-            >
-              {{ t('aiAdmin.models.add') }}
-            </BaseButton>
+            <div class="flex flex-wrap items-center gap-2">
+              <BaseButton
+                v-if="canManage && modelProviderKey !== ''"
+                variant="secondary"
+                :icon="RefreshCw"
+                :loading="discovering"
+                @click="refreshModelsFromProvider"
+              >
+                {{ t('aiAdmin.models.refresh') }}
+              </BaseButton>
+
+              <BaseButton
+                v-if="canManage && modelProviderKey !== ''"
+                :icon="Plus"
+                @click="openModel(null)"
+              >
+                {{ t('aiAdmin.models.add') }}
+              </BaseButton>
+            </div>
           </div>
 
           <div v-if="modelLoading" class="space-y-3">

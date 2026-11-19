@@ -25,7 +25,9 @@ const EMPTY_PERMISSIONS: SettingsPermissions = {
   secrets: false,
   test: false,
   security: false,
+  security_view: false,
   features: false,
+  features_view: false,
 }
 
 export const useSettingsStore = defineStore('platformSettings', () => {
@@ -36,7 +38,12 @@ export const useSettingsStore = defineStore('platformSettings', () => {
   const error = ref<string | null>(null)
 
   const canView = computed(
-    () => permissions.value.view || permissions.value.security || permissions.value.features,
+    () =>
+      permissions.value.view ||
+      permissions.value.security ||
+      permissions.value.security_view ||
+      permissions.value.features ||
+      permissions.value.features_view,
   )
 
   function category(key: string): SettingsCategorySummary | null {
@@ -45,11 +52,11 @@ export const useSettingsStore = defineStore('platformSettings', () => {
 
   function sectionVisible(key: string): boolean {
     if (key === 'security' || key === 'maintenance') {
-      return permissions.value.security
+      return permissions.value.security_view || permissions.value.security
     }
 
     if (key === 'features') {
-      return permissions.value.features
+      return permissions.value.features_view || permissions.value.features
     }
 
     return permissions.value.view

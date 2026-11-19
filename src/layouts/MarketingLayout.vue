@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import PublicHeader from '@/components/marketing/PublicHeader.vue'
 import MarketingFooter from '@/components/marketing/MarketingFooter.vue'
+import SearchPalette from '@/components/search/SearchPalette.vue'
+import AnalyticsConsentBanner from '@/components/analytics/AnalyticsConsentBanner.vue'
 
 const route = useRoute()
 
@@ -13,6 +15,8 @@ const showFooterNewsletter = computed(() => route.meta.hideFooterNewsletter !== 
 
 <template>
   <div class="relative flex min-h-dvh flex-col bg-canvas">
+    <SearchPalette context="public" />
+
     <PublicHeader />
 
     <main id="main-content" class="relative z-10 flex-1" tabindex="-1">
@@ -20,5 +24,7 @@ const showFooterNewsletter = computed(() => route.meta.hideFooterNewsletter !== 
     </main>
 
     <MarketingFooter :show-newsletter="showFooterNewsletter" />
+
+    <AnalyticsConsentBanner />
   </div>
 </template>

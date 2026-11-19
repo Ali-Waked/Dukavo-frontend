@@ -5,6 +5,7 @@ import {
   Activity,
   CheckCircle2,
   Clock,
+  Filter,
   Globe,
   Layers,
   Pause,
@@ -24,12 +25,14 @@ import BaseBadge from '@/components/ui/BaseBadge.vue'
 import type { BadgeTone } from '@/components/ui/badgeTones'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
+import FiltersBottomSheet from '@/components/ui/FiltersBottomSheet.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BasePagination from '@/components/ui/BasePagination.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
-import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
+import type { TableColumn } from '@/components/ui/BaseTable.vue'
+import ResponsiveTable from '@/components/ui/ResponsiveTable.vue'
 import BaseTabs, { type TabItem } from '@/components/ui/BaseTabs.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -159,6 +162,31 @@ const ruleStatus = ref('')
 const ruleTrigger = ref('')
 const togglingId = ref<number | null>(null)
 
+/* The mobile filter sheet edits drafts; Apply commits them to the live filters
+   the watchers below already observe. */
+const rulesSheetOpen = ref(false)
+const ruleDraft = reactive({ status: '', trigger: '' })
+const activeRuleFilterCount = computed(() => Number(!!ruleStatus.value) + Number(!!ruleTrigger.value))
+
+function openRulesSheet(): void {
+  ruleDraft.status = ruleStatus.value
+  ruleDraft.trigger = ruleTrigger.value
+  rulesSheetOpen.value = true
+}
+
+function applyRulesSheet(): void {
+  ruleStatus.value = ruleDraft.status
+  ruleTrigger.value = ruleDraft.trigger
+  rulesSheetOpen.value = false
+}
+
+function resetRulesSheet(): void {
+  resetRuleFilters()
+  ruleDraft.status = ''
+  ruleDraft.trigger = ''
+  rulesSheetOpen.value = false
+}
+
 const ruleColumns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('automation.rule') },
   { key: 'trigger', label: t('automation.trigger') },
@@ -245,6 +273,31 @@ const templateSearch = ref('')
 const debouncedTemplateSearch = useDebounce(templateSearch, 300)
 const templateCategory = ref('')
 const libraryStore = ref('')
+
+const librarySheetOpen = ref(false)
+const templateDraft = reactive({ category: '', store: '' })
+const activeTemplateFilterCount = computed(
+  () => Number(!!templateCategory.value) + Number(!!libraryStore.value),
+)
+
+function openLibrarySheet(): void {
+  templateDraft.category = templateCategory.value
+  templateDraft.store = libraryStore.value
+  librarySheetOpen.value = true
+}
+
+function applyLibrarySheet(): void {
+  templateCategory.value = templateDraft.category
+  libraryStore.value = templateDraft.store
+  librarySheetOpen.value = false
+}
+
+function resetLibrarySheet(): void {
+  resetTemplateFilters()
+  templateDraft.category = ''
+  templateDraft.store = ''
+  librarySheetOpen.value = false
+}
 
 const installations = ref<AutomationInstallation[]>([])
 const installationMeta = ref<Paginated<AutomationInstallation>['meta'] | null>(null)
@@ -676,6 +729,29 @@ const runPage = ref(1)
 const runStatus = ref('')
 const runTrigger = ref('')
 
+const runsSheetOpen = ref(false)
+const runDraft = reactive({ status: '', trigger: '' })
+const activeRunFilterCount = computed(() => Number(!!runStatus.value) + Number(!!runTrigger.value))
+
+function openRunsSheet(): void {
+  runDraft.status = runStatus.value
+  runDraft.trigger = runTrigger.value
+  runsSheetOpen.value = true
+}
+
+function applyRunsSheet(): void {
+  runStatus.value = runDraft.status
+  runTrigger.value = runDraft.trigger
+  runsSheetOpen.value = false
+}
+
+function resetRunsSheet(): void {
+  resetRunFilters()
+  runDraft.status = ''
+  runDraft.trigger = ''
+  runsSheetOpen.value = false
+}
+
 const runColumns = computed<TableColumn[]>(() => [
   { key: 'rule', label: t('automation.rule') },
   { key: 'trigger', label: t('automation.trigger') },
@@ -784,6 +860,29 @@ const taskPage = ref(1)
 const taskStatus = ref('')
 const taskMine = ref('')
 const taskBusyId = ref<number | null>(null)
+
+const tasksSheetOpen = ref(false)
+const taskDraft = reactive({ status: '', mine: '' })
+const activeTaskFilterCount = computed(() => Number(!!taskStatus.value) + Number(!!taskMine.value))
+
+function openTasksSheet(): void {
+  taskDraft.status = taskStatus.value
+  taskDraft.mine = taskMine.value
+  tasksSheetOpen.value = true
+}
+
+function applyTasksSheet(): void {
+  taskStatus.value = taskDraft.status
+  taskMine.value = taskDraft.mine
+  tasksSheetOpen.value = false
+}
+
+function resetTasksSheet(): void {
+  resetTaskFilters()
+  taskDraft.status = ''
+  taskDraft.mine = ''
+  tasksSheetOpen.value = false
+}
 
 const taskColumns = computed<TableColumn[]>(() => [
   { key: 'task', label: t('automation.task') },
@@ -1384,8 +1483,15 @@ onMounted(() => {
   <div class="space-y-5">
     <PageHeader :title="t('automation.title')" :description="t('automation.subtitle')">
       <template v-if="canManage" #actions>
-        <ContextualHelpLink topic="automations" />
-        <BaseButton :icon="Plus" :disabled="metaLoading || !meta" @click="openCreate">
+        <ContextualHelpLink topic="automations" class="hidden sm:inline-flex" />
+        <ContextualHelpLink topic="automations" compact class="sm:hidden" />
+        <BaseButton
+          :icon="Plus"
+          class="min-w-0 flex-1 sm:w-auto sm:flex-none"
+          size="lg"
+          :disabled="metaLoading || !meta"
+          @click="openCreate"
+        >
           {{ t('automation.newRule') }}
         </BaseButton>
       </template>
@@ -1395,7 +1501,38 @@ onMounted(() => {
 
     <!-- ------------------------------------------------------------ rules -->
     <template v-if="tab === 'rules'">
-      <div class="flex flex-wrap items-end gap-3">
+      <!-- Mobile: one full-width search, one filter button with an active
+           count, and refresh. The sheet holds the selects. -->
+      <div class="md:hidden">
+        <BaseInput
+          v-model="ruleSearch"
+          type="search"
+          class="w-full"
+          :label="t('action.search')"
+          :placeholder="t('automation.searchRules')"
+        />
+        <div class="mt-2 flex items-center gap-2">
+          <BaseButton variant="secondary" :icon="Filter" class="min-h-11 flex-1" @click="openRulesSheet">
+            {{ t('action.filters') }}
+            <span
+              v-if="activeRuleFilterCount"
+              class="grid min-w-5 place-items-center rounded-full bg-brand-soft px-1 text-[11px] font-semibold text-brand-ink"
+            >
+              {{ activeRuleFilterCount }}
+            </span>
+          </BaseButton>
+          <BaseButton
+            variant="secondary"
+            :icon="RefreshCw"
+            class="min-h-11"
+            :loading="rulesLoading"
+            :aria-label="t('action.refresh')"
+            @click="loadRules"
+          />
+        </div>
+      </div>
+
+      <div class="hidden flex-wrap items-end gap-3 md:flex">
         <BaseInput
           v-model="ruleSearch"
           type="search"
@@ -1431,6 +1568,26 @@ onMounted(() => {
         </BaseButton>
       </div>
 
+      <FiltersBottomSheet
+        v-model:open="rulesSheetOpen"
+        :active-count="activeRuleFilterCount"
+        @apply="applyRulesSheet"
+        @reset="resetRulesSheet"
+      >
+        <BaseSelect
+          v-model="ruleDraft.status"
+          class="w-full"
+          :label="t('common.status')"
+          :options="ruleStatusOptions"
+        />
+        <BaseSelect
+          v-model="ruleDraft.trigger"
+          class="w-full"
+          :label="t('automation.trigger')"
+          :options="triggerOptions"
+        />
+      </FiltersBottomSheet>
+
       <BaseAlert v-if="rulesError" tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ rulesError }}</span>
@@ -1440,9 +1597,74 @@ onMounted(() => {
         </div>
       </BaseAlert>
 
-      <div class="surface overflow-hidden">
-        <BaseTable :columns="ruleColumns" :loading="rulesLoading" :rows="rules">
-          <tr v-for="rule in rules" :key="rule.id">
+      <ResponsiveTable :columns="ruleColumns" :loading="rulesLoading" :rows="rules">
+        <template #card="{ row }">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-ink">{{ row.name }}</p>
+              <p v-if="row.description" class="mt-1 line-clamp-2 text-small text-muted">
+                {{ row.description }}
+              </p>
+            </div>
+            <BaseBadge :tone="ruleStatusTone(row.status)" dot>{{ row.status_label }}</BaseBadge>
+          </div>
+          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-small">
+            <div>
+              <dt class="text-caption text-muted">{{ t('automation.trigger') }}</dt>
+              <dd class="text-ink">{{ row.trigger_label }}</dd>
+            </div>
+            <div>
+              <dt class="text-caption text-muted">{{ t('common.store') }}</dt>
+              <dd class="text-ink">{{ row.store?.name ?? t('automation.allStores') }}</dd>
+            </div>
+            <div class="col-span-2">
+              <dt class="text-caption text-muted">{{ t('automation.lastRun') }}</dt>
+              <dd class="text-ink">
+                {{ row.last_triggered_at ? formatRelative(row.last_triggered_at) : t('automation.neverRun') }}
+                · {{ t('automation.runCount', { count: row.run_count }) }}
+              </dd>
+            </div>
+          </dl>
+          <div class="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+            <BaseButton
+              v-if="canManage"
+              size="lg"
+              variant="secondary"
+              :icon="row.status === 'active' ? Clock : Play"
+              :loading="togglingId === row.id"
+              :aria-label="row.status === 'active' ? t('automation.pause') : t('automation.activate')"
+              @click="toggleRule(row as AutomationRule)"
+            >
+              {{ row.status === 'active' ? t('automation.pause') : t('automation.activate') }}
+            </BaseButton>
+            <BaseButton
+              v-if="auth.can('translations.generate')"
+              size="lg"
+              variant="secondary"
+              :icon="Globe"
+              :aria-label="t('translation.open')"
+              @click="openTranslations(row as AutomationRule)"
+            />
+            <BaseButton
+              v-if="canManage"
+              size="lg"
+              variant="secondary"
+              :icon="Pencil"
+              :aria-label="t('action.edit')"
+              @click="openEdit(row as AutomationRule)"
+            />
+            <BaseButton
+              v-if="canManage"
+              size="lg"
+              variant="secondary"
+              :icon="Trash2"
+              :aria-label="t('action.delete')"
+              @click="pendingDelete = row as AutomationRule"
+            />
+          </div>
+        </template>
+
+        <tr v-for="rule in rules" :key="rule.id">
             <td class="px-4 py-3">
               <p class="font-medium text-ink">{{ rule.name }}</p>
               <p v-if="rule.description" class="mt-0.5 line-clamp-1 text-caption text-subtle">
@@ -1542,13 +1764,41 @@ onMounted(() => {
           <template #footer>
             <BasePagination v-if="ruleMeta" :meta="ruleMeta" :disabled="rulesLoading" @change="rulePage = $event" />
           </template>
-        </BaseTable>
-      </div>
+      </ResponsiveTable>
     </template>
 
     <!-- ---------------------------------------------------------- library -->
     <template v-if="tab === 'library'">
-      <div class="flex flex-wrap items-end gap-3">
+      <div class="md:hidden">
+        <BaseInput
+          v-model="templateSearch"
+          type="search"
+          class="w-full"
+          :label="t('action.search')"
+          :placeholder="t('automation.searchTemplates')"
+        />
+        <div class="mt-2 flex items-center gap-2">
+          <BaseButton variant="secondary" :icon="Filter" class="min-h-11 flex-1" @click="openLibrarySheet">
+            {{ t('action.filters') }}
+            <span
+              v-if="activeTemplateFilterCount"
+              class="grid min-w-5 place-items-center rounded-full bg-brand-soft px-1 text-[11px] font-semibold text-brand-ink"
+            >
+              {{ activeTemplateFilterCount }}
+            </span>
+          </BaseButton>
+          <BaseButton
+            variant="secondary"
+            :icon="RefreshCw"
+            class="min-h-11"
+            :loading="templatesLoading || installationsLoading"
+            :aria-label="t('action.refresh')"
+            @click="loadTemplates(); loadInstallations()"
+          />
+        </div>
+      </div>
+
+      <div class="hidden flex-wrap items-end gap-3 md:flex">
         <BaseInput
           v-model="templateSearch"
           type="search"
@@ -1589,6 +1839,26 @@ onMounted(() => {
           {{ t('action.refresh') }}
         </BaseButton>
       </div>
+
+      <FiltersBottomSheet
+        v-model:open="librarySheetOpen"
+        :active-count="activeTemplateFilterCount"
+        @apply="applyLibrarySheet"
+        @reset="resetLibrarySheet"
+      >
+        <BaseSelect
+          v-model="templateDraft.category"
+          class="w-full"
+          :label="t('automation.categoryLabel')"
+          :options="templateCategoryOptions"
+        />
+        <BaseSelect
+          v-model="templateDraft.store"
+          class="w-full"
+          :label="t('automation.scope')"
+          :options="libraryScopeOptions"
+        />
+      </FiltersBottomSheet>
 
       <BaseAlert v-if="templatesError" tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1686,12 +1956,86 @@ onMounted(() => {
           </div>
         </BaseAlert>
 
-        <div class="surface overflow-hidden">
-          <BaseTable
-            :columns="installationColumns"
-            :loading="installationsLoading"
-            :rows="installations"
-          >
+        <ResponsiveTable
+          :columns="installationColumns"
+          :loading="installationsLoading"
+          :rows="installations"
+        >
+          <template #card="{ row }">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-ink">{{ row.template?.name ?? '—' }}</p>
+                <p class="mt-0.5 text-caption text-muted">
+                  {{ row.template ? templateCategoryLabel(row.template.category) : '' }}
+                </p>
+              </div>
+              <BaseBadge
+                v-if="row.rule"
+                :tone="row.rule.status === 'active' ? 'success' : 'neutral'"
+                dot
+              >
+                {{ row.rule.status_label }}
+              </BaseBadge>
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-small">
+              <div>
+                <dt class="text-caption text-muted">{{ t('automation.scope') }}</dt>
+                <dd class="truncate text-ink">{{ scopeLabel(row as AutomationInstallation) }}</dd>
+              </div>
+              <div>
+                <dt class="text-caption text-muted">{{ t('automation.version') }}</dt>
+                <dd class="text-ink">{{ row.installed_version }}</dd>
+              </div>
+            </dl>
+            <BaseBadge v-if="hasUpdate(row as AutomationInstallation)" tone="warning" class="mt-2">
+              {{ t('automation.latestVersion', { version: row.template?.current_version ?? '' }) }}
+            </BaseBadge>
+            <div class="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+              <BaseButton
+                size="lg"
+                variant="secondary"
+                class="min-h-11"
+                :icon="Pencil"
+                :disabled="!canManage"
+                @click="openConfigure(row as AutomationInstallation)"
+              >
+                {{ t('automation.configure') }}
+              </BaseButton>
+              <BaseButton
+                v-if="hasUpdate(row as AutomationInstallation)"
+                size="lg"
+                variant="secondary"
+                class="min-h-11"
+                :icon="RefreshCw"
+                :disabled="!canManage"
+                @click="openPreview(row as AutomationInstallation)"
+              >
+                {{ t('automation.update') }}
+              </BaseButton>
+              <BaseButton
+                size="lg"
+                variant="secondary"
+                class="min-h-11"
+                :icon="row.rule?.status === 'active' ? Pause : Play"
+                :loading="installationBusyId === row.id"
+                :disabled="!canManage || !row.rule"
+                @click="toggleInstallation(row as AutomationInstallation)"
+              >
+                {{ row.rule?.status === 'active' ? t('automation.disable') : t('automation.enable') }}
+              </BaseButton>
+              <BaseButton
+                size="lg"
+                variant="ghost"
+                class="min-h-11"
+                :icon="Trash2"
+                :disabled="!canManage"
+                @click="pendingInstallation = row as AutomationInstallation"
+              >
+                {{ t('automation.remove') }}
+              </BaseButton>
+            </div>
+          </template>
+
             <tr v-for="installation in installations" :key="installation.id">
               <td class="px-4 py-3">
                 <p class="font-medium text-ink">{{ installation.template?.name ?? '—' }}</p>
@@ -1791,14 +2135,33 @@ onMounted(() => {
                 @change="installationPage = $event"
               />
             </template>
-          </BaseTable>
-        </div>
+        </ResponsiveTable>
       </section>
     </template>
 
     <!-- ------------------------------------------------------------- runs -->
     <template v-if="tab === 'runs'">
-      <div class="flex flex-wrap items-end gap-3">
+      <div class="flex flex-wrap items-end gap-3 md:hidden">
+        <BaseButton variant="secondary" :icon="Filter" class="min-h-11 flex-1" @click="openRunsSheet">
+          {{ t('action.filters') }}
+          <span
+            v-if="activeRunFilterCount"
+            class="grid min-w-5 place-items-center rounded-full bg-brand-soft px-1 text-[11px] font-semibold text-brand-ink"
+          >
+            {{ activeRunFilterCount }}
+          </span>
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          :icon="RefreshCw"
+          class="min-h-11"
+          :loading="runsLoading"
+          :aria-label="t('action.refresh')"
+          @click="loadRuns"
+        />
+      </div>
+
+      <div class="hidden flex-wrap items-end gap-3 md:flex">
         <BaseSelect
           v-model="runStatus"
           class="w-48"
@@ -1826,6 +2189,26 @@ onMounted(() => {
         </BaseButton>
       </div>
 
+      <FiltersBottomSheet
+        v-model:open="runsSheetOpen"
+        :active-count="activeRunFilterCount"
+        @apply="applyRunsSheet"
+        @reset="resetRunsSheet"
+      >
+        <BaseSelect
+          v-model="runDraft.status"
+          class="w-full"
+          :label="t('common.status')"
+          :options="runStatusOptions"
+        />
+        <BaseSelect
+          v-model="runDraft.trigger"
+          class="w-full"
+          :label="t('automation.trigger')"
+          :options="triggerOptions"
+        />
+      </FiltersBottomSheet>
+
       <BaseAlert v-if="runsError" tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ runsError }}</span>
@@ -1835,9 +2218,36 @@ onMounted(() => {
         </div>
       </BaseAlert>
 
-      <div class="surface overflow-hidden">
-        <BaseTable :columns="runColumns" :loading="runsLoading" :rows="runs">
-          <tr v-for="run in runs" :key="run.id" class="cursor-pointer" @click="openRun(run)">
+      <ResponsiveTable :columns="runColumns" :loading="runsLoading" :rows="runs">
+        <template #card="{ row }">
+          <button type="button" class="block w-full text-start" @click="openRun(row as AutomationRun)">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-ink">
+                  {{ row.rule?.name ?? `#${row.automation_rule_id}` }}
+                </p>
+                <p class="mt-0.5 truncate text-caption text-muted">{{ row.event_key }}</p>
+              </div>
+              <BaseBadge :tone="runStatusTone(row.status)" dot>{{ row.status_label }}</BaseBadge>
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-small">
+              <div>
+                <dt class="text-caption text-muted">{{ t('automation.trigger') }}</dt>
+                <dd class="text-ink">{{ row.trigger_label }}</dd>
+              </div>
+              <div>
+                <dt class="text-caption text-muted">{{ t('automation.matched') }}</dt>
+                <dd class="text-ink">{{ matchedLabel(row as AutomationRun) }}</dd>
+              </div>
+              <div class="col-span-2">
+                <dt class="text-caption text-muted">{{ t('automation.started') }}</dt>
+                <dd class="text-ink">{{ formatDateTime(row.started_at) }}</dd>
+              </div>
+            </dl>
+          </button>
+        </template>
+
+        <tr v-for="run in runs" :key="run.id" class="cursor-pointer" @click="openRun(run)">
             <td class="px-4 py-3">
               <p class="font-medium text-ink">{{ run.rule?.name ?? `#${run.automation_rule_id}` }}</p>
               <p class="mt-0.5 line-clamp-1 text-caption text-subtle">{{ run.event_key }}</p>
@@ -1871,13 +2281,32 @@ onMounted(() => {
           <template #footer>
             <BasePagination v-if="runMeta" :meta="runMeta" :disabled="runsLoading" @change="runPage = $event" />
           </template>
-        </BaseTable>
-      </div>
+      </ResponsiveTable>
     </template>
 
     <!-- ------------------------------------------------------------ tasks -->
     <template v-if="tab === 'tasks'">
-      <div class="flex flex-wrap items-end gap-3">
+      <div class="flex flex-wrap items-end gap-3 md:hidden">
+        <BaseButton variant="secondary" :icon="Filter" class="min-h-11 flex-1" @click="openTasksSheet">
+          {{ t('action.filters') }}
+          <span
+            v-if="activeTaskFilterCount"
+            class="grid min-w-5 place-items-center rounded-full bg-brand-soft px-1 text-[11px] font-semibold text-brand-ink"
+          >
+            {{ activeTaskFilterCount }}
+          </span>
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          :icon="RefreshCw"
+          class="min-h-11"
+          :loading="tasksLoading"
+          :aria-label="t('action.refresh')"
+          @click="loadTasks"
+        />
+      </div>
+
+      <div class="hidden flex-wrap items-end gap-3 md:flex">
         <BaseSelect
           v-model="taskStatus"
           class="w-48"
@@ -1905,6 +2334,26 @@ onMounted(() => {
         </BaseButton>
       </div>
 
+      <FiltersBottomSheet
+        v-model:open="tasksSheetOpen"
+        :active-count="activeTaskFilterCount"
+        @apply="applyTasksSheet"
+        @reset="resetTasksSheet"
+      >
+        <BaseSelect
+          v-model="taskDraft.status"
+          class="w-full"
+          :label="t('common.status')"
+          :options="taskStatusOptions"
+        />
+        <BaseSelect
+          v-model="taskDraft.mine"
+          class="w-full"
+          :label="t('automation.assignee')"
+          :options="taskScopeOptions"
+        />
+      </FiltersBottomSheet>
+
       <BaseAlert v-if="tasksError" tone="danger">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ tasksError }}</span>
@@ -1914,9 +2363,59 @@ onMounted(() => {
         </div>
       </BaseAlert>
 
-      <div class="surface overflow-hidden">
-        <BaseTable :columns="taskColumns" :loading="tasksLoading" :rows="tasks">
-          <tr v-for="task in tasks" :key="task.id">
+      <ResponsiveTable :columns="taskColumns" :loading="tasksLoading" :rows="tasks">
+        <template #card="{ row }">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-ink">{{ row.title }}</p>
+              <p v-if="row.description" class="mt-1 line-clamp-2 text-small text-muted">
+                {{ row.description }}
+              </p>
+            </div>
+            <BaseBadge :tone="taskStatusTone(row.status)" dot>{{ row.status_label }}</BaseBadge>
+          </div>
+          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-small">
+            <div>
+              <dt class="text-caption text-muted">{{ t('automation.rule') }}</dt>
+              <dd class="truncate text-ink">{{ row.rule?.name ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-caption text-muted">{{ t('automation.assignee') }}</dt>
+              <dd class="truncate text-ink">{{ row.assignee?.name ?? t('automation.unassigned') }}</dd>
+            </div>
+            <div>
+              <dt class="text-caption text-muted">{{ t('automation.priority') }}</dt>
+              <dd class="text-ink">{{ priorityLabel(row.priority) }}</dd>
+            </div>
+            <div>
+              <dt class="text-caption text-muted">{{ t('automation.due') }}</dt>
+              <dd class="text-ink">{{ row.due_at ? formatDateTime(row.due_at) : t('automation.noDue') }}</dd>
+            </div>
+          </dl>
+          <div v-if="row.status === 'open'" class="mt-3 flex gap-2 border-t border-line pt-3">
+            <BaseButton
+              size="lg"
+              variant="secondary"
+              class="min-h-11 flex-1"
+              :icon="CheckCircle2"
+              :loading="taskBusyId === row.id"
+              @click="setTaskStatus(row as AutomationTask, 'completed')"
+            >
+              {{ t('automation.complete') }}
+            </BaseButton>
+            <BaseButton
+              size="lg"
+              variant="ghost"
+              class="min-h-11"
+              :disabled="taskBusyId === row.id"
+              @click="setTaskStatus(row as AutomationTask, 'dismissed')"
+            >
+              {{ t('automation.dismiss') }}
+            </BaseButton>
+          </div>
+        </template>
+
+        <tr v-for="task in tasks" :key="task.id">
             <td class="px-4 py-3">
               <p class="font-medium text-ink">{{ task.title }}</p>
               <p v-if="task.description" class="mt-0.5 line-clamp-1 text-caption text-subtle">
@@ -1983,8 +2482,7 @@ onMounted(() => {
           <template #footer>
             <BasePagination v-if="taskMeta" :meta="taskMeta" :disabled="tasksLoading" @change="taskPage = $event" />
           </template>
-        </BaseTable>
-      </div>
+      </ResponsiveTable>
     </template>
 
     <!-- ------------------------------------------------------------ editor -->

@@ -1,6 +1,7 @@
 import { api } from '@/lib/axiosClient'
 import type {
   ConfigurationValue,
+  FirebaseTestResult,
   IntegrationHealth,
   PlatformFeatureFlag,
   PlatformSetting,
@@ -73,6 +74,15 @@ export async function checkIntegrationHealth(key: string): Promise<IntegrationHe
   )
 
   return result.integration
+}
+
+export async function testFirebaseNotification(payload: {
+  device_id?: number
+  token?: string
+  title?: string
+  body?: string
+}): Promise<FirebaseTestResult> {
+  return api.post<FirebaseTestResult>(`${BASE}/firebase/test`, payload)
 }
 
 export async function fetchSettingsHistory(

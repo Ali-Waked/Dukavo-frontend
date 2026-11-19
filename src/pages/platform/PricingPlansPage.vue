@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { MoreHorizontal, Pencil, Plus, RefreshCw, Trash2, Wallet } from '@/components/icons'
+import { Languages, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2, Wallet } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { LANGUAGES } from '@/i18n/languages'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
+import AITranslationAssistant from '@/components/translation/AITranslationAssistant.vue'
+import LocalizedContentEditor from '@/components/translation/LocalizedContentEditor.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -82,6 +85,39 @@ const saving = ref(false)
 const pendingDelete = ref<PricingPlan | null>(null)
 const deleting = ref(false)
 
+/**
+ * The plan whose languages are being reviewed, and whether the AI review
+ * surface is open on top of it. Both are scoped to one record at a time so a
+ * save can never land on the wrong plan.
+ */
+const translationTarget = ref<PricingPlan | null>(null)
+const aiOpen = ref(false)
+
+/**
+ * The fields the review ledger accepts for a plan. Price, interval, currency,
+ * limits and slug are absent on purpose: translating a plan must never change
+ * what it costs or how it is identified.
+ */
+const PRICING_TRANSLATION_FIELDS = ['name', 'description', 'features'] as const
+
+/**
+ * The canonical plan copy is written in English; every other interface
+ * language is a review target. Derived from the language list rather than a
+ * hardcoded `['ar']`, so adding a language needs no change here.
+ */
+const pricingTargetLocales = computed(() =>
+  LANGUAGES.map((language) => language.code).filter((code) => code !== 'en'),
+)
+
+function translatedLocales(plan: PricingPlan): string[] {
+  return plan.translated_locales ?? []
+}
+
+function missingLocales(plan: PricingPlan): string[] {
+  const translated = new Set(translatedLocales(plan))
+  return pricingTargetLocales.value.filter((code) => !translated.has(code))
+}
+
 const canManage = computed(() => auth.isPlatformUser)
 const hasFilters = computed(() => query.value.trim() !== '' || activeFilter.value !== '')
 
@@ -90,6 +126,7 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'interval', label: t('platform.pricing.billingInterval') },
   { key: 'price', label: t('platform.pricing.price') },
   { key: 'active', label: t('common.status'), width: '7rem' },
+  { key: 'languages', label: t('platform.pricing.languages'), width: '9rem' },
   { key: 'sort', label: t('platform.pricing.sortOrder') },
   { key: 'updated', label: t('common.updatedAt') },
   { key: 'actions', label: t('common.actions'), align: 'end', width: '4rem' },
@@ -416,6 +453,22 @@ onMounted(load)
             </BaseBadge>
           </td>
 
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap gap-1">
+              <BaseBadge
+                v-for="language in LANGUAGES.filter((entry) => entry.code !== 'en')"
+                :key="language.code"
+                size="sm"
+                :tone="translatedLocales(plan).includes(language.code) ? 'success' : 'neutral'"
+              >
+                {{ language.code.toUpperCase() }}
+              </BaseBadge>
+            </div>
+            <span v-if="missingLocales(plan).length > 0" class="mt-1 block text-caption text-subtle">
+              {{ t('platform.pricing.translationsMissing') }}
+            </span>
+          </td>
+
           <td class="px-4 py-3 text-muted tabular-nums">
             {{ plan.sort_order }}
           </td>
@@ -434,6 +487,16 @@ onMounted(load)
                 </template>
 
                 <template #default="{ close }">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition hover:bg-surface-2"
+                    @click="close(); translationTarget = plan; aiOpen = false"
+                  >
+                    <Languages class="size-4 text-muted" />
+                    {{ t('platform.pricing.translations') }}
+                  </button>
+
                   <button
                     type="button"
                     role="menuitem"
@@ -636,5 +699,36 @@ onMounted(load)
         </BaseButton>
       </template>
     </BaseModal>
+
+    <!-- Per-language copy: name, description and feature bullets only -->
+    <BaseModal
+      :open="translationTarget !== null"
+      :title="t('platform.pricing.translationsTitle')"
+      size="xl"
+      @close="translationTarget = null; aiOpen = false"
+    >
+      <p class="mb-4 text-small text-muted">{{ t('platform.pricing.translationsHint') }}</p>
+
+      <LocalizedContentEditor
+        v-if="translationTarget"
+        entity="pricing_plan"
+        :record-id="translationTarget.id"
+        :entity-name="translationTarget.name"
+        surface="platform"
+        :fields="[...PRICING_TRANSLATION_FIELDS]"
+        @open-ai="aiOpen = true"
+        @changed="load"
+      />
+    </BaseModal>
+
+    <AITranslationAssistant
+      v-if="translationTarget"
+      v-model:open="aiOpen"
+      entity="pricing_plan"
+      :record-id="translationTarget.id"
+      :entity-name="translationTarget.name"
+      surface="platform"
+      @changed="load"
+    />
   </div>
 </template>

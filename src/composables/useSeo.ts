@@ -1,4 +1,5 @@
 import { onUnmounted } from 'vue'
+import { LANGUAGES } from '@/i18n/languages'
 
 /**
  * Document metadata for the public marketing pages.
@@ -12,7 +13,7 @@ import { onUnmounted } from 'vue'
 
 const BASE_TITLE = 'Dukavo'
 const BASE_DESCRIPTION =
-  'Dukavo brings catalogue, per-store inventory, orders, customer conversations, a public storefront and AI assistance into one workspace.'
+  'Dukavo brings catalogue, per-store inventory, orders and customer conversations into one workspace, with a public storefront and optional AI-assisted drafting.'
 const DEFAULT_OG_IMAGE = '/og-image.png'
 const JSON_LD_ID = 'seo-structured-data'
 
@@ -39,6 +40,15 @@ interface CreatedTag {
 }
 
 type Remember = (element: Element, previous: string | null) => void
+
+/**
+ * Public language links. The app ships two catalogues and `?locale=` selects
+ * one, so these alternates describe real, reachable URLs.
+ */
+function defaultAlternates(): SeoAlternate[] {
+  const path = `${window.location.origin}${window.location.pathname}`
+  return LANGUAGES.map(({ code }) => ({ hreflang: code, href: `${path}?locale=${code}` }))
+}
 
 function namedMeta(name: string, content: string | null, remember: Remember): void {
   let tag = document.head.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
@@ -152,9 +162,13 @@ export function useSeo(): { set: (input: SeoInput) => void } {
     namedMeta('description', description, remember)
     namedMeta('robots', input.noindex ? 'noindex, nofollow' : 'index, follow', remember)
 
-    const href = input.canonical ?? `${window.location.origin}${window.location.pathname}`
+    const path = `${window.location.origin}${window.location.pathname}`
+    const activeLocale = document.documentElement.lang
+    const canonicalHref =
+      activeLocale && activeLocale !== 'en' ? `${path}?locale=${activeLocale}` : path
+    const href = input.canonical ?? canonicalHref
     canonicalTag(href, remember)
-    setAlternates(input.alternates ?? [])
+    setAlternates(input.alternates ?? defaultAlternates())
 
     // A page that does not supply its own artwork still needs a share card, so
     // the default image is resolved against the current origin rather than
@@ -166,7 +180,7 @@ export function useSeo(): { set: (input: SeoInput) => void } {
     propertyMeta('og:type', input.type ?? 'website', remember)
     propertyMeta('og:url', href, remember)
     propertyMeta('og:site_name', BASE_TITLE, remember)
-    propertyMeta('og:locale', document.documentElement.lang === 'ar' ? 'ar_AR' : 'en_US', remember)
+    propertyMeta('og:locale', document.documentElement.lang === 'ar' ? 'ar' : 'en_US', remember)
     propertyMeta('og:image', image, remember)
     propertyMeta('og:image:alt', `${BASE_TITLE} — ${description}`, remember)
 

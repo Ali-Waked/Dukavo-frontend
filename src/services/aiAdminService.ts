@@ -15,7 +15,8 @@ import type {
   AiRegisteredCatalogEntry,
   AiTask,
   AiTaskRoute,
-  AiConnectionTestResult,
+  AiConnectionTestResponse,
+  AiModelDiscoveryResponse,
 } from '@/types/aiAdmin'
 
 /**
@@ -154,8 +155,8 @@ export async function revokeAiProviderCredential(
 }
 
 /** Exercises the platform credential only — never a tenant's key. */
-export async function testAiProviderConnection(providerId: number): Promise<AiConnectionTestResult> {
-  return api.post<AiConnectionTestResult>(`${BASE}/providers/${providerId}/test-connection`)
+export async function testAiProviderConnection(providerId: number): Promise<AiConnectionTestResponse> {
+  return api.post<AiConnectionTestResponse>(`${BASE}/providers/${providerId}/test-connection`)
 }
 
 /* ------------------------------------------------------------------- models */
@@ -196,6 +197,16 @@ export async function updateAiProviderModel(modelId: number, payload: UpdateAiMo
 
 export async function deleteAiProviderModel(modelId: number): Promise<void> {
   await api.delete(`${BASE}/models/${modelId}`)
+}
+
+/**
+ * Reconcile the declared model list with the provider's own `/models`.
+ *
+ * Additive and reversible: unknown identifiers are added, retired ones are
+ * marked inactive, and operator-entered prices and capabilities survive.
+ */
+export async function discoverAiProviderModels(providerId: number): Promise<AiModelDiscoveryResponse> {
+  return api.post<AiModelDiscoveryResponse>(`${BASE}/providers/${providerId}/models/discover`)
 }
 
 /* -------------------------------------------------------------------- tasks */
@@ -274,4 +285,71 @@ export async function activateAiPromptVersion(
   versionId: number,
 ): Promise<AiPromptVersion> {
   return api.post<AiPromptVersion>(`${BASE}/prompts/${templateId}/versions/${versionId}/activate`)
+}
+
+/* ------------------------------------------------------ tenant AI access */
+
+export type PlatformTenantAiRow = {
+  id: number
+  name: string
+  slug: string
+  status: string
+  ai: { available: boolean; state: string; reason: string | null; source: string | null }
+  controls_count: number
+}
+
+export type TenantAiControl = {
+  id: number
+  action: string
+  status: string
+  effective: boolean
+  starts_at: string | null
+  expires_at: string | null
+  is_unlimited: boolean
+  reason: string | null
+  internal_notes: string | null
+  created_at: string | null
+  created_by: { id: number; name: string; email: string } | null
+  revoked_at: string | null
+  revocation_reason: string | null
+  revoked_by: { id: number; name: string; email: string } | null
+}
+
+export type TenantAiAccessOverview = {
+  tenant: { id: number; name: string; slug: string; status: string }
+  effective: Record<string, any>
+  controls: TenantAiControl[]
+  usage: Record<string, any>
+}
+
+export async function fetchPlatformAiTenants(params: { page?: number; per_page?: number; search?: string } = {}): Promise<Paginated<PlatformTenantAiRow>> {
+  return api.list<PlatformTenantAiRow>('/platform/ai/tenants', params)
+}
+
+export async function fetchTenantAiAccess(tenantId: number, days = 30): Promise<TenantAiAccessOverview> {
+  return api.get<TenantAiAccessOverview>(`/platform/tenants/${tenantId}/ai-access`, { days })
+}
+
+export async function fetchTenantAiAccessHistory(tenantId: number, page = 1): Promise<Paginated<TenantAiControl>> {
+  return api.list<TenantAiControl>(`/platform/tenants/${tenantId}/ai-access/history`, { page })
+}
+
+export async function grantTenantAiAccess(tenantId: number, payload: { starts_at?: string | null; expires_at?: string | null; is_unlimited?: boolean; reason?: string | null; internal_notes?: string | null }): Promise<any> {
+  return api.post(`/platform/tenants/${tenantId}/ai-access/grant`, payload)
+}
+
+export async function restrictTenantAiAccess(tenantId: number, payload: { starts_at?: string | null; expires_at?: string | null; is_unlimited?: boolean; reason?: string | null; internal_notes?: string | null }): Promise<any> {
+  return api.post(`/platform/tenants/${tenantId}/ai-access/restrict`, payload)
+}
+
+export async function suspendTenantAiAccess(tenantId: number, payload: { reason?: string | null; internal_notes?: string | null; is_unlimited?: boolean }): Promise<any> {
+  return api.post(`/platform/tenants/${tenantId}/ai-access/suspend`, payload)
+}
+
+export async function restoreTenantAiAccess(tenantId: number, payload: { reason?: string | null; internal_notes?: string | null }): Promise<any> {
+  return api.post(`/platform/tenants/${tenantId}/ai-access/restore`, payload)
+}
+
+export async function revokeTenantAiAccessControl(tenantId: number, controlId: number, payload: { reason?: string | null }): Promise<any> {
+  return api.post(`/platform/tenants/${tenantId}/ai-access/controls/${controlId}/revoke`, payload)
 }

@@ -10,10 +10,9 @@ import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
-import PageHero from '@/components/marketing/PageHero.vue'
+import HelpHero from '@/components/marketing/help/HelpHero.vue'
 import SectionHeading from '@/components/marketing/SectionHeading.vue'
 import FaqAccordion from '@/components/marketing/FaqAccordion.vue'
-import HelpSearchBox from '@/components/help/HelpSearchBox.vue'
 import HelpArticleCard from '@/components/help/HelpArticleCard.vue'
 import { fetchPublicFaq } from '@/services/marketingService'
 import { fetchPublicHelpArticles, fetchPublicHelpCategories } from '@/services/helpService'
@@ -119,21 +118,9 @@ onMounted(() => {
 
 <template>
   <div>
-    <PageHero
-      :eyebrow="t('help.eyebrow')"
-      :title="t('help.title')"
-      :description="t('help.subtitle')"
-      compact
-    >
-      <div class="mx-auto max-w-2xl">
-        <HelpSearchBox size="lg" base-path="/help" />
-        <p class="mt-3 text-center text-small text-subtle">
-          {{ t('help.searchHint') }}
-        </p>
-      </div>
-    </PageHero>
+    <HelpHero :categories="categories" :loading="showSkeleton" />
 
-    <section class="py-12 md:py-16" aria-labelledby="help-categories-heading">
+    <section id="help-categories" class="scroll-mt-24 py-12 md:py-16" :aria-label="t('help.categoriesTitle')">
       <div class="mx-auto max-w-6xl px-4 md:px-6">
         <div v-if="showSkeleton" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status">
           <span class="sr-only">{{ t('state.loading') }}</span>
@@ -268,8 +255,8 @@ onMounted(() => {
           <div class="rounded-2xl border border-line bg-surface p-6" data-aos="fade-up">
             <h2 class="text-h4 font-semibold text-ink">{{ t('help.accessTitle') }}</h2>
             <p class="mt-2 text-small text-muted">{{ t('help.accessBody') }}</p>
-            <BaseButton class="mt-5" variant="secondary" to="/waitlist">
-              {{ t('waitlist.submit') }}
+            <BaseButton class="mt-5" variant="secondary" to="/register">
+              {{ t('marketing.nav.registerCta') }}
             </BaseButton>
           </div>
         </div>

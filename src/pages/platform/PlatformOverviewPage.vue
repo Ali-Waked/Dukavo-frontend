@@ -3,10 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import {
   Activity,
   AlertTriangle,
+  Download,
   Inbox,
   Layers,
   Mail,
   RefreshCw,
+  Smartphone,
   UserPlus,
   Users,
   Wallet,
@@ -31,6 +33,8 @@ import {
   type PlatformStatusCount,
 } from '@/services/platformService'
 import { fetchAuditLogs } from '@/services/auditService'
+import { fetchAppDownloadStatistics } from '@/services/appDistributionService'
+import type { AppReleaseStatistics } from '@/types/appDistribution'
 import type { AuditLog } from '@/types/admin'
 import { formatDate, formatNumber, formatRelative } from '@/utils/format'
 
@@ -73,6 +77,10 @@ const activityLoading = ref(false)
 const activityError = ref<string | null>(null)
 
 const canAudit = computed(() => auth.can('audit.view'))
+const canAppDownloads = computed(() => auth.can('app_management.view'))
+
+const downloadStats = ref<AppReleaseStatistics | null>(null)
+const downloadStatsLoading = ref(false)
 
 const rangeOptions = computed(() =>
   RANGE_KEYS.map((key) => ({ value: key, label: t(RANGE_LABEL[key]) })),
@@ -129,7 +137,6 @@ const bucketWord = computed(() =>
 /* Real destinations, each gated by the sidebar permission independently; a
 platform team member without one of these modules still sees the others. */
 const leadLinks = computed(() => [
-  { to: '/waitlist-entries', label: t('nav.waitlistEntries') },
   { to: '/contact-messages', label: t('nav.contactMessages') },
   { to: '/newsletter-subscribers', label: t('nav.newsletterSubscribers') },
 ])
@@ -153,7 +160,6 @@ const accountSeries = computed<TrendSeries[]>(() => [
 ])
 
 const leadSeries = computed<TrendSeries[]>(() => [
-  { key: 'waitlist', label: t('platform.overview.waitlistSeries'), color: COLORS.accent, values: seriesValues('waitlist') },
   { key: 'contacts', label: t('platform.overview.contactSeries'), color: COLORS.warning, values: seriesValues('contact_messages') },
   { key: 'newsletter', label: t('platform.overview.newsletterSeries'), color: COLORS.info, values: seriesValues('newsletter_subscribers') },
 ])
@@ -176,7 +182,6 @@ const hasComparison = computed(() => {
   return [
     current.tenants,
     current.users,
-    current.waitlist,
     current.contact_messages,
     current.newsletter_subscribers,
   ].some((metric) => (metric.previous_new ?? 0) > 0)
@@ -195,15 +200,6 @@ const userHint = computed(() =>
     ? t('platform.overview.usersHint', {
         platform: data.value.users.platform ?? 0,
         members: data.value.users.members ?? 0,
-      })
-    : undefined,
-)
-
-const waitlistHint = computed(() =>
-  data.value
-    ? t('platform.overview.waitlistHint', {
-        pending: data.value.waitlist.pending ?? 0,
-        joined: data.value.waitlist.joined ?? 0,
       })
     : undefined,
 )
@@ -254,7 +250,6 @@ const statusCards = computed<StatusCard[]>(() => {
     { key: 'tenants', title: t('platform.overview.statusTenants'), items: toMeterItems(current.status.tenants, 'tenant') },
     { key: 'users', title: t('platform.overview.statusUsers'), items: toMeterItems(current.status.users, 'user') },
     { key: 'user_accounts', title: t('platform.overview.statusUserAccounts'), items: toMeterItems(current.status.user_accounts, 'user_account') },
-    { key: 'waitlist', title: t('platform.overview.statusWaitlist'), items: toMeterItems(current.status.waitlist, 'waitlist') },
     { key: 'contacts', title: t('platform.overview.statusContacts'), items: toMeterItems(current.status.contact_messages, 'contact') },
     { key: 'newsletter', title: t('platform.overview.statusNewsletter'), items: toMeterItems(current.status.newsletter_subscribers, 'newsletter') },
   ]
@@ -283,15 +278,6 @@ const actions = computed<ActionItem[]>(() => {
     })
   }
 
-  const pending = current.waitlist.pending ?? 0
-  if (pending > 0) {
-    items.push({
-      key: 'waitlist',
-      label: t('platform.overview.actionPendingWaitlist', { count: formatNumber(pending) }),
-      to: '/waitlist-entries',
-    })
-  }
-
   const suspended = current.tenants.suspended ?? 0
   if (suspended > 0) {
     items.push({
@@ -316,9 +302,8 @@ const activityItems = computed<MiniListItem[]>(() =>
 
 /* -------------------------------------------------------------------- load */
 
-// The overview payload and the recent-activity feed are independent requests:
-// a failure in one must not blank the other, so each keeps its own loading and
-// error state and only the overview failure replaces the page with an alert.
+// The overview payload, recent activity and app-download analytics are
+// independent requests: a failure in one must not blank the others.
 async function load(): Promise<void> {
   loading.value = true
   error.value = null
@@ -334,6 +319,23 @@ async function load(): Promise<void> {
   }
 
   void loadActivity()
+  void loadDownloadStats()
+}
+
+async function loadDownloadStats(): Promise<void> {
+  if (!canAppDownloads.value) {
+    downloadStats.value = null
+    return
+  }
+
+  downloadStatsLoading.value = true
+  try {
+    downloadStats.value = await fetchAppDownloadStatistics()
+  } catch {
+    downloadStats.value = null
+  } finally {
+    downloadStatsLoading.value = false
+  }
 }
 
 async function loadActivity(): Promise<void> {
@@ -431,15 +433,6 @@ onMounted(load)
           :loading="loading"
         />
         <StatCard
-          :label="t('platform.overview.waitlist')"
-          :value="formatNumber(data?.waitlist.total ?? 0)"
-          :delta="periodDelta(data?.waitlist)"
-          :delta-label="t('platform.overview.newInPeriod', { count: data?.waitlist.new ?? 0 })"
-          :hint="waitlistHint"
-          :icon="UserPlus"
-          :loading="loading"
-        />
-        <StatCard
           :label="t('platform.overview.contacts')"
           :value="formatNumber(data?.contact_messages.total ?? 0)"
           :delta="periodDelta(data?.contact_messages)"
@@ -456,6 +449,15 @@ onMounted(load)
           :hint="newsletterHint"
           :icon="Mail"
           :loading="loading"
+        />
+        <StatCard
+          v-if="canAppDownloads"
+          :label="t('platform.overview.appDownloadClicks')"
+          :value="formatNumber(downloadStats?.downloads_last_30_days ?? 0)"
+          :delta-label="t('platform.overview.appDownloadClicksTotal', { count: downloadStats?.downloads_total ?? 0 })"
+          :hint="t('platform.overview.appDownloadClicksHint')"
+          :icon="Download"
+          :loading="loading || downloadStatsLoading"
         />
       </div>
 

@@ -11,6 +11,7 @@ import BasePagination from '@/components/ui/BasePagination.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import { useI18n } from '@/i18n'
+import { useStorefrontSeo } from '@/composables/useStorefrontSeo'
 import { useDebounce } from '@/composables/useDebounce'
 import { ApiError } from '@/lib/axiosClient'
 import { fetchPublicProducts } from '@/services/storefrontService'
@@ -53,6 +54,13 @@ const error = ref<string | null>(null)
 const tenantSlug = computed(() => String(route.params.tenantSlug ?? ''))
 const storeSlug = computed(() => String(route.params.storeSlug ?? ''))
 const basePath = computed(() => storefront.basePath)
+
+useStorefrontSeo({
+  shop: computed(() => storefront.storefront),
+  basePath,
+  fallbackPath: computed(() => `/shop/${tenantSlug.value}/${storeSlug.value}`),
+  path: '/products',
+})
 
 const visibleRows = computed(() =>
   rows.value.filter((product) => storefront.showOutOfStock || product.in_stock),

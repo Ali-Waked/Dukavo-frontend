@@ -9,6 +9,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import HoneypotField from '@/components/marketing/HoneypotField.vue'
+import MarketingAppDownloads from '@/components/marketing/MarketingAppDownloads.vue'
 import { subscribeNewsletter } from '@/services/marketingService'
 
 /**
@@ -114,6 +115,9 @@ async function submit(): Promise<void> {
         </div>
       </div>
 
+      <!-- Download the mobile apps -->
+      <MarketingAppDownloads />
+
       <!-- Link columns -->
       <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
         <div class="sm:col-span-2 lg:col-span-1">
@@ -126,6 +130,7 @@ async function submit(): Promise<void> {
           <ul class="mt-3 space-y-2 text-sm text-muted">
             <li><RouterLink to="/features" class="transition hover:text-ink">{{ t('marketing.nav.features') }}</RouterLink></li>
             <li><RouterLink to="/pricing" class="transition hover:text-ink">{{ t('marketing.nav.pricing') }}</RouterLink></li>
+            <li><RouterLink to="/download" class="transition hover:text-ink">{{ t('marketing.nav.download') }}</RouterLink></li>
             <li><RouterLink to="/how-it-works" class="transition hover:text-ink">{{ t('marketing.nav.howItWorks') }}</RouterLink></li>
             <li>
               <RouterLink

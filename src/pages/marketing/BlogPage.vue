@@ -11,7 +11,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BasePagination from '@/components/ui/BasePagination.vue'
-import PageHero from '@/components/marketing/PageHero.vue'
+import BlogHero from '@/components/marketing/blog/BlogHero.vue'
 import SectionHeading from '@/components/marketing/SectionHeading.vue'
 import BlogCard from '@/components/marketing/BlogCard.vue'
 import { fetchPublicNewsletters } from '@/services/marketingService'
@@ -82,14 +82,9 @@ onMounted(() => {
 
 <template>
   <div>
-    <PageHero
-      :eyebrow="t('blog.eyebrow')"
-      :title="t('blog.title')"
-      :description="t('blog.subtitle')"
-      compact
-    />
+    <BlogHero :featured="featured" :loading="showInitialSkeleton" />
 
-    <section class="py-16 md:py-24">
+    <section id="archive" class="scroll-mt-24 py-16 md:py-24">
       <div class="mx-auto max-w-6xl px-4 md:px-6">
         <div v-if="showInitialSkeleton" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" role="status">
           <span class="sr-only">{{ t('state.loading') }}</span>

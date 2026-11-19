@@ -20,7 +20,7 @@ import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { ApiError } from '@/lib/axiosClient'
 import { fetchAiAdminOverview } from '@/services/aiAdminService'
-import type { AiAdminOverview, AiProvider } from '@/types/aiAdmin'
+import type { AiAdminOverview, AiProvider, AiRuntimeState } from '@/types/aiAdmin'
 
 /**
  * AI settings, as a summary rather than a second administration screen.
@@ -43,6 +43,20 @@ const canViewAi = computed(() => auth.can('ai_admin.view'))
 /** A provider is usable when a platform credential or an environment key backs it. */
 function isConfigured(provider: AiProvider): boolean {
   return provider.platform_credential !== null || Boolean(provider.configuration.source)
+}
+
+/** The serving posture is richer than on/off, so the badge follows it. */
+function runtimeTone(state: AiRuntimeState | undefined): 'success' | 'warning' | 'danger' | 'neutral' | 'info' {
+  if (state === 'operational') return 'success'
+  if (state === 'disabled' || state === 'not_configured') return 'warning'
+  if (state === 'degraded') return 'danger'
+  if (state === 'unverified') return 'info'
+
+  return 'neutral'
+}
+
+function runtimeLabel(state: AiRuntimeState | undefined): string {
+  return state ? t(`aiAdmin.runtime.state.${state}`) : t('aiAdmin.health.unknown')
 }
 
 const links = [
@@ -126,8 +140,8 @@ onMounted(load)
           {{ t('platformSettings.ai.state') }}
         </p>
         <p class="mt-2">
-          <BaseBadge :tone="overview?.ai_enabled ? 'success' : 'neutral'" dot>
-            {{ overview?.ai_enabled ? t('platformSettings.ai.enabled') : t('platformSettings.ai.disabled') }}
+          <BaseBadge :tone="runtimeTone(overview?.status.state)" dot>
+            {{ runtimeLabel(overview?.status.state) }}
           </BaseBadge>
         </p>
         <p class="mt-1 text-caption text-muted">{{ t('platformSettings.ai.stateHint') }}</p>

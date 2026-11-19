@@ -44,6 +44,16 @@ export interface Cart {
   confirmation_sent_at: string | null
   confirmation_message_id: string | null
   confirmation_error: string | null
+  confirmation_mode: 'merchant_approval' | 'customer_confirmation' | null
+  confirmation_mode_label: string | null
+  approval_requested_at: string | null
+  approval_decided_at: string | null
+  approval_decided_by: number | null
+  rejection_reason: string | null
+  stock_held_at: string | null
+  stock_hold_expires_at: string | null
+  stock_hold_active: boolean
+  stock_hold_expires_in_seconds: number
   items: CartItem[]
   store?: { id: number; name: string; currency: string } | null
   customer?: { id: number; name: string; phone: string | null; email: string | null } | null
@@ -59,6 +69,8 @@ export interface Cart {
     edit: boolean
     request_confirmation: boolean
     confirm: boolean
+    approve: boolean
+    reject: boolean
     reopen: boolean
     cancel: boolean
   }

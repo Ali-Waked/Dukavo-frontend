@@ -26,13 +26,14 @@ const RTL_CODES: ReadonlySet<string> = new Set(
   LANGUAGES.filter((language) => language.dir === 'rtl').map((language) => language.code),
 )
 
-function detectInitialLocale(): Locale {
-  const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null
-
-  if (isSupportedLocale(stored)) {
-    return stored
-  }
-
+/**
+ * The language the browser asks for, without consulting storage.
+ *
+ * Kept separate from {@link detectInitialLocale} because account switching
+ * needs a fresh device answer rather than whatever the previous account left
+ * behind in localStorage.
+ */
+export function detectBrowserLocale(): Locale {
   const preferred = typeof navigator !== 'undefined' ? navigator.language : ''
   if (preferred) {
     const base = preferred.toLowerCase().split('-')[0]
@@ -43,6 +44,24 @@ function detectInitialLocale(): Locale {
   }
 
   return DEFAULT_LOCALE
+}
+
+function detectInitialLocale(): Locale {
+  // A public locale link (`?locale=ar`) is honored before storage so every
+  // hreflang URL advertised by the SEO composable resolves to that language.
+  const fromQuery =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('locale')
+      : null
+  if (isSupportedLocale(fromQuery)) return fromQuery
+
+  const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null
+
+  if (isSupportedLocale(stored)) {
+    return stored
+  }
+
+  return detectBrowserLocale()
 }
 
 const locale: Ref<Locale> = ref(detectInitialLocale())
@@ -81,6 +100,25 @@ watch(
   },
   { immediate: true },
 )
+
+/**
+ * Mirror a switch made in another tab.
+ *
+ * Only the persisted copy is shared: the other tab writes the key, this one
+ * adopts it and re-applies `<html lang>`/`<html dir>` so both tabs stay in the
+ * same language and direction.
+ */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY || !isSupportedLocale(event.newValue)) {
+      return
+    }
+
+    if (event.newValue !== locale.value) {
+      locale.value = event.newValue
+    }
+  })
+}
 
 /** Switch the interface language. Persists the choice across visits. */
 export function setLocale(next: Locale): void {

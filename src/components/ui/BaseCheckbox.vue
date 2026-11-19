@@ -34,7 +34,7 @@ const id = useId()
   <div>
     <label
       :for="id"
-      class="group flex cursor-pointer items-start gap-2.5 select-none"
+      class="group flex min-h-11 cursor-pointer items-center gap-2.5 py-1.5 select-none"
       :class="disabled ? 'cursor-not-allowed opacity-60' : ''"
     >
       <input

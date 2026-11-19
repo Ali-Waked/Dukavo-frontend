@@ -13,6 +13,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import RichText from '@/components/marketing/RichText.vue'
+import AboutHero from '@/components/marketing/about/AboutHero.vue'
 
 /**
  * Public About page.
@@ -108,34 +109,7 @@ watch(locale, () => void load())
     </BaseAlert>
 
     <template v-else-if="page">
-      <!-- Hero -->
-      <section class="relative overflow-hidden border-b border-line py-16 md:py-24">
-        <div class="absolute inset-x-0 top-0 -z-10 h-96 bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20"></div>
-        <div class="mx-auto max-w-4xl px-4 text-center md:px-6">
-          <span
-            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-sm text-muted"
-            data-aos="fade-up"
-          >
-            <span class="size-1.5 rounded-full bg-brand-700"></span>
-            {{ t('about.heroBadge') }}
-          </span>
-          <h1
-            class="mt-6 text-h1 font-semibold tracking-tight text-ink md:text-display"
-            data-aos="fade-up"
-            data-aos-delay="50"
-          >
-            {{ page.title }}
-          </h1>
-          <p v-if="page.intro" class="mx-auto mt-5 max-w-2xl text-lead text-muted" data-aos="fade-up" data-aos-delay="100">
-            {{ page.intro }}
-          </p>
-          <div class="mt-8 flex flex-wrap justify-center gap-3" data-aos="fade-up" data-aos-delay="150">
-            <BaseButton size="lg" variant="secondary" to="/contact">
-              {{ t('about.contactCta') }}
-            </BaseButton>
-          </div>
-        </div>
-      </section>
+      <AboutHero :title="page.title" :intro="page.intro" />
 
       <!-- Sections -->
       <section class="py-16 md:py-24">

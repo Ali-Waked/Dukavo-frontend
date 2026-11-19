@@ -34,11 +34,13 @@ import {
   testTenantAiCredential,
   updateTenantAiSettings,
 } from '@/services/aiSettingsService'
+import { fetchTenantAiStatus, invalidateAiStatus } from '@/services/aiStatusService'
 import type {
   AiConnectionTestResult,
   AiProviderCredential,
   TenantAiCredentialOverview,
   TenantAiSettings,
+  TenantAiStatus,
   TenantAiUsage,
 } from '@/types/aiAdmin'
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
@@ -60,6 +62,7 @@ const canManage = computed(() => auth.can('ai_settings.manage'))
 
 const tab = ref('features')
 const settings = ref<TenantAiSettings | null>(null)
+const status = ref<TenantAiStatus | null>(null)
 const credentials = ref<TenantAiCredentialOverview | null>(null)
 const usage = ref<TenantAiUsage | null>(null)
 
@@ -87,13 +90,86 @@ async function loadSettings(): Promise<void> {
   settingsError.value = null
 
   try {
-    settings.value = await fetchTenantAiSettings()
+    // The settings payload says what is configured; the status payload says
+    // whether it can actually serve. Reading both together keeps the screen
+    // from claiming AI is off when the real problem is a missing provider.
+    const [nextSettings, nextStatus] = await Promise.all([
+      fetchTenantAiSettings(),
+      fetchTenantAiStatus(true),
+    ])
+
+    settings.value = nextSettings
+    status.value = nextStatus
   } catch (caught) {
     settingsError.value = errorMessage(caught)
   } finally {
     settingsLoading.value = false
   }
 }
+
+const platformControlled = computed<boolean>(() => {
+  const reason = status.value?.reason ?? ''
+  return reason.startsWith('platform_master_disabled')
+    || reason.startsWith('platform_feature_disabled')
+    || reason.startsWith('platform_tenant_suspended')
+    || reason.startsWith('platform_tenant_restricted')
+    || reason === 'verification_failed'
+})
+
+/**
+ * The workspace only learns whether AI works here and why not — never which
+ * platform provider is missing a credential. Platform-controlled restrictions
+ * are explained explicitly so a merchant cannot mistake them for local settings.
+ */
+const statusAlert = computed<{ tone: 'warning' | 'danger' | 'info'; title: string; body: string } | null>(() => {
+  const state = status.value?.state
+  const reason = status.value?.reason ?? null
+  if (!state || state === 'operational') return null
+
+  if (reason === 'platform_tenant_suspended' || reason === 'platform_tenant_restricted' || reason === 'platform_master_disabled' || reason === 'platform_feature_disabled') {
+    return {
+      tone: 'warning',
+      title: t('aiSettings.status.platformControlled.title'),
+      body: reason === 'platform_tenant_suspended' || reason === 'platform_tenant_restricted'
+        ? t('aiSettings.status.platformControlled.tenantBody')
+        : t('aiSettings.status.platformControlled.body'),
+    }
+  }
+
+  if (reason === 'subscription_restricted' || reason === 'plan_excludes_assistant') {
+    return {
+      tone: 'warning',
+      title: t('aiSettings.status.subscription.title'),
+      body: t('aiSettings.status.subscription.body'),
+    }
+  }
+
+  const tone: 'warning' | 'danger' | 'info' =
+    state === 'disabled' || state === 'not_configured' ? 'warning' : state === 'degraded' ? 'danger' : 'info'
+
+  return {
+    tone,
+    title: t(`aiSettings.status.${state}.title`),
+    body: t(`aiSettings.status.${state}.body`),
+  }
+})
+
+/**
+ * Tenants can only narrow their own preference. When AI is disabled or
+ * controlled by the platform/subscription, local toggles must not imply the
+ * tenant can override that decision.
+ */
+const canToggleFeatures = computed<boolean>(() => {
+  if (!canManage.value) return false
+  if (platformControlled.value) return false
+
+  const state = status.value?.state
+  const reason = status.value?.reason
+  if (reason === 'subscription_restricted' || reason === 'plan_excludes_assistant' || reason === 'subscription_unverifiable') return false
+  if (!state) return settings.value?.ai_enabled !== false
+
+  return state === 'operational' || state === 'unverified' || state === 'tenant_disabled'
+})
 
 const togglingFeature = ref<string | null>(null)
 const togglingByok = ref(false)
@@ -120,6 +196,7 @@ async function toggleFeature(feature: string, next: boolean): Promise<void> {
   try {
     const updated = await updateTenantAiSettings({ features: { [feature]: next } })
     settings.value = updated
+    await refreshStatus()
     toast.success(next ? t('aiSettings.featureEnabled') : t('aiSettings.featureDisabled'))
   } catch (caught) {
     current.enabled = previous
@@ -139,12 +216,24 @@ async function toggleByok(next: boolean): Promise<void> {
   try {
     const updated = await updateTenantAiSettings({ byok_opt_in: next })
     settings.value = updated
+    await refreshStatus()
     toast.success(next ? t('aiSettings.byokOptedIn') : t('aiSettings.byokOptedOut'))
   } catch (caught) {
     settings.value.byok.opted_in = previous
     toast.error(errorMessage(caught))
   } finally {
     togglingByok.value = false
+  }
+}
+
+/** Re-read the workspace posture after a write so the banner reflects reality. */
+async function refreshStatus(): Promise<void> {
+  invalidateAiStatus()
+
+  try {
+    status.value = await fetchTenantAiStatus(true)
+  } catch {
+    // The write already succeeded; a failed status refresh must not roll it back.
   }
 }
 
@@ -371,8 +460,8 @@ onMounted(loadSettings)
       </div>
 
       <template v-else-if="settings">
-        <BaseAlert v-if="!settings.ai_enabled" tone="warning">
-          {{ t('aiSettings.platformAiOff') }}
+        <BaseAlert v-if="statusAlert" :tone="statusAlert.tone" :title="statusAlert.title">
+          {{ statusAlert.body }}
         </BaseAlert>
 
         <BaseAlert v-if="settings.byok.platform_enabled" tone="info">
@@ -403,7 +492,7 @@ onMounted(loadSettings)
 
             <BaseSwitch
               :model-value="feature.enabled"
-              :disabled="!canManage || !feature.platform_enabled || !settings.ai_enabled || togglingFeature === feature.feature"
+              :disabled="!canToggleFeatures || !feature.platform_enabled || togglingFeature === feature.feature"
               :aria-label="t('aiSettings.featureToggle', { feature: feature.feature })"
               @update:model-value="(next: boolean) => toggleFeature(feature.feature, next)"
             />

@@ -21,9 +21,12 @@ const props = withDefaults(
     topic: string
     /** Route the link points at; the workspace Help Center by default. */
     basePath?: string
+    /** Icon-only form used in cramped mobile action rows. */
+    compact?: boolean
   }>(),
   {
     basePath: '/support',
+    compact: false,
   },
 )
 
@@ -33,7 +36,13 @@ const href = computed(() => supportSearchHref(props.topic, props.basePath))
 </script>
 
 <template>
-  <BaseButton variant="ghost" :icon="LifeBuoy" :to="href">
-    {{ t('support.contextualCta') }}
+  <BaseButton
+    variant="ghost"
+    :icon="LifeBuoy"
+    :to="href"
+    :aria-label="t('support.contextualCta')"
+    :class="props.compact ? 'min-h-11 min-w-11 px-0 sm:min-h-9' : undefined"
+  >
+    <template v-if="!props.compact">{{ t('support.contextualCta') }}</template>
   </BaseButton>
 </template>

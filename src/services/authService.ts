@@ -28,7 +28,7 @@ const PATHS = {
   logout: '/auth/logout',
   forgotPassword: '/auth/forgot-password',
   resetPassword: '/auth/reset-password',
-  requestVerification: '/auth/email-verification-notification',
+  requestVerification: '/auth/email/verification-notification',
   me: '/me',
 } as const
 

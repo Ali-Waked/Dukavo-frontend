@@ -10,6 +10,7 @@ import { defineStore } from 'pinia'
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 const THEME_KEY = 'dukavo.theme'
+const SIDEBAR_KEY = 'dukavo.sidebarCollapsed'
 
 function isThemePreference(value: unknown): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system'
@@ -29,7 +30,7 @@ export const useUiStore = defineStore('ui', () => {
   })())
 
   const mobileNavOpen = ref(false)
-  const sidebarCollapsed = ref(false)
+  const sidebarCollapsed = ref(localStorage.getItem(SIDEBAR_KEY) === 'true')
 
   /** The theme actually rendered, after resolving `system` against the OS. */
   const effectiveTheme = computed<'light' | 'dark'>(
@@ -58,6 +59,7 @@ export const useUiStore = defineStore('ui', () => {
 
   function setSidebarCollapsed(collapsed: boolean): void {
     sidebarCollapsed.value = collapsed
+    localStorage.setItem(SIDEBAR_KEY, String(collapsed))
   }
 
   return {

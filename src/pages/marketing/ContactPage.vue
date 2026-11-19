@@ -127,7 +127,11 @@ async function submit(): Promise<void> {
 
 <template>
   <section class="relative overflow-hidden py-16 md:py-24">
-    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20" aria-hidden="true" />
+    <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+      <div class="absolute inset-x-0 top-0 h-[26rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20" />
+      <div class="absolute -end-24 top-16 size-64 rounded-full bg-accent-400/10 blur-3xl" />
+      <div class="hero-grid absolute inset-x-0 top-0 h-[26rem]" />
+    </div>
 
     <div class="mx-auto max-w-5xl px-4 md:px-6">
       <Transition name="page" mode="out-in">
@@ -154,12 +158,20 @@ async function submit(): Promise<void> {
         <div v-else key="form" class="grid gap-8 lg:grid-cols-[1fr_18rem] lg:items-start">
           <div>
             <div data-aos="fade-up">
-              <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-caption font-medium text-muted">
+              <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-caption font-medium text-muted shadow-xs backdrop-blur">
                 <span class="size-1.5 rounded-full bg-brand-700" aria-hidden="true" />
                 {{ t('contact.eyebrow') }}
               </span>
-              <h1 class="mt-5 text-display font-semibold tracking-tight text-ink">{{ t('contact.title') }}</h1>
-              <p class="mt-3 max-w-xl text-lead text-muted">{{ t('contact.subtitle') }}</p>
+              <h1 class="mt-5 text-[clamp(2rem,1.6rem+2.3vw,3.5rem)] leading-[1.06] font-semibold tracking-[-0.03em] text-ink">
+                {{ t('contact.title') }}
+              </h1>
+              <p class="mt-4 max-w-xl text-[clamp(1rem,0.96rem+0.3vw,1.1875rem)] leading-relaxed text-muted">
+                {{ t('contact.subtitle') }}
+              </p>
+              <p class="mt-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-small text-muted">
+                <Clock class="size-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
+                {{ t('contact.hero.responseNote') }}
+              </p>
             </div>
 
             <div class="surface mt-8 p-6 md:p-8" data-aos="fade-up" data-aos-delay="80">
@@ -239,10 +251,10 @@ async function submit(): Promise<void> {
               <span class="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand-ink ring-1 ring-brand-ring">
                 <UserPlus class="size-4" aria-hidden="true" />
               </span>
-              <h2 class="mt-3 text-h4 font-semibold text-ink">{{ t('contact.waitlistTitle') }}</h2>
-              <p class="mt-1 text-small text-muted">{{ t('contact.waitlistBody') }}</p>
-              <BaseButton class="mt-3" variant="ghost" size="sm" to="/waitlist">
-                {{ t('marketing.nav.waitlistCta') }}
+              <h2 class="mt-3 text-h4 font-semibold text-ink">{{ t('contact.registerTitle') }}</h2>
+              <p class="mt-1 text-small text-muted">{{ t('contact.registerBody') }}</p>
+              <BaseButton class="mt-3" variant="ghost" size="sm" to="/register">
+                {{ t('marketing.nav.registerCta') }}
               </BaseButton>
             </div>
           </aside>
@@ -251,3 +263,13 @@ async function submit(): Promise<void> {
     </div>
   </section>
 </template>
+
+<style scoped>
+.hero-grid {
+  background-image:
+    linear-gradient(to right, var(--border-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-line) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%);
+}
+</style>

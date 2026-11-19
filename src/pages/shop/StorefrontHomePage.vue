@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import { useI18n } from '@/i18n'
+import { useStorefrontSeo } from '@/composables/useStorefrontSeo'
 import { ApiError } from '@/lib/axiosClient'
 import { fetchPublicProducts } from '@/services/storefrontService'
 import { useStorefrontStore } from '@/stores/storefrontStore'
@@ -34,6 +35,13 @@ const error = ref<string | null>(null)
 const tenantSlug = computed(() => String(route.params.tenantSlug ?? ''))
 const storeSlug = computed(() => String(route.params.storeSlug ?? ''))
 const basePath = computed(() => storefront.basePath)
+
+useStorefrontSeo({
+  shop: computed(() => storefront.storefront),
+  basePath,
+  fallbackPath: computed(() => `/shop/${tenantSlug.value}/${storeSlug.value}`),
+  path: '',
+})
 
 const featured = computed(() =>
   products.value

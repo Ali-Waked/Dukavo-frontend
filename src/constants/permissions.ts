@@ -28,6 +28,22 @@ export const PERMISSIONS = {
     view: 'inventory.view',
     manage: 'inventory.manage',
   },
+  dataImport: {
+    view: 'data_import.view',
+    create: 'data_import.create',
+    execute: 'data_import.execute',
+    cancel: 'data_import.cancel',
+    retry: 'data_import.retry',
+    historyView: 'data_import.history.view',
+  },
+  dataExport: {
+    view: 'data_export.view',
+    create: 'data_export.create',
+    download: 'data_export.download',
+  },
+  dataMapping: {
+    manage: 'data_mapping.manage',
+  },
   orders: {
     view: 'orders.view',
     create: 'orders.create',
@@ -111,6 +127,11 @@ export const PERMISSIONS = {
     view: 'ai_settings.view',
     manage: 'ai_settings.manage',
   },
+  aiSales: {
+    view: 'ai_sales.view',
+    manage: 'ai_sales.manage',
+    approve: 'ai_sales.approve',
+  },
   aiAdmin: {
     view: 'ai_admin.view',
     manage: 'ai_admin.manage',
@@ -129,6 +150,21 @@ export const PERMISSIONS = {
   platformSecurity: {
     view: 'platform_security.view',
     manage: 'platform_security.manage',
+  },
+  appManagement: {
+    view: 'app_management.view',
+    manage: 'app_management.manage',
+  },
+  database: {
+    view: 'database.view',
+    manage: 'database.manage',
+    backup: 'database.backup',
+    restore: 'database.restore',
+    archive: 'database.archive',
+  },
+  analytics: {
+    view: 'analytics.view',
+    manage: 'analytics.manage',
   },
 } as const satisfies Record<string, Record<string, string>>
 
@@ -171,8 +207,12 @@ export const PERMISSION_MODULES: Array<{
   { module: 'integrationsAdmin', labelKey: 'permission.module.integrationsAdmin', permissions: [PERMISSIONS.integrationsAdmin.view, PERMISSIONS.integrationsAdmin.manage] },
   { module: 'ai', labelKey: 'permission.module.ai', permissions: [PERMISSIONS.ai.use, PERMISSIONS.ai.approve] },
   { module: 'aiSettings', labelKey: 'permission.module.aiSettings', permissions: [PERMISSIONS.aiSettings.view, PERMISSIONS.aiSettings.manage] },
+  { module: 'aiSales', labelKey: 'permission.module.aiSales', permissions: [PERMISSIONS.aiSales.view, PERMISSIONS.aiSales.manage, PERMISSIONS.aiSales.approve] },
   { module: 'aiAdmin', labelKey: 'permission.module.aiAdmin', permissions: [PERMISSIONS.aiAdmin.view, PERMISSIONS.aiAdmin.manage, PERMISSIONS.aiAdmin.rotate] },
   { module: 'platformSettings', labelKey: 'permission.module.platformSettings', permissions: [PERMISSIONS.platformSettings.view, PERMISSIONS.platformSettings.update, PERMISSIONS.platformSettings.secrets, PERMISSIONS.platformSettings.test] },
   { module: 'platformFeatures', labelKey: 'permission.module.platformFeatures', permissions: [PERMISSIONS.platformFeatures.view, PERMISSIONS.platformFeatures.manage] },
   { module: 'platformSecurity', labelKey: 'permission.module.platformSecurity', permissions: [PERMISSIONS.platformSecurity.view, PERMISSIONS.platformSecurity.manage] },
+  { module: 'appManagement', labelKey: 'permission.module.appManagement', permissions: [PERMISSIONS.appManagement.view, PERMISSIONS.appManagement.manage] },
+  { module: 'database', labelKey: 'permission.module.database', permissions: [PERMISSIONS.database.view, PERMISSIONS.database.manage, PERMISSIONS.database.backup, PERMISSIONS.database.restore, PERMISSIONS.database.archive] },
+  { module: 'analytics', labelKey: 'permission.module.analytics', permissions: [PERMISSIONS.analytics.view, PERMISSIONS.analytics.manage] },
 ]

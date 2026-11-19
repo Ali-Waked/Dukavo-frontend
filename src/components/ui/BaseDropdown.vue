@@ -46,7 +46,9 @@ function onDocumentClick(event: MouseEvent): void {
 function menuItems(): HTMLElement[] {
   const nodes = root.value?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
 
-  return nodes ? Array.from(nodes) : []
+  // Responsive menus keep desktop-only items mounted; keyboard navigation must
+  // skip anything the current breakpoint has hidden.
+  return nodes ? Array.from(nodes).filter((item) => item.offsetParent !== null) : []
 }
 
 function focusItem(index: number): void {

@@ -124,3 +124,33 @@ export interface NotificationDeliveryFilters {
   page?: number
   per_page?: number
 }
+
+/**
+ * A compact operational summary for the notification console.
+ *
+ * Counts only: no recipient identity, token or message body crosses this
+ * surface. It exists so an operator can tell a quiet platform from a broken
+ * one before paginating through the delivery ledger.
+ */
+export interface NotificationOpsSummary {
+  window_hours: number
+  devices: {
+    total: number
+    active: number
+    revoked: number
+    seen_last_24h: number
+    by_platform: Record<string, number>
+  }
+  deliveries: {
+    total: number
+    failed: number
+    sent: number
+    skipped: number
+    retryable_failures: number
+    by_channel: Record<string, number>
+    by_status: Record<string, number>
+  }
+  notifications: {
+    created_last_24h: number
+  }
+}

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, Sparkles } from '@/components/icons'
+import { ArrowRight } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
+import { useAuthPageHeader } from '@/composables/useAuthPageHeader'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -34,6 +35,13 @@ const { t } = useI18n()
 const { store: auth } = useAuth()
 const toast = useToast()
 const router = useRouter()
+const { setHeader } = useAuthPageHeader()
+
+setHeader({
+  eyebrow: t('onboarding.preferencesBadge'),
+  title: t('onboarding.preferencesTitle'),
+  subtitle: t('onboarding.preferencesSubtitle'),
+})
 
 const loading = ref(true)
 const saving = ref(false)
@@ -229,7 +237,7 @@ async function skip(): Promise<void> {
 </script>
 
 <template>
-  <div class="surface p-6 shadow-xs sm:p-8">
+  <div class="space-y-5">
     <div v-if="loading" class="grid place-items-center py-20">
       <BaseSpinner />
     </div>
@@ -239,20 +247,7 @@ async function skip(): Promise<void> {
     </BaseAlert>
 
     <template v-else-if="status && detected">
-      <header class="mb-6">
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full border border-brand-soft-border bg-brand-soft px-2.5 py-1 text-caption font-medium text-brand-ink"
-        >
-          <Sparkles class="size-3.5" aria-hidden="true" />
-          {{ t('onboarding.preferencesBadge') }}
-        </span>
-        <h1 class="mt-3 text-h1 font-semibold tracking-tight text-ink">
-          {{ t('onboarding.preferencesTitle') }}
-        </h1>
-        <p class="mt-1.5 text-body text-muted">{{ t('onboarding.preferencesSubtitle') }}</p>
-      </header>
-
-      <BaseAlert v-if="formError" tone="danger" dismissible class="mb-4" @dismiss="formError = null">
+      <BaseAlert v-if="formError" tone="danger" dismissible @dismiss="formError = null">
         {{ formError }}
       </BaseAlert>
 

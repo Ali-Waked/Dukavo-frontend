@@ -19,6 +19,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import {
   fetchNotificationDeliveries,
   fetchNotificationDelivery,
+  fetchNotificationOps,
   retryNotificationDelivery,
 } from '@/services/notificationAdminService'
 import type { Paginated } from '@/types/api'
@@ -26,6 +27,7 @@ import type {
   NotificationDelivery,
   NotificationDeliveryChannel,
   NotificationDeliveryStatus,
+  NotificationOpsSummary,
 } from '@/types/notificationAdmin'
 import { formatDateTime } from '@/utils/format'
 
@@ -60,6 +62,28 @@ const from = ref('')
 const to = ref('')
 const debouncedSearch = useDebounce(search, 300)
 const debouncedEvent = useDebounce(eventFilter, 300)
+
+/**
+ * Counts across the whole platform, not just the current page.
+ *
+ * Fetched alongside the ledger but independently: a filter change paginates
+ * rows, it does not change what the last 24 hours looked like. A failure here
+ * is silent because the ledger itself still works.
+ */
+const ops = ref<NotificationOpsSummary | null>(null)
+
+async function loadOps(): Promise<void> {
+  try {
+    ops.value = await fetchNotificationOps()
+  } catch {
+    ops.value = null
+  }
+}
+
+function refresh(): void {
+  void load()
+  void loadOps()
+}
 
 const STATUSES: NotificationDeliveryStatus[] = [
   'pending',
@@ -157,7 +181,10 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadOps()
+})
 
 watch([statusFilter, channelFilter, debouncedEvent, debouncedSearch, from, to, tenantFilter], () => {
   page.value = 1
@@ -239,16 +266,49 @@ async function retry(): Promise<void> {
       :description="t('platform.deliveries.subtitle')"
     >
       <template #actions>
-        <BaseButton variant="secondary" :icon="RefreshCw" :loading="loading" @click="load">
+        <BaseButton variant="secondary" :icon="RefreshCw" :loading="loading" @click="refresh">
           {{ t('action.refresh') }}
         </BaseButton>
       </template>
     </PageHeader>
 
+    <div v-if="ops" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="surface p-4">
+        <p class="text-caption text-muted">{{ t('platform.deliveries.ops.devices') }}</p>
+        <p class="mt-1 text-heading font-semibold text-ink">{{ ops.devices.active }}</p>
+        <p class="mt-0.5 text-caption text-subtle">
+          {{ t('platform.deliveries.ops.devicesHint', { total: ops.devices.total, revoked: ops.devices.revoked }) }}
+        </p>
+      </div>
+      <div class="surface p-4">
+        <p class="text-caption text-muted">{{ t('platform.deliveries.ops.failures') }}</p>
+        <p class="mt-1 text-heading font-semibold" :class="ops.deliveries.failed > 0 ? 'text-danger-ink' : 'text-ink'">
+          {{ ops.deliveries.failed }}
+        </p>
+        <p class="mt-0.5 text-caption text-subtle">
+          {{ t('platform.deliveries.ops.failuresHint', { count: ops.deliveries.retryable_failures, hours: ops.window_hours }) }}
+        </p>
+      </div>
+      <div class="surface p-4">
+        <p class="text-caption text-muted">{{ t('platform.deliveries.ops.channels') }}</p>
+        <p class="mt-1 text-heading font-semibold text-ink">{{ ops.deliveries.total }}</p>
+        <p class="mt-0.5 text-caption text-subtle">
+          {{ t('platform.deliveries.ops.channelsHint', { hours: ops.window_hours, sent: ops.deliveries.sent }) }}
+        </p>
+      </div>
+      <div class="surface p-4">
+        <p class="text-caption text-muted">{{ t('platform.deliveries.ops.created') }}</p>
+        <p class="mt-1 text-heading font-semibold text-ink">{{ ops.notifications.created_last_24h }}</p>
+        <p class="mt-0.5 text-caption text-subtle">
+          {{ t('platform.deliveries.ops.createdHint', { hours: ops.window_hours }) }}
+        </p>
+      </div>
+    </div>
+
     <BaseAlert v-if="error" tone="danger" dismissible @dismiss="error = null">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <span>{{ error }}</span>
-        <BaseButton size="sm" variant="secondary" :icon="RefreshCw" @click="load">
+        <BaseButton size="sm" variant="secondary" :icon="RefreshCw" @click="refresh">
           {{ t('action.retry') }}
         </BaseButton>
       </div>

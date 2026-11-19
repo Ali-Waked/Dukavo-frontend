@@ -154,6 +154,26 @@
   --duration-base: 200ms;
   --duration-slow: 250ms;
 
+  /*
+   * Select control tokens. Every non-searchable select in the product reads
+   * these values; a page must never restate its own height, radius or shadow.
+   * They are declared once here so light and dark share one geometry.
+   */
+  --select-height: 2.375rem;
+  --select-radius: var(--radius-lg);
+  --select-panel-radius: var(--radius-xl);
+  --select-padding-x: 0.75rem;
+  --select-font-size: 0.875rem;
+  --select-option-padding-y: 0.5rem;
+  --select-option-padding-x: 0.75rem;
+  --select-option-gap: 0.625rem;
+  --select-panel-max-height: min(18rem, calc(100dvh - 2rem));
+  --select-focus-ring: 0 0 0 3px var(--brand-ring);
+  --select-focus-ring-danger: 0 0 0 3px rgb(220 38 38 / 0.22);
+  --select-shadow: var(--elev-lg);
+  --select-duration: var(--duration-fast);
+  --select-disabled-opacity: 0.55;
+
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-2: #f8fafc;
@@ -178,6 +198,10 @@
   --brand-ink: #0f766e;
   --brand-hover: #115e59;
   --brand-ring: rgb(15 118 110 / 0.28);
+
+  /* Text selection: brand teal with white ink, readable on every surface. */
+  --selection-bg: #0f766e;
+  --selection-text: #ffffff;
 
   --accent-ink: #4d7c0f;
   --accent-soft: #f7fee7;
@@ -237,6 +261,14 @@
   --brand-ink: #5eead4;
   --brand-hover: #0d9488;
   --brand-ring: rgb(45 212 191 / 0.35);
+
+  /*
+   * On the dark canvas a #0F766E block is too close to the page itself, so the
+   * selection flips to the lighter brand step with dark ink. Same family,
+   * clearly visible, and still well above the contrast floor.
+   */
+  --selection-bg: #5eead4;
+  --selection-text: #0b1120;
 
   --accent-ink: #a3e635;
   --accent-soft: rgb(132 204 22 / 0.14);

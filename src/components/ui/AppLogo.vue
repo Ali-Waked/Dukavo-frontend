@@ -13,12 +13,15 @@ interface Props {
   height?: number | string
   className?: string
   alt?: string
+  /** Above-the-fold brand chrome should not wait for lazy loading. */
+  eager?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   height: 36,
   className: '',
   alt: 'Dukavo',
+  eager: false,
 })
 
 /**
@@ -60,6 +63,6 @@ const source = computed(() => {
     :alt="alt"
     :height="height"
     :class="className"
-    loading="lazy"
+    :loading="eager ? 'eager' : 'lazy'"
   />
 </template>

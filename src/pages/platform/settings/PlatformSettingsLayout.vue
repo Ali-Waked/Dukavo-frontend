@@ -1,204 +1,135 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
   Activity,
+  BookOpen,
   CreditCard,
   Database,
+  FileText,
   Globe,
   HardDrive,
   HeartPulse,
+  HelpCircle,
   History,
   KeyRound,
   LayoutDashboard,
+  Link,
   Mail,
   MessageCircle,
+  Send,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
   Sparkles,
   ToggleLeft,
   Wrench,
   type LucideIcon,
 } from '@/components/icons'
+import SettingsSearch from '@/components/platform/settings/SettingsSearch.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
+import type { SelectOptionGroup } from '@/components/ui/selectTypes'
 import { useI18n } from '@/i18n'
-import type { MessageKey } from '@/i18n'
+import {
+  isSettingsItemActive,
+  visibleSettingsGroups,
+  type SettingsNavItem,
+} from '@/lib/platformSettingsNavigation'
 import { useSettingsStore } from '@/stores/settingsStore'
-import type { SettingsPermissions } from '@/types/settings'
 
 /**
- * Shell for platform configuration.
+ * Shell for the Platform Settings Center.
  *
- * One destination with several facets, grouped by what the operator is doing:
- * identity and formats, integrations, platform controls, then the operational
- * record. The facet list is filtered with the permissions the API returned, so
- * a security-only operator sees the security and maintenance pages without
- * being offered a door that will refuse them.
+ * The rail is grouped by operator intent (identity, messaging, storage,
+ * integrations, access, business, content, mobile, operations) rather than by
+ * the registry's storage categories. A section the caller cannot read is not
+ * drawn; every visible door opens a real route the server will also authorise.
+ *
+ * Search is global: it reads the same catalogue as the forms and links straight
+ * to the owning field.
  */
-
-interface SectionLink {
-  key: string
-  labelKey: MessageKey
-  to: string
-  icon: LucideIcon
-  visible: (permissions: SettingsPermissions) => boolean
-  end?: boolean
-}
-
-interface SectionGroup {
-  key: string
-  labelKey: MessageKey
-  items: SectionLink[]
-}
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const store = useSettingsStore()
 
-const canView = (permissions: SettingsPermissions): boolean => permissions.view
-const canSecurity = (permissions: SettingsPermissions): boolean => permissions.security
-const canFeatures = (permissions: SettingsPermissions): boolean => permissions.features
+const icons: Record<string, LucideIcon> = {
+  overview: LayoutDashboard,
+  general: SlidersHorizontal,
+  branding: Settings,
+  localization: Globe,
+  email: Mail,
+  firebase: Activity,
+  realtime: Activity,
+  storage: HardDrive,
+  'storage-providers': HardDrive,
+  ai: Sparkles,
+  payments: CreditCard,
+  whatsapp: MessageCircle,
+  google: Link,
+  providers: Database,
+  security: ShieldCheck,
+  maintenance: Wrench,
+  features: ToggleLeft,
+  'pricing-plans': CreditCard,
+  'payment-catalogue': CreditCard,
+  'email-templates': FileText,
+  'notification-campaigns': Send,
+  faq: HelpCircle,
+  'content-pages': BookOpen,
+  'app-downloads': Smartphone,
+  health: HeartPulse,
+  history: History,
+  'infrastructure-health': HeartPulse,
+  database: Database,
+}
 
-const groups: SectionGroup[] = [
-  {
-    key: 'identity',
-    labelKey: 'platformSettings.group.identity',
-    items: [
-      {
-        key: 'overview',
-        labelKey: 'platformSettings.sections.overview',
-        to: '/platform/settings',
-        icon: LayoutDashboard,
-        end: true,
-        visible: (permissions) => canView(permissions) || canSecurity(permissions) || canFeatures(permissions),
-      },
-      {
-        key: 'general',
-        labelKey: 'platformSettings.sections.general',
-        to: '/platform/settings/general',
-        icon: Settings,
-        visible: canView,
-      },
-      {
-        key: 'localization',
-        labelKey: 'platformSettings.sections.localization',
-        to: '/platform/settings/localization',
-        icon: Globe,
-        visible: canView,
-      },
-    ],
-  },
-  {
-    key: 'integrations',
-    labelKey: 'platformSettings.group.integrations',
-    items: [
-      {
-        key: 'ai',
-        labelKey: 'platformSettings.sections.ai',
-        to: '/platform/settings/ai',
-        icon: Sparkles,
-        visible: canView,
-      },
-      {
-        key: 'payments',
-        labelKey: 'platformSettings.sections.payments',
-        to: '/platform/settings/payments',
-        icon: CreditCard,
-        visible: canView,
-      },
-      {
-        key: 'whatsapp',
-        labelKey: 'platformSettings.sections.whatsapp',
-        to: '/platform/settings/whatsapp',
-        icon: MessageCircle,
-        visible: canView,
-      },
-      {
-        key: 'email',
-        labelKey: 'platformSettings.sections.email',
-        to: '/platform/settings/email',
-        icon: Mail,
-        visible: canView,
-      },
-      {
-        key: 'storage',
-        labelKey: 'platformSettings.sections.storage',
-        to: '/platform/settings/storage',
-        icon: HardDrive,
-        visible: canView,
-      },
-    ],
-  },
-  {
-    key: 'controls',
-    labelKey: 'platformSettings.group.controls',
-    items: [
-      {
-        key: 'security',
-        labelKey: 'platformSettings.sections.security',
-        to: '/platform/settings/security',
-        icon: ShieldCheck,
-        visible: canSecurity,
-      },
-      {
-        key: 'features',
-        labelKey: 'platformSettings.sections.features',
-        to: '/platform/settings/features',
-        icon: ToggleLeft,
-        visible: canFeatures,
-      },
-      {
-        key: 'maintenance',
-        labelKey: 'platformSettings.sections.maintenance',
-        to: '/platform/settings/maintenance',
-        icon: Wrench,
-        visible: canSecurity,
-      },
-    ],
-  },
-  {
-    key: 'operations',
-    labelKey: 'platformSettings.group.operations',
-    items: [
-      {
-        key: 'health',
-        labelKey: 'platformSettings.sections.health',
-        to: '/platform/settings/health',
-        icon: HeartPulse,
-        visible: canView,
-      },
-      {
-        key: 'history',
-        labelKey: 'platformSettings.sections.history',
-        to: '/platform/settings/history',
-        icon: History,
-        visible: canView,
-      },
-      {
-        key: 'infrastructure',
-        labelKey: 'platformSettings.sections.infrastructure',
-        to: '/platform/settings/infrastructure',
-        icon: Database,
-        visible: canView,
-      },
-    ],
-  },
-]
+const visibleGroups = computed(() => visibleSettingsGroups(store.permissions))
 
-const visibleGroups = computed(() =>
-  groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.visible(store.permissions)),
-    }))
-    .filter((group) => group.items.length > 0),
-)
+/** The mobile selector keeps the desktop groups but hides fragment-only duplicates. */
+const mobileGroups = computed<SelectOptionGroup[]>(() => {
+  const seen = new Set<string>()
+  return visibleGroups.value
+    .map((group) => {
+      const options = group.items
+        .filter((item) => !item.to.includes('#') && !seen.has(item.to))
+        .map((item) => {
+          seen.add(item.to)
+          return { value: item.to, label: t(item.labelKey), icon: iconFor(item) }
+        })
+      return { label: t(group.labelKey), options }
+    })
+    .filter((group) => group.options.length > 0)
+})
 
-function isActive(item: SectionLink): boolean {
-  if (item.end) {
-    return route.path === item.to
+const currentMobileValue = computed(() => {
+  const seen = new Set<string>()
+
+  for (const group of visibleGroups.value) {
+    for (const item of group.items) {
+      if (item.to.includes('#') || seen.has(item.to)) {
+        continue
+      }
+      seen.add(item.to)
+      if (isSettingsItemActive(item, route.path)) {
+        return item.to
+      }
+    }
   }
 
-  return route.path === item.to || route.path.startsWith(`${item.to}/`)
+  return route.path
+})
+
+function iconFor(item: SettingsNavItem): LucideIcon {
+  return icons[item.key] ?? Settings
+}
+
+function setMobileDestination(value: string): void {
+  if (value) {
+    void router.push(value)
+  }
 }
 
 onMounted(() => {
@@ -208,8 +139,8 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-    <!-- Section rail: vertical on desktop, horizontal scroller on mobile. -->
-    <aside class="lg:sticky lg:top-6 lg:w-60 lg:shrink-0">
+    <!-- Section rail: vertical on desktop, search + selector on mobile. -->
+    <aside class="lg:sticky lg:top-6 lg:w-64 lg:shrink-0">
       <div class="mb-3 hidden items-center gap-2 px-2 lg:flex">
         <KeyRound class="size-4 text-brand-600" aria-hidden="true" />
         <div>
@@ -218,23 +149,19 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Mobile: a native select keeps twelve sections reachable without a drawer. -->
-      <label class="block lg:hidden">
-        <span class="sr-only">{{ t('platformSettings.sectionNav') }}</span>
-        <select
-          class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink focus-ring"
-          :value="route.path"
-          @change="
-            (event) => $router.push((event.target as HTMLSelectElement).value)
-          "
-        >
-          <optgroup v-for="group in visibleGroups" :key="group.key" :label="t(group.labelKey)">
-            <option v-for="item in group.items" :key="item.key" :value="item.to">
-              {{ t(item.labelKey) }}
-            </option>
-          </optgroup>
-        </select>
-      </label>
+      <div class="mb-3">
+        <SettingsSearch />
+      </div>
+
+      <!-- Mobile: the shared listbox keeps every section reachable without a drawer. -->
+      <div class="lg:hidden">
+        <BaseSelect
+          :model-value="currentMobileValue"
+          :groups="mobileGroups"
+          :aria-label="t('platformSettings.sectionNav')"
+          @update:model-value="setMobileDestination"
+        />
+      </div>
 
       <nav class="hidden lg:block" :aria-label="t('platformSettings.sectionNav')">
         <div v-for="group in visibleGroups" :key="group.key" class="mb-5 last:mb-0">
@@ -247,15 +174,78 @@ onMounted(() => {
                 :to="item.to"
                 class="group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors"
                 :class="
-                  isActive(item)
+                  isSettingsItemActive(item, route.path)
                     ? 'bg-brand-soft text-brand-ink'
                     : 'text-muted hover:bg-surface-2 hover:text-ink'
                 "
-                :aria-current="isActive(item) ? 'page' : undefined"
+                :aria-current="isSettingsItemActive(item, route.path) ? 'page' : undefined"
               >
-                <component :is="item.icon" class="size-4 shrink-0" aria-hidden="true" />
+                <component :is="iconFor(item)" class="size-4 shrink-0" aria-hidden="true" />
                 <span class="truncate">{{ t(item.labelKey) }}</span>
+                <span
+                  v-if="item.specialist"
+                  class="ms-auto size-1.5 shrink-0 rounded-full bg-line"
+                  :aria-label="t('platformSettings.center.specialist')"
+                  :title="t('platformSettings.center.specialist')"
+                />
               </RouterLink>
+              <ul
+                v-if="item.key === 'providers' && isSettingsItemActive(item, route.path)"
+                class="ms-4 mt-1 space-y-0.5 border-inline-start border-line ps-2"
+              >
+                <li>
+                  <RouterLink
+                    to="/platform/settings/infrastructure/email"
+                    class="block rounded-md px-2 py-1.5 text-small transition-colors"
+                    :class="
+                      route.path === '/platform/settings/infrastructure/email'
+                        ? 'bg-brand-soft font-medium text-brand-ink'
+                        : 'text-subtle hover:bg-surface-2 hover:text-ink'
+                    "
+                  >
+                    {{ t('pageTitle.infrastructure.email') }}
+                  </RouterLink>
+                </li>
+                <li>
+                  <RouterLink
+                    to="/platform/settings/infrastructure/storage"
+                    class="block rounded-md px-2 py-1.5 text-small transition-colors"
+                    :class="
+                      route.path === '/platform/settings/infrastructure/storage'
+                        ? 'bg-brand-soft font-medium text-brand-ink'
+                        : 'text-subtle hover:bg-surface-2 hover:text-ink'
+                    "
+                  >
+                    {{ t('pageTitle.infrastructure.storage') }}
+                  </RouterLink>
+                </li>
+                <li>
+                  <RouterLink
+                    to="/platform/settings/infrastructure/health"
+                    class="block rounded-md px-2 py-1.5 text-small transition-colors"
+                    :class="
+                      route.path === '/platform/settings/infrastructure/health'
+                        ? 'bg-brand-soft font-medium text-brand-ink'
+                        : 'text-subtle hover:bg-surface-2 hover:text-ink'
+                    "
+                  >
+                    {{ t('pageTitle.infrastructure.health') }}
+                  </RouterLink>
+                </li>
+                <li>
+                  <RouterLink
+                    to="/platform/settings/infrastructure/history"
+                    class="block rounded-md px-2 py-1.5 text-small transition-colors"
+                    :class="
+                      route.path === '/platform/settings/infrastructure/history'
+                        ? 'bg-brand-soft font-medium text-brand-ink'
+                        : 'text-subtle hover:bg-surface-2 hover:text-ink'
+                    "
+                  >
+                    {{ t('pageTitle.infrastructure.history') }}
+                  </RouterLink>
+                </li>
+              </ul>
             </li>
           </ul>
         </div>

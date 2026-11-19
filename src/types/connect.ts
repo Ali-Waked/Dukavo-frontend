@@ -1,0 +1,498 @@
+/**
+ * Dukavo Connect — the integration marketplace, guided setup and connection
+ * manager.
+ *
+ * These types mirror the API exactly. Credential *values* never appear here:
+ * a credential field says whether a value is stored, never what it is, and the
+ * connection's `credential_keys` are names only.
+ *
+ * Every `state`, `availability` and `health` value is computed on the server
+ * from a stored record and the last real provider check. The UI never derives
+ * its own status, so a saved credential can never be rendered as working.
+ */
+
+export type ConnectSource = 'channel' | 'ai' | 'payment' | 'calendar' | 'storage'
+
+export type ConnectAvailability =
+  | 'available'
+  | 'disabled'
+  | 'awaiting_configuration'
+  | 'awaiting_provider_access'
+
+export type ConnectState =
+  | 'not_connected'
+  | 'setup_required'
+  | 'pending_authorization'
+  | 'connected'
+  | 'operational'
+  | 'degraded'
+  | 'authentication_expired'
+  | 'configuration_error'
+  | 'rate_limited'
+  | 'provider_unavailable'
+  | 'disconnected'
+
+export type ConnectHealthState =
+  | 'connected'
+  | 'not_tested'
+  | 'disconnected'
+  | 'configuration_required'
+  | 'invalid_credentials'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'disabled'
+
+export type ConnectConnectionStatus =
+  | 'pending_authorization'
+  | 'connected'
+  | 'disconnected'
+  | 'error'
+
+export type ConnectTone = 'success' | 'warning' | 'info' | 'danger' | 'neutral'
+
+export interface ConnectCapability {
+  key: string
+  label: string
+  label_ar: string
+}
+
+export interface ConnectRequirement {
+  key: string
+  label: string
+  label_ar: string
+}
+
+export interface ConnectOfficialLink {
+  label: string
+  label_ar?: string | null
+  purpose: string
+  purpose_ar?: string | null
+  url: string
+  last_verified_at?: string | null
+  verification?: 'verified' | 'unverified' | 'blocked' | string | null
+  locale?: 'en' | 'ar' | string | null
+}
+
+export interface ConnectCredentialField {
+  key: string
+  label: string
+  label_ar: string
+  secret: boolean
+  required: boolean
+  help: string
+  help_ar: string
+  type: string
+  /** Whether the server already holds a value. The value itself never arrives. */
+  configured?: boolean
+}
+
+export interface ConnectFix {
+  code: string
+  cause_en: string
+  cause_ar: string
+  steps_en: string[]
+  steps_ar: string[]
+  guide_url: string
+  retry: boolean
+  support: boolean
+}
+
+export interface ConnectConnection {
+  id: number
+  provider_key: string
+  source: ConnectSource | string
+  store_id: number | null
+  store_name: string | null
+  account_label: string | null
+  external_account_id: string | null
+  status: ConnectConnectionStatus | string
+  status_label: string
+  health: ConnectHealthState | string
+  health_label: string
+  state: ConnectState | string
+  state_label: string
+  state_label_ar: string
+  state_tone: ConnectTone | string
+  ownership: string
+  credential_keys: string[]
+  has_credentials: boolean
+  capabilities: string[] | Record<string, unknown>
+  error_code: string | null
+  error_message: string | null
+  fix: ConnectFix | null
+  manage_url: string
+  connected_at: string | null
+  last_checked_at: string | null
+  last_synced_at: string | null
+  /** Present on provider detail responses only, with stored values masked. */
+  credential_fields?: ConnectCredentialField[]
+}
+
+export interface ConnectGuideStep {
+  id: number | null
+  position: number
+  title: string
+  title_ar: string | null
+  body: string
+  body_ar: string | null
+  external_url: string | null
+  external_label: string | null
+  external_label_ar: string | null
+  requires_credential: boolean
+  estimated_minutes: number | null
+}
+
+export interface ConnectGuideArticle {
+  slug: string
+  title: string
+  title_ar: string | null
+  excerpt: string | null
+  excerpt_ar: string | null
+  body: string | null
+  body_ar: string | null
+  video_url: string | null
+  published_at: string | null
+  updated_at: string | null
+  url: string
+}
+
+export interface ConnectGuide {
+  provider_key: string
+  article: ConnectGuideArticle | null
+  steps: ConnectGuideStep[]
+  links: ConnectOfficialLink[]
+  /** `authored` once an operator publishes steps; `generated` before that. */
+  source: 'authored' | 'generated'
+}
+
+export interface ConnectEntitlementSync {
+  pull: boolean
+  push: boolean
+  incremental: boolean
+  recurring: boolean
+}
+
+/**
+ * What the workspace's plan actually allows.
+ *
+ * `enforced: false` means no plan block is active and the platform defaults
+ * apply. The API never returns a plan name or price here; the UI must not infer
+ * a commercial offer from it.
+ */
+export interface ConnectEntitlement {
+  enabled: boolean
+  providers: string[]
+  ai_providers: string[]
+  max_connections: number
+  capabilities: string[]
+  sync: ConnectEntitlementSync
+  enforced: boolean
+  source: string
+  upgrade: {
+    required: boolean
+    message_en: string
+    message_ar: string
+  }
+  provider_allowed?: boolean
+  allowed?: boolean
+  connection_limit_reached?: boolean
+}
+
+export interface ConnectProvider {
+  key: string
+  name: string
+  name_ar: string
+  category: string
+  category_label: string
+  category_label_ar: string
+  category_icon: string
+  source: ConnectSource | string
+  audience: 'merchant' | 'platform' | 'both'
+  summary: string
+  summary_ar: string
+  value: string
+  value_ar: string
+  ownership: 'merchant' | 'platform' | 'both' | string
+  ownership_label: string
+  ownership_label_ar: string
+  setup_type: string
+  setup_type_label: string
+  setup_type_label_ar: string
+  difficulty: string
+  difficulty_label: string
+  difficulty_label_ar: string
+  estimated_minutes: number | null
+  capabilities: ConnectCapability[]
+  requirements: ConnectRequirement[]
+  website_url: string | null
+  docs_url: string | null
+  links: ConnectOfficialLink[]
+  fields: ConnectCredentialField[]
+  featured: boolean
+  sort_order: number
+  feature_flag: string | null
+  implementation_status: 'implemented' | 'partial' | 'awaiting_provider_access' | string
+  notes: string | null
+  availability: ConnectAvailability | string
+  availability_label: string | null
+  availability_label_ar: string | null
+  connectable: boolean
+  availability_reason: { en: string; ar: string } | null
+  connectable_reason: { en: string; ar: string } | null
+  entitlement: ConnectEntitlement
+  connections: ConnectConnection[]
+  connection_count: number
+  connected_count: number
+  state: ConnectState | string
+  state_label: string
+  state_label_ar: string
+  state_tone: ConnectTone | string
+  guide_available: boolean
+  step_count: number
+}
+
+export interface ConnectProviderDetail extends ConnectProvider {
+  guide: ConnectGuide
+  credential_fields: ConnectCredentialField[]
+  platform_configured: boolean
+  managed_by_platform: boolean
+}
+
+export interface ConnectCategory {
+  key: string
+  label: string
+  label_ar: string
+  icon: string
+  count: number
+}
+
+export interface ConnectHealthProvider extends ConnectProvider {}
+
+export interface ConnectHealth {
+  total: number
+  operational: number
+  needs_attention: number
+  providers: ConnectHealthProvider[]
+}
+
+export interface ConnectSetupStep {
+  key: string
+  label: string
+  label_ar: string
+  detail: string
+  detail_ar: string
+  done: boolean
+  optional: boolean
+  action_url: string
+}
+
+export interface ConnectSetupNextStep {
+  key: string
+  label: string
+  label_ar: string
+  action_url: string
+}
+
+export interface ConnectSetup {
+  steps: ConnectSetupStep[]
+  core_total: number
+  core_completed: number
+  optional_total: number
+  percent: number
+  is_complete: boolean
+  next_step: ConnectSetupNextStep | null
+  dismissed: boolean
+  dismissed_at: string | null
+}
+
+export interface ConnectCatalogue {
+  categories: ConnectCategory[]
+  providers: ConnectProvider[]
+  health: ConnectHealth
+  setup: ConnectSetup
+}
+
+/* ------------------------------------------------------------------ writes */
+
+export interface ConnectProviderPayload {
+  name?: string | null
+  store_id?: number | null
+  credentials?: Record<string, string>
+}
+
+export interface ConnectResult {
+  connection: ConnectConnection | null
+  authorization_url: string | null
+  pending: boolean
+}
+
+export interface ConnectConnectionPayload {
+  name?: string | null
+  store_id?: number | null
+  credentials?: Record<string, string>
+}
+
+/* ---------------------------------------------------------------- calendar */
+
+export type ConnectCalendarSyncState = 'synced' | 'pending_push' | 'conflict' | 'failed'
+
+export type ConnectCalendarOrigin = 'dukavo' | 'google'
+
+export type ConnectCalendarEventStatus = 'confirmed' | 'tentative' | 'cancelled'
+
+export interface ConnectCalendarEvent {
+  id: number
+  connection_id: number
+  title: string
+  description: string | null
+  location: string | null
+  starts_at: string | null
+  ends_at: string | null
+  all_day: boolean
+  timezone: string | null
+  recurrence: string[] | null
+  status: ConnectCalendarEventStatus | string
+  origin: ConnectCalendarOrigin | string
+  sync_state: ConnectCalendarSyncState | string
+  sync_state_label: string
+  sync_state_label_ar: string
+  error_code: string | null
+  error_message: string | null
+  last_synced_at: string | null
+  /** Google series and instances are read-only here; edit them in Google. */
+  recurring: boolean
+  editable: boolean
+  conflict: boolean
+}
+
+export interface ConnectCalendarConnection {
+  id: number
+  account_label: string | null
+  store_id: number | null
+  status: string
+  health: string
+  last_synced_at: string | null
+  can_write: boolean
+}
+
+export interface ConnectCalendarStatus {
+  connection_id: number | null
+  connected: boolean
+  last_synced_at: string | null
+  sync_token_at: string | null
+  pending: number
+  conflicts: number
+  failed: number
+  /** These are plan and grant facts, not a claim that Google pushes changes. */
+  pull_enabled: boolean
+  push_enabled: boolean
+  incremental: boolean
+}
+
+export interface ConnectCalendarResponse {
+  connection: ConnectCalendarConnection | null
+  events: ConnectCalendarEvent[]
+  status: ConnectCalendarStatus
+  entitlement: ConnectEntitlement
+}
+
+export interface ConnectCalendarStatusResponse {
+  connection: ConnectCalendarConnection | null
+  status: ConnectCalendarStatus
+  entitlement: ConnectEntitlement
+}
+
+export interface ConnectCalendarSyncResult {
+  status: string
+  pulled: number
+  pushed: number
+  conflicts: number
+  failed: number
+  message: string | null
+  connection_id?: number
+  last_synced_at?: string | null
+  sync_token_at?: string | null
+}
+
+export interface ConnectCalendarEventPayload {
+  connection_id?: number | null
+  store_id?: number | null
+  title?: string
+  description?: string | null
+  location?: string | null
+  starts_at?: string
+  ends_at?: string | null
+  all_day?: boolean
+  timezone?: string | null
+}
+
+export type ConnectCalendarConflictStrategy = 'keep_local' | 'use_remote'
+
+/* ---------------------------------------------------------------- platform */
+
+export interface PlatformConnectCounts {
+  [providerKey: string]: {
+    connections: number
+    connected: number
+    failing: number
+  }
+}
+
+export interface PlatformConnectConnectionRow {
+  provider_key: string
+  source: ConnectSource | string
+  tenant: string | null
+  store: string | null
+  account_label: string | null
+  status: ConnectConnectionStatus | string
+  health: ConnectHealthState | string
+  error_message: string | null
+  last_checked_at: string | null
+}
+
+export interface PlatformConnectProvider extends ConnectProvider {
+  failing_connections: number
+  platform_configured?: boolean
+}
+
+export interface PlatformConnectOverview {
+  providers: PlatformConnectProvider[]
+  counts: PlatformConnectCounts
+  connections: PlatformConnectConnectionRow[]
+}
+
+export interface PlatformGuideDraftStep extends ConnectGuideStep {
+  version: number
+  status: 'draft' | 'published' | string
+}
+
+export interface PlatformConnectDetail extends PlatformConnectProvider {
+  guide: ConnectGuide
+  managed_by_platform: boolean
+  platform_configured: boolean
+  draft_steps: PlatformGuideDraftStep[]
+  published_version: number | null
+}
+
+export interface PlatformGuideStepPayload {
+  title: string
+  title_ar?: string | null
+  body: string
+  body_ar?: string | null
+  external_url?: string | null
+  external_label?: string | null
+  external_label_ar?: string | null
+  requires_credential: boolean
+  estimated_minutes?: number | null
+}
+
+export interface PlatformGuideLinkPayload {
+  label: string
+  label_ar?: string | null
+  purpose: string
+  purpose_ar?: string | null
+  url: string
+  locale?: 'en' | 'ar'
+  verification?: 'verified' | 'unverified' | 'blocked'
+  last_verified_at?: string | null
+}

@@ -11,7 +11,25 @@
  */
 
 export type UserStatus = 'active' | 'invited' | 'suspended'
-export type TenantStatus = 'active' | 'suspended'
+/**
+ * The tenant lifecycle. Self-service registrations walk the `pending_*` states
+ * in order; a platform operator can reject, approve, suspend and reactivate.
+ * The server owns every transition — these values only mirror it.
+ */
+export type TenantStatus =
+  | 'pending_email_verification'
+  | 'pending_payment'
+  | 'pending_admin_approval'
+  | 'active'
+  | 'rejected'
+  | 'suspended'
+
+export type TenantInvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked'
+export type TenantSubscriptionStatus =
+  | 'pending_payment'
+  | 'active'
+  | 'past_due'
+  | 'cancelled'
 export type StoreStatus = 'active' | 'inactive'
 export type ProductStatus = 'draft' | 'active' | 'archived'
 export type CustomerStatus = 'active' | 'inactive' | 'blocked'
@@ -23,7 +41,13 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled'
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'refunded'
-export type CartStatus = 'draft' | 'pending_confirmation' | 'converted' | 'cancelled'
+export type CartStatus =
+  | 'draft'
+  | 'pending_confirmation'
+  | 'pending_approval'
+  | 'converted'
+  | 'rejected'
+  | 'cancelled'
 export type ConversationStatus = 'open' | 'pending' | 'closed'
 export type WhatsappStatus = 'pending' | 'connected' | 'disconnected' | 'error'
 export type MessageDirection = 'inbound' | 'outbound'
@@ -43,7 +67,6 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 export type Channel = 'whatsapp' | 'web' | 'manual' | 'other'
 
 /* ------------------------------------------------------- lead capture */
-export type WaitlistStatus = 'pending' | 'invited' | 'joined' | 'disqualified'
 export type ContactStatus = 'new' | 'read' | 'replied' | 'closed'
 export type NewsletterStatus = 'subscribed' | 'unsubscribed'
 export type BillingInterval = 'monthly' | 'yearly' | 'one_time'
@@ -119,3 +142,21 @@ export type RecoveryEventType =
   | 'attribution_released'
   | 'expired'
   | 'opted_out'
+
+/* --------------------------------------------------- app distribution */
+/** The mobile platform a release targets. Dukavo ships Android and iOS. */
+export type AppPlatform = 'android' | 'ios'
+
+/**
+ * Where a public download button sends the visitor. An iPhone cannot install
+ * from a raw `.ipa` link, so iOS points at an App Store, TestFlight or other
+ * legitimate page; Android may also point at a Google Play listing.
+ */
+export type AppDistributionChannel = 'app_store' | 'testflight' | 'google_play' | 'other'
+
+/**
+ * The distribution lifecycle of an application release. At most one release
+ * per platform is `published`; publishing a newer build archives the previous
+ * one rather than deleting it.
+ */
+export type AppReleaseStatus = 'draft' | 'published' | 'archived'

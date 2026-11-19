@@ -12,9 +12,8 @@ import { apiOrigin, httpClient } from '@/lib/axiosClient'
 export interface BackendHealth {
   status: 'ok'
   application: string
-  laravel: string
-  php: string
-  environment: string
+  version: string | null
+  api_version: string
   time: string
 }
 

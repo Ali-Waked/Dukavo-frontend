@@ -14,6 +14,7 @@ import {
   Menu,
   Moon,
   Newspaper,
+  Search,
   Settings,
   SlidersHorizontal,
   Sparkles,
@@ -22,6 +23,7 @@ import {
   User,
   Workflow,
   X,
+  Download,
   type LucideIcon,
 } from '@/components/icons'
 import AppLogo from '@/components/ui/AppLogo.vue'
@@ -32,9 +34,11 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import { useI18n, type MessageKey } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useLocale } from '@/composables/useLocale'
+import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import { useTheme } from '@/composables/useTheme'
 import { useDashboardRoute } from '@/composables/useDashboardRoute'
 import { useNotificationStore } from '@/stores/notificationStore'
+import { useSearchStore } from '@/stores/searchStore'
 
 interface NavLink {
   to: string
@@ -48,6 +52,7 @@ const links: NavLink[] = [
   { to: '/features', label: 'marketing.nav.features', icon: Sparkles },
   { to: '/how-it-works', label: 'marketing.nav.howItWorks', icon: Workflow },
   { to: '/pricing', label: 'marketing.nav.pricing', icon: Tag },
+  { to: '/download', label: 'marketing.nav.download', icon: Download },
   { to: '/blog', label: 'marketing.nav.blog', icon: Newspaper },
   { to: '/about', label: 'marketing.nav.about', icon: Info },
   { to: '/help', label: 'marketing.nav.help', icon: LifeBuoy },
@@ -63,8 +68,15 @@ const { effectiveTheme, store: ui } = useTheme()
 const route = useRoute()
 const router = useRouter()
 const notifications = useNotificationStore()
+const search = useSearchStore()
 const dashboardRoute = useDashboardRoute()
 const dashboardHref = computed(() => router.resolve(dashboardRoute.value).href)
+const {
+  target: ctaTarget,
+  labelKey: ctaLabelKey,
+  registrationOpen,
+  trackRegistrationCta,
+} = useRegistrationCta()
 
 const menuOpen = ref(false)
 const announcementVisible = ref(true)
@@ -108,6 +120,10 @@ async function handleLogout(): Promise<void> {
   }
 }
 
+function handleRegisterCta(): void {
+  if (!isAuthenticated.value) trackRegistrationCta()
+}
+
 watch(
   () => route.fullPath,
   () => {
@@ -142,10 +158,15 @@ onBeforeUnmount(() => {
           <span class="size-1.5 shrink-0 rounded-full bg-accent-400" aria-hidden="true" />
           <p>{{ t('marketing.announcement.text') }}</p>
           <RouterLink
-            :to="isAuthenticated ? dashboardHref : '/waitlist'"
+            :to="isAuthenticated ? dashboardHref : ctaTarget"
             class="hidden items-center gap-1 underline decoration-white/40 underline-offset-4 hover:decoration-white sm:inline-flex"
+            @click="handleRegisterCta"
           >
-            {{ isAuthenticated ? t('nav.dashboard') : t('marketing.announcement.action') }}
+            {{ isAuthenticated
+              ? t('nav.dashboard')
+              : registrationOpen
+                ? t('marketing.nav.registerCta')
+                : t('marketing.announcement.action') }}
             <ArrowRight class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
           </RouterLink>
         </div>
@@ -187,6 +208,25 @@ onBeforeUnmount(() => {
         </nav>
 
         <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="hidden h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-small text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:inline-flex"
+            :aria-label="t('search.open')"
+            @click="search.openPalette('public')"
+          >
+            <Search class="size-4" aria-hidden="true" />
+            <span>{{ t('search.label') }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-icon md:hidden"
+            :aria-label="t('search.open')"
+            @click="search.openPalette('public')"
+          >
+            <Search class="size-5" aria-hidden="true" />
+          </button>
+
           <div class="hidden items-center gap-1.5 lg:flex">
             <LanguageSwitcher />
             <button
@@ -281,11 +321,12 @@ onBeforeUnmount(() => {
 
           <BaseButton
             v-if="!isAuthenticated"
-            to="/waitlist"
+            :to="ctaTarget"
             size="sm"
             class="hidden md:inline-flex"
+            @click="handleRegisterCta"
           >
-            {{ t('marketing.nav.waitlistCta') }}
+            {{ t(ctaLabelKey) }}
           </BaseButton>
 
           <button
@@ -469,14 +510,14 @@ onBeforeUnmount(() => {
                 <span class="min-w-0 flex-1 truncate text-start">{{ t('marketing.nav.login') }}</span>
               </RouterLink>
               <BaseButton
-                to="/waitlist"
+                :to="ctaTarget"
                 size="lg"
                 block
                 :icon="Sparkles"
                 class="min-h-11"
-                @click="menuOpen = false"
+                @click="menuOpen = false; handleRegisterCta()"
               >
-                {{ t('marketing.nav.waitlistCta') }}
+                {{ t(ctaLabelKey) }}
               </BaseButton>
             </div>
           </div>

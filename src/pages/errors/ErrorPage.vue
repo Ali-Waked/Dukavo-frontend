@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { ServerCrash } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useSeo } from '@/composables/useSeo'
 import { fetchBackendHealth, type BackendHealth } from '@/services/healthService'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
@@ -16,7 +17,10 @@ import BaseBadge from '@/components/ui/BaseBadge.vue'
  */
 
 const { t } = useI18n()
+const { set: setSeo } = useSeo()
 const route = useRoute()
+
+setSeo({ title: t('error.serverTitle'), description: t('error.serverBody'), noindex: true })
 
 const checking = ref(true)
 const backendUp = ref<boolean | null>(null)
@@ -59,7 +63,7 @@ function reload(): void {
       <template v-if="checking">{{ t('common.updatedJustNow') }}…</template>
       <template v-else-if="backendUp">
         <BaseBadge tone="success" dot>{{ t('common.yes') }}</BaseBadge>
-        <span>{{ health?.status ?? 'ok' }}</span>
+        <span>{{ health?.status ?? '' }}</span>
       </template>
       <template v-else>
         <BaseBadge tone="danger" dot>{{ t('error.networkTitle') }}</BaseBadge>

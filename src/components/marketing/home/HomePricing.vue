@@ -5,6 +5,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import { useI18n } from '@/i18n'
+import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import { ApiError } from '@/lib/axiosClient'
 import { fetchPublicPricing } from '@/services/marketingService'
 import type { PricingPlan } from '@/types/marketing'
@@ -14,12 +15,13 @@ import { formatCurrency } from '@/utils/format'
  * The homepage pricing section — the same published plans the pricing page
  * shows, condensed, with the same states for missing, empty or failing data.
  *
- * There is no self-serve signup to route to: onboarding is invite-only, so
- * every plan points at the waitlist, carrying the plan slug so interest in a
- * specific plan can be recorded against it.
+ * Every plan points at the public registration wizard, carrying the plan slug
+ * so the selected plan can be recorded against it. When registration is closed,
+ * the registration page explains the current access options.
  */
 
 const { t } = useI18n()
+const { planTarget, registrationOpen } = useRegistrationCta()
 
 const plans = ref<PricingPlan[]>([])
 const loading = ref(true)
@@ -55,8 +57,14 @@ function periodSuffix(plan: PricingPlan): string {
   return t('billing.perMonth')
 }
 
-function waitlistTarget(plan: PricingPlan): string {
-  return `/waitlist?plan=${encodeURIComponent(plan.slug)}`
+function planCtaLabel(plan: PricingPlan): string {
+  if (!registrationOpen.value) {
+    return plan.price === null ? t('pricing.notifyMe') : t('pricing.choosePlan')
+  }
+
+  if (plan.price !== null && plan.price <= 0) return t('marketing.pricing.registerFreeCta')
+  if (plan.purchase_available) return t('marketing.pricing.registerCta')
+  return t('pricing.contactUs')
 }
 </script>
 
@@ -150,12 +158,12 @@ function waitlistTarget(plan: PricingPlan): string {
 
             <div class="mt-6 pt-1">
               <BaseButton
-                :to="waitlistTarget(plan)"
+                :to="planTarget(plan.slug, plan.purchase_available)"
                 variant="secondary"
                 class="w-full justify-center"
-                :aria-label="plan.price === null ? t('pricing.notifyMe') : t('marketing.home.pricingWaitlist')"
+                :aria-label="planCtaLabel(plan)"
               >
-                {{ plan.price === null ? t('pricing.notifyMe') : t('marketing.home.pricingWaitlist') }}
+                {{ planCtaLabel(plan) }}
                 <ArrowRight class="size-4 rtl:-scale-x-100" aria-hidden="true" />
               </BaseButton>
             </div>

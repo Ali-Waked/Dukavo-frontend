@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { ArrowRight, ShoppingBag, ShoppingCart, Trash2 } from '@/components/icons'
 import QuantityStepper from '@/components/storefront/QuantityStepper.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -8,6 +8,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useI18n } from '@/i18n'
+import { useStorefrontSeo } from '@/composables/useStorefrontSeo'
 import { useStorefrontStore } from '@/stores/storefrontStore'
 import { useStorefrontCartStore } from '@/stores/storefrontCartStore'
 import { formatCurrency } from '@/utils/format'
@@ -21,12 +22,23 @@ import { formatCurrency } from '@/utils/format'
  */
 
 const { t } = useI18n()
+const route = useRoute()
 const storefront = useStorefrontStore()
 const cart = useStorefrontCartStore()
 
 const clearOpen = ref(false)
 
 const basePath = computed(() => storefront.basePath)
+
+useStorefrontSeo({
+  shop: computed(() => storefront.storefront),
+  basePath,
+  fallbackPath: computed(
+    () => `/shop/${String(route.params.tenantSlug ?? '')}/${String(route.params.storeSlug ?? '')}`,
+  ),
+  path: '/cart',
+  noindex: true,
+})
 const currencyDecimals = computed(() => storefront.storefront?.currency_decimals ?? undefined)
 
 function money(value: number, currency: string | null | undefined): string {

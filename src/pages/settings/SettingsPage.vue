@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut, Monitor, Moon, Sun } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useLocale } from '@/composables/useLocale'
 import { useAuth } from '@/composables/useAuth'
 import { useTheme } from '@/composables/useTheme'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
@@ -19,7 +20,8 @@ import { formatRelative } from '@/utils/format'
  * only summarises the account and offers the way out.
  */
 
-const { t, locale, setLocale } = useI18n()
+const { t } = useI18n()
+const { locale, setLocale } = useLocale()
 const { store: auth } = useAuth()
 const { store: ui, effectiveTheme } = useTheme()
 const router = useRouter()

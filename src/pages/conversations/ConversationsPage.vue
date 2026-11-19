@@ -61,6 +61,7 @@ import {
 import type { User } from '@/types/admin'
 import type { AiReplyDraft } from '@/types/ai'
 import type { Paginated } from '@/types/api'
+import type { Cart } from '@/types/cart'
 import type { Channel, ConversationStatus, MessageType } from '@/types/enums'
 import type {
   Conversation,
@@ -205,6 +206,8 @@ const copilotOpen = ref(false)
 const canReply = computed(() => auth.can('conversations.reply'))
 const canAssign = computed(() => auth.can('conversations.assign'))
 const canCreateOrder = computed(() => auth.can('orders.create'))
+const canUpdateOrder = computed(() => auth.can('orders.update'))
+const canReviewAiSales = computed(() => auth.can('ai_sales.view'))
 const orderBuilderOpen = ref(false)
 const canUseAi = computed(() => auth.can('ai.use'))
 
@@ -854,6 +857,23 @@ function useCopilotReply(value: string): void {
   composerMode.value = 'reply'
   composerError.value = null
   copilotOpen.value = false
+}
+
+/**
+ * The panel writes only the cart; the conversation itself is untouched until a
+ * person sends a reply. A toast confirms what changed so the reviewer is not
+ * left guessing whether the proposal reached the order builder.
+ */
+function onCopilotApplied(cart: Cart): void {
+  toast.success(t('ai.copilot.appliedToast', { lines: cart.items.length }))
+}
+
+function onCopilotSubmitted(cart: Cart): void {
+  toast.success(
+    cart.confirmation_mode === 'customer_confirmation'
+      ? t('ai.copilot.submittedCustomerToast')
+      : t('ai.copilot.submittedMerchantToast'),
+  )
 }
 
 watch(debouncedQuery, () => {
@@ -1779,10 +1799,14 @@ onMounted(() => {
       :can-assign="canAssign"
       :can-build-order="canCreateOrder"
       :can-use-reply="canReply && !textReplyBlocked"
+      :can-apply="canReviewAiSales && canCreateOrder"
+      :can-submit-proposal="canReviewAiSales && canUpdateOrder"
       @close="copilotOpen = false"
       @use-reply="useCopilotReply"
       @handoff="copilotOpen = false; openAssignModal()"
       @build-order="copilotOpen = false; orderBuilderOpen = true"
+      @applied="onCopilotApplied"
+      @submitted="onCopilotSubmitted"
     />
     <!-- Conversation order builder -->
     <OrderBuilderModal

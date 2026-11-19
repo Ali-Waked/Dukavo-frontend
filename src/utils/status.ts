@@ -23,6 +23,9 @@ export function statusTone(status: string | null | undefined): BadgeTone {
 
     case 'pending':
     case 'pending_confirmation':
+    case 'pending_payment':
+    case 'pending_email_verification':
+    case 'pending_admin_approval':
     case 'processing':
     case 'confirmed':
     case 'partially_paid':
@@ -31,6 +34,8 @@ export function statusTone(status: string | null | undefined): BadgeTone {
 
     case 'cancelled':
     case 'blocked':
+    case 'rejected':
+    case 'past_due':
     case 'suspended':
     case 'refunded':
     case 'error':

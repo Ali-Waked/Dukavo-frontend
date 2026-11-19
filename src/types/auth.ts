@@ -47,6 +47,7 @@ export interface SessionUser {
   phone?: string | null
   bio?: string | null
   locale?: string | null
+  timezone?: string | null
   theme?: 'light' | 'dark' | 'system'
   date_format?: string
   time_format?: string
@@ -66,6 +67,24 @@ export interface SessionUser {
   last_login_at?: string | null
 }
 
+/**
+ * Effective subscription state for the active workspace.
+ *
+ * Computed by the backend from the resolved tenant, never from a client-supplied
+ * plan claim. `null` when the context is platform-level or no tenant is active.
+ */
+export interface SessionEntitlements {
+  status: string | null
+  plan_slug: string | null
+  is_unlimited: boolean
+  effective_expires_at: string | null
+  grants_access: boolean
+  is_paused: boolean
+  features: { granted: string[]; restricted: string[] }
+  limits: Record<string, unknown>
+  plan_limits: Record<string, unknown>
+}
+
 /** `GET /api/v1/me` — everything the SPA needs to boot. */
 export interface Session {
   user: SessionUser
@@ -74,6 +93,7 @@ export interface Session {
   roles: TenantRoles[]
   permissions: string[]
   permission_catalogue: Record<string, string[]>
+  entitlements: SessionEntitlements | null
 }
 
 /**

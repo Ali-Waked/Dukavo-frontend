@@ -47,6 +47,33 @@ let accessToken: string | null = null
 let tenantSlug: string | null = null
 
 /**
+ * Context generation for in-flight requests.
+ *
+ * A workspace switch is a boundary: every request issued under the previous
+ * context is discarded, whether it is still on the wire or arrives late. The
+ * counter is stamped onto each request in the interceptor; the controller aborts
+ * the previous generation's requests when the context changes.
+ */
+let contextEpoch = 0
+let contextController = new AbortController()
+
+/** The generation a request was issued under, stored on axios' config. */
+type ContextualConfig = InternalAxiosRequestConfig & { __contextEpoch?: number }
+
+/** A response that belongs to a context the application has already left. */
+export class TenantContextChangedError extends Error {
+  constructor() {
+    super('The workspace context changed before this request completed.')
+    this.name = 'TenantContextChangedError'
+  }
+}
+
+function isStale(config: unknown): boolean {
+  const epoch = (config as ContextualConfig | undefined)?.__contextEpoch
+  return epoch !== undefined && epoch !== contextEpoch
+}
+
+/**
  * Attach or clear the bearer token on every subsequent request.
  *
  * The client deliberately does not own persistence: the auth store decides
@@ -61,13 +88,24 @@ export function getAccessToken(): string | null {
   return accessToken
 }
 
+export function getTenantSlug(): string | null {
+  return tenantSlug
+}
+
 /**
- * The tenant every scoped request resolves into. Sent as `X-Tenant`, which the
- * server accepts only when the caller actually holds a role there — a forged
- * value widens nothing, but keeping it correct here keeps it out of services.
+ * Change the tenant context every scoped request resolves into.
+ *
+ * Sent as `X-Tenant`, which the server accepts only when the caller actually
+ * holds a role there — a forged value widens nothing, but keeping it correct
+ * here keeps it out of services. Bumping the generation first aborts anything
+ * the old context still had in flight, so a late response can never repaint a
+ * page with another workspace's data.
  */
 export function setTenantSlug(slug: string | null): void {
+  contextEpoch += 1
   tenantSlug = slug
+  contextController.abort()
+  contextController = new AbortController()
 }
 
 /* -------------------------------------------------------------------------
@@ -192,6 +230,10 @@ function normalise(error: unknown): ApiError {
     return error
   }
 
+  if (error instanceof TenantContextChangedError) {
+    return new ApiError(error.message, 0, { isNetworkError: false })
+  }
+
   if (error instanceof AxiosError) {
     if (!error.response) {
       return new ApiError(NETWORK_ERROR_MESSAGE, 0, { isNetworkError: true })
@@ -243,6 +285,25 @@ httpClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   // standard HTTP header keeps the backend contract plain and cache-friendly.
   config.headers['Accept-Language'] = currentLocale.value
 
+  // Stamp and fence the request. A caller-supplied signal is combined with the
+  // context signal when the platform supports it, so local cancellation keeps
+  // working alongside workspace isolation.
+  const contextual = config as ContextualConfig
+  contextual.__contextEpoch = contextEpoch
+
+  if (config.signal) {
+    if (typeof AbortSignal.any === 'function') {
+      // axios types expose a structural subset of AbortSignal; the runtime value
+      // is a real signal, so the combination is safe.
+      config.signal = AbortSignal.any([
+        config.signal as AbortSignal,
+        contextController.signal,
+      ]) as typeof config.signal
+    }
+  } else {
+    config.signal = contextController.signal
+  }
+
   return config
 })
 
@@ -250,8 +311,20 @@ httpClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 type RetriableConfig = InternalAxiosRequestConfig & { __csrfRetried?: boolean }
 
 httpClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isStale(response.config)) {
+      throw new TenantContextChangedError()
+    }
+
+    return response
+  },
   async (error: unknown) => {
+    const config = error instanceof AxiosError ? error.config : undefined
+
+    if (isStale(config)) {
+      throw new TenantContextChangedError()
+    }
+
     if (!(error instanceof AxiosError) || !error.response) {
       throw normalise(error)
     }
@@ -293,28 +366,66 @@ type Envelope<T> = ApiSuccess<T>
  * Services get their payload and nothing else, which is why no service in this
  * codebase ever writes `.data.data`.
  */
+/**
+ * A request from a discarded context must never resolve: callers then cannot
+ * write its payload into the new workspace's state, and cannot mistake the
+ * cancellation for a user-facing failure either.
+ */
+function discardedContext<T>(): Promise<T> {
+  return new Promise<T>(() => {})
+}
+
+type EnvelopeMeta = Record<string, unknown>
+
+/** A response whose `meta` matters to the caller, such as a one-time guest token. */
+interface EnvelopeResult<T> {
+  data: T
+  meta: EnvelopeMeta | null
+}
+
 async function request<T>(config: AxiosRequestConfig): Promise<T> {
-  const { data, status } = await httpClient.request<Envelope<T> | string>(config)
+  const result = await requestWithMeta<T>(config)
 
-  // 204 responses carry no body at all; callers treat that as "nothing to read".
-  if (status === 204 || data === '' || data == null) {
-    return null as T
+  return result.data
+}
+
+/**
+ * The same envelope unwrap as `request`, but keeps `meta` for flows that need it.
+ * Services that create a public thread must read `meta.guest_token`; hiding it
+ * behind `api.post` would force a caller to reach into the raw axios response.
+ */
+async function requestWithMeta<T>(config: AxiosRequestConfig): Promise<EnvelopeResult<T>> {
+  try {
+    const { data, status } = await httpClient.request<Envelope<T> & { meta?: EnvelopeMeta } | string>(config)
+
+    // 204 responses carry no body at all; callers treat that as "nothing to read".
+    if (status === 204 || data === '' || data == null) {
+      return { data: null as T, meta: null }
+    }
+
+    const body = typeof data === 'string'
+      ? (JSON.parse(data) as Envelope<T> & { meta?: EnvelopeMeta })
+      : data
+
+    // Normally unreachable — the HTTP status already failed — but a 2xx with an
+    // explicit failure envelope should still surface as an error rather than
+    // being silently treated as a payload.
+    const failure = body as unknown as Partial<ApiFailure>
+    if (failure.success === false) {
+      throw new ApiError(failure.message || 'The request could not be completed.', 400, {
+        fields: failure.errors ?? null,
+        code: failure.code ?? null,
+      })
+    }
+
+    return { data: body.data, meta: body.meta ?? null }
+  } catch (error) {
+    if (error instanceof TenantContextChangedError) {
+      return discardedContext<EnvelopeResult<T>>()
+    }
+
+    throw error
   }
-
-  const body: Envelope<T> = typeof data === 'string' ? (JSON.parse(data) as Envelope<T>) : data
-
-  // Normally unreachable — the HTTP status already failed — but a 2xx with an
-  // explicit failure envelope should still surface as an error rather than
-  // being silently treated as a payload.
-  const failure = body as unknown as Partial<ApiFailure>
-  if (failure.success === false) {
-    throw new ApiError(failure.message || 'The request could not be completed.', 400, {
-      fields: failure.errors ?? null,
-      code: failure.code ?? null,
-    })
-  }
-
-  return body.data
 }
 
 /**
@@ -322,26 +433,34 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
  * metadata in one object.
  */
 async function list<T>(config: AxiosRequestConfig): Promise<Paginated<T>> {
-  const { data, status } = await httpClient.request<Envelope<T[]> & Partial<Paginated<T>> | string>(config)
+  try {
+    const { data, status } = await httpClient.request<Envelope<T[]> & Partial<Paginated<T>> | string>(config)
 
-  if (status === 204 || data === '' || data == null) {
-    return { data: [], meta: emptyMeta(), links: emptyLinks() }
-  }
+    if (status === 204 || data === '' || data == null) {
+      return { data: [], meta: emptyMeta(), links: emptyLinks() }
+    }
 
-  const body = typeof data === 'string'
-    ? (JSON.parse(data) as Envelope<T[]> & Partial<Paginated<T>>)
-    : data
+    const body = typeof data === 'string'
+      ? (JSON.parse(data) as Envelope<T[]> & Partial<Paginated<T>>)
+      : data
 
-  const rows = body.data ?? []
+    const rows = body.data ?? []
 
-  if (!('meta' in body) || !body.meta) {
-    return { data: rows, meta: emptyMeta(), links: body.links ?? emptyLinks() }
-  }
+    if (!('meta' in body) || !body.meta) {
+      return { data: rows, meta: emptyMeta(), links: body.links ?? emptyLinks() }
+    }
 
-  return {
-    data: body.data ?? [],
-    meta: body.meta,
-    links: body.links ?? emptyLinks(),
+    return {
+      data: body.data ?? [],
+      meta: body.meta,
+      links: body.links ?? emptyLinks(),
+    }
+  } catch (error) {
+    if (error instanceof TenantContextChangedError) {
+      return discardedContext<Paginated<T>>()
+    }
+
+    throw error
   }
 }
 
@@ -389,6 +508,9 @@ export const api = {
 
   post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig): Promise<T> =>
     request<T>({ method: 'POST', url, data: body, ...config }),
+
+  postWithMeta: <T>(url: string, body?: unknown, config?: AxiosRequestConfig): Promise<EnvelopeResult<T>> =>
+    requestWithMeta<T>({ method: 'POST', url, data: body, ...config }),
 
   put: <T>(url: string, body?: unknown, config?: AxiosRequestConfig): Promise<T> =>
     request<T>({ method: 'PUT', url, data: body, ...config }),

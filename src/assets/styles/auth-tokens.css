@@ -1,0 +1,198 @@
+/*
+ * Auth experience tokens.
+ *
+ * The product-wide palette lives in tokens.css. This file adds the small set of
+ * aliases and auth-specific primitives used by every authentication surface so
+ * the wizard, sign-in and recovery flows share one visual language:
+ *
+ *   - short semantic aliases (--bg, --surface, --border, --text, --focus-ring)
+ *   - 12px controls / 20px cards, layered shadows, readable auth typography
+ *   - a theme-matched autofill treatment (browsers otherwise paint inputs blue)
+ *   - the shared sticky action bar used by wizard steps on small screens
+ *
+ * Nothing here introduces a new colour. Every value resolves back to the
+ * brand ramp or the semantic surfaces defined in tokens.css.
+ */
+
+:root {
+  /* Semantic aliases — the names the auth components actually speak. */
+  --bg: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-surface-2);
+  --border: var(--border-line);
+  /* --text-muted is already defined by tokens.css in both themes. */
+  --text: var(--text-ink);
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --danger: var(--color-danger);
+  --focus-ring: var(--border-focus);
+
+  /* Brand ramp aliases (identical to the @theme primitives). */
+  --brand-50: var(--color-brand-50);
+  --brand-100: var(--color-brand-100);
+  --brand-200: var(--color-brand-200);
+  --brand-300: var(--color-brand-300);
+  --brand-400: var(--color-brand-400);
+  --brand-500: var(--color-brand-500);
+  --brand-600: var(--color-brand-600);
+  --brand-700: var(--color-brand-700);
+  --brand-800: var(--color-brand-800);
+  --brand-900: var(--color-brand-900);
+
+  /* Shape and elevation. */
+  --auth-radius-control: 0.75rem;
+  --auth-radius-card: 1.25rem;
+  --auth-shadow-card:
+    0 1px 2px 0 rgb(15 23 42 / 0.04),
+    0 12px 32px -20px rgb(15 118 110 / 0.45),
+    0 2px 8px -4px rgb(15 23 42 / 0.08);
+  --auth-shadow-raised:
+    0 2px 4px -1px rgb(15 23 42 / 0.06),
+    0 18px 40px -24px rgb(15 118 110 / 0.55);
+
+  /* Auth typography: 16px body, 14px/500 labels, 13px helpers, 28–32px titles. */
+  --auth-text-body: 1rem;
+  --auth-text-label: 0.875rem;
+  --auth-text-helper: 0.8125rem;
+  --auth-text-title: 1.75rem;
+  --auth-text-title-lg: 2rem;
+
+  /* One timing for every auth transition; reduced motion collapses it globally. */
+  --auth-step-duration: 220ms;
+  --auth-gutter: 1.25rem;
+}
+
+.dark {
+  --auth-shadow-card:
+    0 1px 2px 0 rgb(0 0 0 / 0.3),
+    0 18px 40px -24px rgb(0 0 0 / 0.8);
+  --auth-shadow-raised:
+    0 2px 6px -1px rgb(0 0 0 / 0.45),
+    0 24px 48px -24px rgb(0 0 0 / 0.9);
+}
+
+/*
+ * Autofill. Chrome/WebKit force a yellow/blue field; a 1000px inset shadow in
+ * the surface colour hides it without hiding the value, and the delayed
+ * transition stops the fill from animating when the browser applies it.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+  box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+  caret-color: var(--text-ink);
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Email addresses, phone numbers and URLs always read left-to-right. */
+.auth-ltr {
+  direction: ltr;
+  text-align: start;
+  unicode-bidi: isolate;
+}
+
+/* The wizard's action row becomes a safe-area-aware sticky bar on small screens. */
+.auth-actions {
+  position: sticky;
+  z-index: var(--z-sticky);
+  inset-block-end: 0;
+  margin-inline: calc(-1 * var(--auth-gutter));
+  margin-block-end: calc(-1 * var(--auth-gutter));
+  padding: 0.75rem var(--auth-gutter) calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@media (min-width: 1024px) {
+  .auth-actions {
+    position: static;
+    margin: 2rem 0 0;
+    padding: 1.25rem 0 0;
+    border-block-start: 1px solid var(--border);
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/*
+ * Step transitions mirror the document direction: the next panel enters from
+ * the inline-end, the previous one from the inline-start.
+ */
+.auth-step-ltr-enter-active,
+.auth-step-ltr-leave-active,
+.auth-step-rtl-enter-active,
+.auth-step-rtl-leave-active {
+  transition:
+    opacity var(--auth-step-duration) var(--ease-standard),
+    transform var(--auth-step-duration) var(--ease-out-quart);
+}
+
+.auth-step-ltr-enter-from {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.auth-step-ltr-leave-to {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+
+.auth-step-rtl-enter-from {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+.auth-step-rtl-leave-to {
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+/* Animated confirmation used by the registration success state. */
+.auth-check-pop {
+  animation: auth-check-pop 520ms var(--ease-out-expo) both;
+}
+
+.auth-check-ring {
+  animation: auth-check-ring 2.2s var(--ease-out-quart) 420ms infinite;
+}
+
+@keyframes auth-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes auth-check-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-check-pop,
+  .auth-check-ring {
+    animation: none !important;
+  }
+}

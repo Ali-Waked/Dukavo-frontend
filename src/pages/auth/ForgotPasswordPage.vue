@@ -1,23 +1,25 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { MailCheck } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useAuthPageHeader } from '@/composables/useAuthPageHeader'
 import { ApiError } from '@/lib/axiosClient'
 import { forgotPassword } from '@/services/authService'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import AuthFormActions from '@/components/auth/AuthFormActions.vue'
 
 /**
  * Password reset request.
  *
- * The success message is deliberately identical whether or not the address has
- * an account — telling an anonymous visitor "no such user" turns the reset form
+ * The success copy is deliberately identical whether or not the address has an
+ * account — telling an anonymous visitor "no such user" turns the reset form
  * into a user-enumeration oracle.
  */
 
 const { t } = useI18n()
+const { setHeader } = useAuthPageHeader()
 
 const email = ref('')
 const fieldError = ref<string | null>(null)
@@ -25,18 +27,31 @@ const formError = ref<string | null>(null)
 const loading = ref(false)
 const sent = ref(false)
 
-const canResend = computed(() => !loading.value)
+setHeader({
+  eyebrow: t('auth.eyebrow.recovery'),
+  title: t('auth.resetPassword'),
+  subtitle: sent.value ? t('auth.resetLinkSent') : t('auth.resetPasswordSubtitle'),
+})
+
+function emailError(): string | null {
+  if (!email.value.trim()) return t('validation.required')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) return t('validation.email')
+  return null
+}
+
+function onBlur(): void {
+  fieldError.value = emailError()
+}
 
 async function submit(): Promise<void> {
+  if (loading.value) return
   formError.value = null
-  fieldError.value = null
 
-  if (!email.value.trim()) {
-    fieldError.value = t('validation.required')
-    return
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-    fieldError.value = t('validation.email')
+  const message = emailError()
+  fieldError.value = message
+  if (message) {
+    await nextTick()
+    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
 
@@ -44,6 +59,7 @@ async function submit(): Promise<void> {
   try {
     await forgotPassword(email.value.trim())
     sent.value = true
+    setHeader({ subtitle: t('auth.resetLinkSent') })
   } catch (error) {
     if (error instanceof ApiError && error.isNetworkError) {
       formError.value = t('auth.networkError')
@@ -61,31 +77,19 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <div class="surface p-6 shadow-xs sm:p-8">
+  <div>
     <template v-if="sent">
       <div class="flex flex-col items-center text-center">
-        <span
-          class="mb-4 grid size-12 place-items-center rounded-xl bg-success-soft text-success-ink ring-1 ring-success-border"
-        >
-          <MailCheck class="size-6" aria-hidden="true" />
+        <span class="relative mb-5 grid size-16 place-items-center rounded-2xl bg-success-soft text-success-ink ring-1 ring-success-border">
+          <span class="auth-check-ring absolute inset-0 rounded-2xl border border-success" aria-hidden="true" />
+          <MailCheck class="auth-check-pop size-7" aria-hidden="true" />
         </span>
-        <h1 class="text-h1 font-semibold tracking-tight text-ink">
-          {{ t('auth.checkEmail') }}
-        </h1>
-        <p class="mt-2 text-body text-muted">{{ t('auth.resetLinkSent') }}</p>
+        <p class="text-body text-muted">{{ t('auth.resetLinkSent') }}</p>
 
-        <div class="mt-6 flex flex-col items-center gap-3">
-          <BaseButton
-            variant="secondary"
-            :disabled="!canResend"
-            :loading="loading"
-            @click="submit"
-          >
-            {{ t('auth.sendResetLink') }}
-          </BaseButton>
+        <div class="mt-7 flex flex-col items-center gap-1">
           <RouterLink
-            to="/auth/login"
-            class="text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
+            to="/login"
+            class="min-h-11 inline-flex items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
           >
             {{ t('auth.backToSignIn') }}
           </RouterLink>
@@ -94,38 +98,39 @@ async function submit(): Promise<void> {
     </template>
 
     <template v-else>
-      <header class="mb-6">
-        <h1 class="text-h1 font-semibold tracking-tight text-ink">
-          {{ t('auth.resetPassword') }}
-        </h1>
-        <p class="mt-1.5 text-body text-muted">{{ t('auth.resetPasswordSubtitle') }}</p>
-      </header>
-
-      <BaseAlert v-if="formError" tone="danger" class="mb-4" role="alert">
+      <BaseAlert v-if="formError" tone="danger" class="mb-5" role="alert">
         {{ formError }}
       </BaseAlert>
 
-      <form class="space-y-4" novalidate @submit.prevent="submit">
+      <form class="space-y-5" novalidate @submit.prevent="submit">
         <BaseInput
           v-model="email"
           type="email"
           name="email"
           autocomplete="email"
+          inputmode="email"
+          field-dir="ltr"
           :label="t('auth.emailLabel')"
           :placeholder="t('auth.emailPlaceholder')"
           :error="fieldError"
+          :success="!!email && !fieldError"
+          auth
           required
+          @blur="onBlur"
         />
 
-        <BaseButton type="submit" block :loading="loading">
-          {{ t('auth.sendResetLink') }}
-        </BaseButton>
+        <AuthFormActions
+          :primary-label="t('auth.sendResetLink')"
+          :loading-label="t('auth.sending')"
+          :loading="loading"
+          @submit="submit"
+        />
       </form>
 
       <p class="mt-6 text-center">
         <RouterLink
-          to="/auth/login"
-          class="text-sm font-medium text-brand-ink underline-offset-4 hover:underline"
+          to="/login"
+          class="min-h-11 inline-flex items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
         >
           {{ t('auth.backToSignIn') }}
         </RouterLink>

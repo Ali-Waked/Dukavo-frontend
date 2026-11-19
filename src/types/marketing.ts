@@ -10,7 +10,6 @@ import type {
   ContactStatus,
   NewsletterArticleStatus,
   NewsletterStatus,
-  WaitlistStatus,
 } from '@/types/enums'
 
 /**
@@ -59,6 +58,12 @@ export interface PricingPlan {
   highlighted: boolean
   active: boolean
   sort_order: number
+  /**
+   * Locales that already have at least one approved field. Present on platform
+   * admin responses only; the public contract deliberately omits review
+   * metadata.
+   */
+  translated_locales?: string[]
   created_at?: string | null
   updated_at?: string | null
 }
@@ -104,18 +109,6 @@ export interface FaqEntryPayload {
 }
 
 /* ------------------------------------------------------ lead capture */
-
-export interface WaitlistEntry {
-  id: number
-  email: string
-  name: string | null
-  business_type: string | null
-  source: string | null
-  status: WaitlistStatus
-  status_label: string
-  created_at?: string | null
-  updated_at?: string | null
-}
 
 export interface ContactMessage {
   id: number

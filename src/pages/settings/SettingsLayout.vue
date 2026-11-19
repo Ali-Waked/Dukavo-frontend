@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { Bell, Lock, SlidersHorizontal, Store, type LucideIcon } from '@/components/icons'
+import { Bell, Lock, SlidersHorizontal, Sparkles, Store, type LucideIcon } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { usePermissions } from '@/composables/usePermissions'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -30,6 +30,12 @@ const tabs = computed<Array<{ name: string; label: string; icon: LucideIcon; per
         label: t('settings.tabs.workspace'),
         icon: Store,
         permission: 'settings.view',
+      },
+      {
+        name: 'settings.ai-control',
+        label: t('nav.aiControlCenter'),
+        icon: Sparkles,
+        permission: 'ai_settings.view',
       },
     ].filter((tab) => !tab.permission || can(tab.permission)),
 )

@@ -47,9 +47,22 @@ body {
   border-radius: var(--radius-sm);
 }
 
+/*
+ * Text selection follows the brand in both themes. The dedicated tokens swap
+ * under `.dark` (light teal + dark ink) so the highlight stays visible against
+ * a dark canvas instead of disappearing into it. Inputs, textareas and content
+ * editables inherit these rules without any special case.
+ */
 ::selection {
-  background-color: var(--brand-soft);
-  color: var(--text-ink);
+  background-color: var(--selection-bg);
+  color: var(--selection-text);
+  text-shadow: none;
+}
+
+::-moz-selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-text);
+  text-shadow: none;
 }
 
 /* Scrollbars: present, but never louder than the content they serve. */

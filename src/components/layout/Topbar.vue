@@ -4,24 +4,46 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useI18n } from '@/i18n'
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, UserCog } from '@/components/icons'
+import { ChevronDown, LayoutDashboard, LogOut, Menu, Moon, Search, Settings, Sparkles, Sun, UserCog } from '@/components/icons'
+import { isAssistantPath } from '@/lib/assistantContext'
 import BaseDropdown from '@/components/ui/BaseDropdown.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useNotificationStore } from '@/stores/notificationStore'
+import { useSearchStore } from '@/stores/searchStore'
 import { useDashboardRoute } from '@/composables/useDashboardRoute'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 const auth = useAuthStore()
 const ui = useUiStore()
 const notifications = useNotificationStore()
+const search = useSearchStore()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const pageTitle = computed(() => String(route.meta.title ?? t('app.name')))
+const { title: pageTitle, breadcrumb } = usePageTitle(route)
 
 const dashboardRoute = useDashboardRoute()
+
+/**
+ * "Ask about this page" is a shortcut, not a second assistant. It opens the
+ * one assistant page and carries the current path as a hint; the page itself
+ * decides whether that hint is honest enough to send.
+ */
+const onAssistantPage = computed(() => isAssistantPath(route.path))
+const assistantLink = computed(() => ({
+  path: auth.isPlatformMode ? '/platform/assistant' : '/ai/assistant',
+  query: { from: route.fullPath },
+}))
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const searchShortcut = isMac ? '⌘ K' : 'Ctrl K'
+
+function openSearch(): void {
+  search.openPalette(auth.isPlatformMode ? 'platform' : 'tenant')
+}
 
 const accountMenuLabel = computed(() =>
   auth.user?.name ? `${t('nav.accountMenu')}: ${auth.user.name}` : t('nav.accountMenu'),
@@ -50,11 +72,63 @@ async function handleLogout(): Promise<void> {
       <Menu class="size-5" />
     </button>
 
-    <h1 class="truncate text-lead font-semibold text-ink">{{ pageTitle }}</h1>
+    <div class="min-w-0">
+      <RouterLink
+        v-if="breadcrumb"
+        :to="breadcrumb.parentPath"
+        class="block truncate text-xs text-muted transition hover:text-ink"
+      >
+        {{ breadcrumb.label }}
+      </RouterLink>
+      <h1 class="truncate text-lead font-semibold text-ink">{{ pageTitle }}</h1>
+    </div>
 
     <div class="mx-auto" />
 
     <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        class="hidden h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-small text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:inline-flex"
+        :aria-label="t('search.open')"
+        @click="openSearch"
+      >
+        <Search class="size-4" aria-hidden="true" />
+        <span>{{ t('search.label') }}</span>
+        <kbd class="rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold">
+          {{ searchShortcut }}
+        </kbd>
+      </button>
+
+      <button
+        type="button"
+        class="btn-icon md:hidden"
+        :aria-label="t('search.open')"
+        @click="openSearch"
+      >
+        <Search class="size-5" aria-hidden="true" />
+      </button>
+
+      <RouterLink
+        v-if="auth.can('ai.use') && !onAssistantPage"
+        :to="assistantLink"
+        class="hidden h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-small text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:inline-flex"
+        :aria-label="t('assistant.open')"
+        :title="t('assistant.open')"
+      >
+        <Sparkles class="size-4" aria-hidden="true" />
+        <span class="hidden xl:inline">{{ t('assistant.open') }}</span>
+      </RouterLink>
+
+      <RouterLink
+        v-if="auth.can('ai.use') && !onAssistantPage"
+        :to="assistantLink"
+        class="btn-icon md:hidden"
+        :aria-label="t('assistant.open')"
+        :title="t('assistant.open')"
+      >
+        <Sparkles class="size-5" aria-hidden="true" />
+      </RouterLink>
+
       <LanguageSwitcher />
 
       <NotificationBell />

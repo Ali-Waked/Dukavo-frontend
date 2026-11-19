@@ -70,9 +70,8 @@ export interface Paginated<T> {
 export interface Health {
   status: string
   application: string
-  laravel: string
-  php: string
-  environment: string
+  version: string | null
+  api_version: string
   time: string
 }
 

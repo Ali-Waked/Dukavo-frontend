@@ -6,9 +6,10 @@ import {
   fetchSession,
   verifyTwoFactorChallenge,
 } from '@/services/authService'
-import { setAccessToken, setTenantSlug } from '@/lib/axiosClient'
+import { getTenantSlug, setAccessToken, setTenantSlug } from '@/lib/axiosClient'
 import { resolveAuthDestination } from '@/lib/authDestination'
-import { setLocale } from '@/i18n'
+import { invalidateTenantCaches } from '@/lib/tenantContext'
+import { applyProfileLocale } from '@/lib/localePreference'
 import { applyDisplayPreferences } from '@/lib/displayPreferences'
 import { setActiveCurrency, setPreferredCurrency } from '@/utils/currency'
 import { useUiStore } from '@/stores/uiStore'
@@ -90,12 +91,28 @@ export const useAuthStore = defineStore('auth', () => {
   /** True once bootstrap or login has been attempted — the router waits for this. */
   const initialised = ref(false)
 
+  /**
+   * Incremented whenever the server confirms a new context. The dashboard page
+   * is keyed by it, which makes Vue tear down and rebuild every tenant-bound
+   * component without a browser reload.
+   */
+  const contextSerial = ref(0)
+
   const isAuthenticated = computed(() => session.value !== null)
   const isPlatformUser = computed(() => session.value?.user.is_platform_user ?? false)
   const user = computed(() => session.value?.user ?? null)
   const tenants = computed(() => session.value?.tenants ?? [])
   const activeTenant = computed(() => session.value?.active_tenant ?? null)
   const permissions = computed(() => new Set(session.value?.permissions ?? []))
+  /** Plan-derived feature state for the active workspace, from `/me`. */
+  const entitlements = computed(() => session.value?.entitlements ?? null)
+
+  /**
+   * Remount key for the dashboard shell. Changing workspace (or stepping out to
+   * the platform console) always produces a new key, so no page keeps state —
+   * or rendered records — from the context it was created in.
+   */
+  const contextKey = computed(() => `${activeTenant.value?.id ?? 'platform'}:${contextSerial.value}`)
 
   /**
    * True when a platform operator is *not* inside any workspace. This is the
@@ -132,14 +149,16 @@ export const useAuthStore = defineStore('auth', () => {
     // personal and platform surfaces; it never feeds workspace formatting.
     setPreferredCurrency(next.user.preferred_currency)
 
-    // A schema default is not a choice. Until the account has completed (or
-    // skipped) onboarding, the browser's language, theme and formats stay in
-    // place; only a saved preference is allowed to override them.
-    if (next.user.preferences_initialized_at != null) {
-      if (next.user.locale === 'en' || next.user.locale === 'ar') {
-        setLocale(next.user.locale)
-      }
+    // Language ownership is subtler than "apply the profile value": a schema
+    // default is not a choice, and a different account must not inherit the
+    // previous account's language. `applyProfileLocale` resolves the saved
+    // preference, the local choice and the device language in that order.
+    applyProfileLocale(next.user)
 
+    // A schema default is not a choice. Until the account has completed (or
+    // skipped) onboarding, the browser's theme and formats stay in place; only
+    // a saved preference is allowed to override them.
+    if (next.user.preferences_initialized_at != null) {
       useUiStore().setTheme(next.user.theme ?? 'system')
       applyDisplayPreferences(next.user.date_format, next.user.time_format)
     }
@@ -257,11 +276,41 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Switch workspace through the backend, in one atomic step.
+   *
+   * The new `X-Tenant` is set on the client first because that is how the API
+   * learns which workspace to validate; `/me` is the validation. A request that
+   * resolves no tenant, or a different one, is a refusal — the old context is
+   * restored rather than leaving the UI with a header it cannot explain.
+   */
   async function switchTenant(slug: string): Promise<Session> {
+    const previousSlug = getTenantSlug()
     setTenantSlug(slug)
-    const next = await fetchMe()
-    persistTenant(slug)
-    return next
+
+    try {
+      const next = await fetchSession()
+
+      if (!next.active_tenant || next.active_tenant.slug !== slug) {
+        throw new Error('This workspace is no longer available for your account.')
+      }
+
+      applySession(next)
+      persistTenant(slug)
+      contextSerial.value += 1
+      invalidateTenantCaches()
+
+      return next
+    } catch (error) {
+      setTenantSlug(previousSlug)
+      // Requests from the abandoned attempt were aborted with the header change;
+      // clear anything already written under it before the old page resumes.
+      invalidateTenantCaches()
+      // Rebuild the failed page under the restored context so half-loaded,
+      // possibly cross-tenant state cannot linger on screen.
+      contextSerial.value += 1
+      throw error
+    }
   }
 
   /**
@@ -270,9 +319,28 @@ export const useAuthStore = defineStore('auth', () => {
    * tenant and be refused by every scoped request.
    */
   async function enterPlatformMode(): Promise<Session> {
+    const previousSlug = getTenantSlug()
     setTenantSlug(null)
-    persistTenant(null)
-    return fetchMe()
+
+    try {
+      const next = await fetchSession()
+
+      if (next.active_tenant !== null) {
+        throw new Error('The workspace context could not be cleared.')
+      }
+
+      applySession(next)
+      persistTenant(null)
+      contextSerial.value += 1
+      invalidateTenantCaches()
+
+      return next
+    } catch (error) {
+      setTenantSlug(previousSlug)
+      invalidateTenantCaches()
+      contextSerial.value += 1
+      throw error
+    }
   }
 
   async function logout(): Promise<void> {
@@ -359,10 +427,47 @@ export const useAuthStore = defineStore('auth', () => {
     return list.some((permission) => can(permission))
   }
 
+  /**
+   * True when the active workspace's subscription grants `feature`.
+   *
+   * The state comes from `/me` with the tenant header, so it changes with the
+   * workspace. A caller with no entitlement data never gets a plan-based denial
+   * from the UI — the API remains the authority for what is actually enforced.
+   */
+  function canFeature(feature: string): boolean {
+    if (!entitlements.value) {
+      return true
+    }
+
+    const features = entitlements.value.features
+    if (features.restricted.includes(feature)) {
+      return false
+    }
+    if (features.granted.includes(feature)) {
+      return true
+    }
+
+    const value = (entitlements.value.limits as Record<string, unknown>)[feature]
+    if (typeof value === 'boolean') {
+      return value
+    }
+    if (typeof value === 'number') {
+      return value > 0
+    }
+    if (typeof value === 'string') {
+      return value !== '' && value !== '0' && value.toLowerCase() !== 'false'
+    }
+
+    return false
+  }
+
   return {
     session,
     loading,
     initialised,
+    contextSerial,
+    contextKey,
+    entitlements,
     isAuthenticated,
     isPlatformUser,
     isPlatformMode,
@@ -383,5 +488,6 @@ export const useAuthStore = defineStore('auth', () => {
     clear,
     can,
     anyOf,
+    canFeature,
   }
 })

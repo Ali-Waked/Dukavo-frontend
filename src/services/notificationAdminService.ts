@@ -9,6 +9,7 @@ import type {
   EmailTemplateTestResult,
   NotificationDelivery,
   NotificationDeliveryFilters,
+  NotificationOpsSummary,
 } from '@/types/notificationAdmin'
 
 /**
@@ -59,6 +60,10 @@ export function fetchNotificationDeliveries(
   filters: NotificationDeliveryFilters = {},
 ): Promise<Paginated<NotificationDelivery>> {
   return api.list<NotificationDelivery>(DELIVERIES, { ...filters })
+}
+
+export function fetchNotificationOps(): Promise<NotificationOpsSummary> {
+  return api.get<NotificationOpsSummary>('/platform/notification-ops')
 }
 
 export function fetchNotificationDelivery(id: number): Promise<NotificationDelivery> {

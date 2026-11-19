@@ -14,6 +14,7 @@ import {
 import AOS from 'aos'
 import 'aos/dist/aos.css'
 import { useI18n } from '@/i18n'
+import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import { useSeo } from '@/composables/useSeo'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import WaveUnderline from '@/components/motion/WaveUnderline.vue'
@@ -36,12 +37,13 @@ import HomeFaq from '@/components/marketing/home/HomeFaq.vue'
  * questions, closing call — and is the single place that boots AOS for all of
  * them (children only declare `data-aos`).
  *
- * Every call to action points at the invite-only waitlist: registration is
+ * Every call to action points at self-service registration, with the server
  * closed by design, so no path here can imply self-serve signup.
  */
 
 const { t } = useI18n()
 const { set: setSeo } = useSeo()
+const { target: ctaTarget, registrationOpen } = useRegistrationCta()
 
 const marqueeItems = [
   'marketing.home.marqueeProducts',
@@ -103,24 +105,29 @@ onMounted(() => {
   <div>
     <!-- Hero -->
     <section class="relative overflow-hidden pb-8 pt-16 md:pt-24">
-      <div class="absolute inset-0 -z-10">
+      <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         <div
-          class="absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-brand-100/40 to-transparent dark:from-brand-700/20"
-          aria-hidden="true"
+          class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20"
         />
+        <div class="absolute -end-28 top-24 size-80 rounded-full bg-accent-400/10 blur-3xl" />
+        <div class="absolute -start-28 top-40 size-72 rounded-full bg-brand-200/25 blur-3xl dark:bg-brand-700/10" />
+        <div class="hero-grid absolute inset-x-0 top-0 h-[34rem]" />
       </div>
 
       <div class="mx-auto max-w-5xl px-4 text-center md:px-6">
         <span
-          class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-sm text-muted shadow-xs"
+          class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3 py-1 text-caption font-medium text-muted shadow-xs backdrop-blur"
           data-aos="fade-up"
         >
-          <span class="size-1.5 rounded-full bg-brand-700" aria-hidden="true" />
+          <span class="relative flex size-2">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-brand-700 opacity-40" />
+            <span class="relative inline-flex size-2 rounded-full bg-brand-700" />
+          </span>
           {{ t('marketing.home.heroBadge') }}
         </span>
 
         <h1
-          class="mt-6 text-display font-semibold tracking-tight text-ink"
+          class="mt-6 text-[clamp(2.15rem,1.7rem+2.6vw,4rem)] leading-[1.04] font-semibold tracking-[-0.03em] text-ink"
           data-aos="fade-up"
           data-aos-delay="80"
         >
@@ -146,8 +153,8 @@ onMounted(() => {
           data-aos="fade-up"
           data-aos-delay="200"
         >
-          <BaseButton size="lg" to="/waitlist">
-            {{ t('marketing.home.heroPrimary') }}
+          <BaseButton size="lg" :to="ctaTarget">
+            {{ registrationOpen ? t('marketing.home.heroPrimaryRegister') : t('marketing.home.heroPrimary') }}
           </BaseButton>
           <BaseButton size="lg" variant="secondary" to="/how-it-works">
             {{ t('marketing.home.heroSecondary') }}
@@ -280,8 +287,8 @@ onMounted(() => {
             {{ t('marketing.home.ctaBody') }}
           </p>
           <div class="mt-8 flex justify-center">
-            <BaseButton size="lg" variant="secondary" to="/waitlist">
-              {{ t('marketing.home.ctaAction') }}
+            <BaseButton size="lg" variant="secondary" :to="ctaTarget">
+              {{ registrationOpen ? t('marketing.home.ctaActionRegister') : t('marketing.home.ctaAction') }}
             </BaseButton>
           </div>
         </div>
@@ -291,6 +298,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.hero-grid {
+  background-image:
+    linear-gradient(to right, var(--border-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-line) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%);
+}
+
 .marquee-track {
   animation: home-marquee 34s linear infinite;
 }

@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { RouterView } from 'vue-router'
+import { computed, ref } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import { Sparkles, X } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
+import { useAuthStore } from '@/stores/authStore'
+import { useUiStore } from '@/stores/uiStore'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import SearchPalette from '@/components/search/SearchPalette.vue'
 import Sidebar from '@/components/layout/Sidebar.vue'
-import Topbar from '@/components/layout/Topbar.vue'
+import DashboardHeader from '@/components/layout/DashboardHeader.vue'
 
 /**
  * Dashboard chrome.
@@ -18,16 +21,27 @@ import Topbar from '@/components/layout/Topbar.vue'
  */
 const { t } = useI18n()
 const { needsOnboarding } = useAuth()
+const auth = useAuthStore()
+const ui = useUiStore()
+const route = useRoute()
 
 const promptDismissed = ref(false)
+const searchContext = computed(() => (auth.isPlatformMode ? 'platform' : 'tenant'))
 </script>
 
 <template>
   <div class="min-h-dvh bg-canvas">
+    <SearchPalette :context="searchContext" />
     <Sidebar />
-    <div class="flex min-h-dvh flex-col lg:ps-72">
-      <Topbar />
-      <main id="main-content" class="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-16 pt-6 md:px-6 md:pt-8">
+    <div
+      class="flex min-h-dvh flex-col transition-[padding] duration-200"
+      :class="ui.sidebarCollapsed ? 'lg:ps-20' : 'lg:ps-72'"
+    >
+      <DashboardHeader />
+      <main
+        id="main-content"
+        class="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] pt-6 md:px-6 md:pb-16 md:pt-8"
+      >
         <div
           v-if="needsOnboarding && !promptDismissed"
           class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-soft-border bg-brand-soft px-4 py-3"
@@ -57,7 +71,12 @@ const promptDismissed = ref(false)
 
         <RouterView v-slot="{ Component }">
           <Transition name="fade" mode="out-in">
-            <component :is="Component" />
+            <!--
+              The context key makes a workspace switch rebuild the page even when
+              the route is unchanged, so no component refetches or renders data
+              from the workspace it was created in.
+            -->
+            <component :is="Component" :key="`${route.fullPath}:${auth.contextKey}`" />
           </Transition>
         </RouterView>
       </main>

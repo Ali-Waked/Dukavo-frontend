@@ -28,7 +28,8 @@ export interface PlatformSetting {
   /** Key without its category prefix; the field name the form submits. */
   field: string
   category: string
-  group: string
+  /** Optional grouping label; the backend emits null for definitions without one. */
+  group: string | null
   type: ConfigurationType
   label: string
   label_ar: string
@@ -63,8 +64,14 @@ export interface SettingsPermissions {
   update: boolean
   secrets: boolean
   test: boolean
+  /** Manage grant for the security and maintenance sections. */
   security: boolean
+  /** Read-only grant for the security and maintenance sections. */
+  security_view: boolean
+  /** Manage grant for platform availability flags. */
   features: boolean
+  /** Read-only grant for platform availability flags. */
+  features_view: boolean
 }
 
 export interface SettingsCatalogue {
@@ -137,6 +144,18 @@ export interface IntegrationHealth {
   metadata: Record<string, unknown> | null
   checked_at: string | null
   failed_at: string | null
+}
+
+/**
+ * The outcome of a live Firebase test.
+ *
+ * `sent` is only true when FCM accepted a real message; without a target the
+ * action degrades to a credential verification and reports `target: 'none'`.
+ */
+export interface FirebaseTestResult {
+  sent: boolean
+  target: 'none' | 'device' | 'token'
+  integration: IntegrationHealth
 }
 
 export interface SettingsHistoryEntry {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { MessageCircle, Package, ShoppingCart, UserCog, Users } from '@/components/icons'
 import { useI18n, type MessageKey } from '@/i18n'
-import { useLocale } from '@/composables/useLocale'
 import { useAutoplay } from '@/composables/useAutoplay'
-import HomeStoryStage from './HomeStoryStage.vue'
+import StepperTabs from './StepperTabs.vue'
+import StepperPreview from './StepperPreview.vue'
 import HomeStoryControls from './HomeStoryControls.vue'
 
 /**
@@ -15,7 +15,10 @@ import HomeStoryControls from './HomeStoryControls.vue'
  * scene per step, and the usual carousel manners apply. Hover, focus or a
  * held pointer pause it mid-step; the Play/Pause button makes the choice
  * sticky; arrow keys drive the tabs; reduced-motion visitors always navigate
- * by hand. The counter only speaks when the visitor is in control.
+ * by hand.
+ *
+ * The stage is a fixed 4/3 frame and the copy column reserves the height of
+ * its longest body, so moving between steps never changes the card's height.
  */
 
 interface Step {
@@ -34,10 +37,8 @@ const STEPS: Step[] = [
 ]
 
 const { t } = useI18n()
-const { dir } = useLocale()
 
 const sectionEl = ref<HTMLElement | null>(null)
-const railEl = ref<HTMLElement | null>(null)
 
 const {
   current,
@@ -62,116 +63,71 @@ const live = computed(() => (running.value ? 'off' : 'polite'))
 function selectTab(index: number): void {
   goTo(index, index >= current.value ? 1 : -1)
 }
-
-// Keep the active tab centered once the rail scrolls horizontally (mobile).
-watch(current, async () => {
-  await nextTick()
-  railEl.value
-    ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-    ?.scrollIntoView({ inline: 'center', block: 'nearest' })
-})
-
-function onRailKeydown(event: KeyboardEvent): void {
-  const forward = dir.value === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-  const backward = dir.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-  let target = -1
-  if (event.key === forward) target = Math.min(current.value + 1, STEPS.length - 1)
-  else if (event.key === backward) target = Math.max(current.value - 1, 0)
-  else if (event.key === 'Home') target = 0
-  else if (event.key === 'End') target = STEPS.length - 1
-  else return
-  event.preventDefault()
-  selectTab(target)
-  nextTick(() => railEl.value?.querySelector<HTMLElement>(`[data-index="${target}"]`)?.focus())
-}
 </script>
 
 <template>
-  <section id="story" ref="sectionEl" class="py-16 md:py-24">
-    <div class="mx-auto max-w-5xl px-4 md:px-6">
-      <div class="mx-auto max-w-xl text-center" data-aos="fade-up">
+  <section id="story" ref="sectionEl" class="py-12 md:py-16 lg:py-24">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-2xl text-center" data-aos="fade-up">
         <span
-          class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-caption font-medium text-muted"
+          class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[clamp(0.75rem,0.72rem+0.1vw,0.8125rem)] font-medium text-muted"
         >
           {{ t('marketing.home.storyEyebrow') }}
         </span>
-        <h2 class="mt-4 text-h1 font-semibold tracking-tight text-ink">
+        <h2 class="story-title mt-4 font-semibold tracking-tight text-ink">
           {{ t('marketing.home.storyTitle') }}
         </h2>
       </div>
 
-      <div class="surface mt-10 overflow-hidden" data-aos="fade-up" data-aos-delay="100">
-        <!-- Step rail -->
-        <div
-          ref="railEl"
-          role="tablist"
-          :aria-label="t('marketing.home.storyEyebrow')"
-          class="flex gap-1 overflow-x-auto border-b border-line bg-canvas p-2 md:justify-center"
-          @keydown="onRailKeydown"
-        >
-          <button
-            v-for="(item, index) in STEPS"
-            :id="`story-tab-${index}`"
-            :key="item.id"
-            type="button"
-            role="tab"
-            :data-index="index"
-            aria-controls="story-panel"
-            :aria-selected="current === index"
-            :tabindex="current === index ? 0 : -1"
-            class="relative flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-small font-medium text-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            :class="current === index ? 'bg-surface font-semibold text-brand-ink shadow-xs ring-1 ring-line' : ''"
-            @click="selectTab(index)"
-          >
-            <span
-              class="metric grid size-5 place-items-center rounded-full text-label"
-              :class="current === index ? 'bg-brand-700 text-white' : 'bg-surface-2 text-subtle ring-1 ring-line'"
-            >
-              {{ index + 1 }}
-            </span>
-            {{ t(item.titleKey) }}
-            <span
-              v-if="current === index && !reduced"
-              :key="progressKey"
-              class="story-progress absolute inset-x-0 bottom-0 block h-0.5 w-full bg-brand-700"
-              :style="{
-                animationDuration: `${durationMs}ms`,
-                animationPlayState: running ? 'running' : 'paused',
-              }"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+      <div class="surface mt-8 overflow-hidden sm:mt-10 lg:mt-12" data-aos="fade-up" data-aos-delay="100">
+        <StepperTabs
+          :steps="STEPS"
+          :current="current"
+          panel-id="story-panel"
+          id-prefix="story"
+          :label="t('marketing.home.storyEyebrow')"
+          :reduced="reduced"
+          @select="selectTab"
+        />
 
-        <!-- Step panel -->
         <div
           id="story-panel"
           role="tabpanel"
           :aria-labelledby="`story-tab-${current}`"
-          class="grid gap-6 p-6 md:grid-cols-[1fr_1.2fr] md:items-center md:p-10"
+          class="grid min-w-0 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center lg:gap-10 lg:p-10"
         >
-          <!-- Stage first in the DOM so the visual sits above the text on mobile -->
-          <HomeStoryStage class="md:order-2" :step-id="step.id" :direction="direction" />
+          <!-- Stage first in the DOM so the visual sits above the text on mobile. -->
+          <StepperPreview
+            class="mx-auto w-full max-w-[34rem] min-w-0 lg:order-2 lg:max-w-none"
+            :step-id="step.id"
+            :direction="direction"
+          />
 
-          <div class="md:order-1">
+          <div class="min-w-0 lg:order-1">
             <span
-              class="grid size-12 place-items-center rounded-xl bg-brand-soft text-brand-ink ring-1 ring-brand-ring"
+              class="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand-ink ring-1 ring-brand-ring sm:size-12"
             >
-              <component :is="step.icon" class="size-6" aria-hidden="true" />
+              <component :is="step.icon" class="size-5 sm:size-6" aria-hidden="true" />
             </span>
-            <p class="mt-4 text-caption uppercase tracking-wide text-subtle" :aria-live="live">
+            <p
+              class="story-caption mt-4 uppercase tracking-wide text-muted"
+              :aria-live="live"
+            >
               {{ counter }}
             </p>
-            <h3 class="mt-1 text-h3 font-semibold text-ink">{{ t(step.titleKey) }}</h3>
-            <p class="mt-2 text-body text-muted">{{ t(step.bodyKey) }}</p>
+            <h3 class="story-step-title mt-1 font-semibold text-ink">{{ t(step.titleKey) }}</h3>
+            <p class="story-body mt-2 text-muted">{{ t(step.bodyKey) }}</p>
 
-            <!-- Prev / next, plus the visible autoplay control -->
+            <!-- Prev / next, plus the visible autoplay control. -->
             <HomeStoryControls
-              class="mt-6"
+              class="mt-6 lg:mt-8"
               :current="current"
               :total="STEPS.length"
               :user-paused="userPaused"
               :reduced="reduced"
+              :running="running"
+              :progress-key="progressKey"
+              :duration-ms="durationMs"
               @previous="previous"
               @next="next"
               @toggle="toggleUserPause"
@@ -184,20 +140,43 @@ function onRailKeydown(event: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.story-progress {
-  transform-origin: left center;
-  animation-name: story-progress;
-  animation-timing-function: linear;
-  animation-fill-mode: both;
+/*
+ * Fluid type, clamped rather than breakpoint-patched. The floor keeps body and
+ * caption text at 14px; the ceiling stops it from becoming display copy.
+ */
+.story-title {
+  font-size: clamp(1.875rem, 1.45rem + 1.5vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
 }
 
-[dir='rtl'] .story-progress {
-  transform-origin: right center;
+.story-step-title {
+  font-size: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  line-height: 1.3;
+  letter-spacing: -0.012em;
 }
 
-@keyframes story-progress {
-  from {
-    transform: scaleX(0);
+.story-caption {
+  font-size: clamp(0.875rem, 0.84rem + 0.12vw, 0.9375rem);
+  line-height: 1.45;
+}
+
+.story-body {
+  font-size: clamp(0.9375rem, 0.9rem + 0.18vw, 1.0625rem);
+  line-height: 1.6;
+  /* The longest step body (4 lines on a 320px phone) reserves the space. */
+  min-height: 6.5rem;
+}
+
+@media (min-width: 640px) {
+  .story-body {
+    min-height: 5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .story-body {
+    min-height: 5.5rem;
   }
 }
 </style>

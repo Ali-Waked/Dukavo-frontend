@@ -1,6 +1,6 @@
 import { api } from '@/lib/axiosClient'
 import type { Paginated } from '@/types/api'
-import type { ContactStatus, NewsletterArticleStatus, NewsletterStatus, WaitlistStatus } from '@/types/enums'
+import type { ContactStatus, NewsletterArticleStatus, NewsletterStatus } from '@/types/enums'
 import type {
   ContactMessage,
   ContentPage,
@@ -13,7 +13,6 @@ import type {
   NewsletterSummary,
   PricingPlan,
   PricingPlanPayload,
-  WaitlistEntry,
 } from '@/types/marketing'
 import type { SlugCheckResult } from '@/composables/useSlugAvailability'
 
@@ -84,29 +83,6 @@ export function updateFaqEntry(id: number, payload: Partial<FaqEntryPayload>): P
 
 export function deleteFaqEntry(id: number): Promise<void> {
   return api.delete<void>(`/platform/faq-entries/${id}`)
-}
-
-/* -------------------------------------------------------------- waitlist */
-
-export interface IndexWaitlistParams {
-  page?: number
-  per_page?: number
-  search?: string
-  status?: WaitlistStatus
-}
-
-export function fetchWaitlistEntries(params: IndexWaitlistParams = {}): Promise<Paginated<WaitlistEntry>> {
-  return api.list<WaitlistEntry>('/platform/waitlist-entries', {
-    ...(params as Record<string, unknown>),
-  })
-}
-
-export function updateWaitlistEntry(id: number, status: WaitlistStatus): Promise<WaitlistEntry> {
-  return api.patch<WaitlistEntry>(`/platform/waitlist-entries/${id}`, { status })
-}
-
-export function deleteWaitlistEntry(id: number): Promise<void> {
-  return api.delete<void>(`/platform/waitlist-entries/${id}`)
 }
 
 /* -------------------------------------------------------- contact inbox */

@@ -20,9 +20,9 @@ import { helpCategoryIcon } from '@/utils/helpIcons'
  *
  * Signed-in readers get the same surface as the public one — search, the
  * category map, the popular and getting-started shelves — widened to their
- * visibility tier by the reader API. The marketing FAQ and waitlist
- * sections stay on the marketing page: this surface is for people who are
- * already inside, so it ends at "contact support" instead.
+ * visibility tier by the reader API. The marketing FAQ stays on the
+ * marketing page: this surface is for people who are already inside, so it
+ * ends at "contact support" instead.
  */
 
 const { t } = useI18n()

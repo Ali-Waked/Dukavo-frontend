@@ -32,6 +32,7 @@ import {
 import type { AccountOverview, CountryOption, Profile, TimezoneOption } from '@/types/profile'
 import { formatDate, formatRelative } from '@/utils/format'
 import { statusTone } from '@/utils/status'
+import { claimLocaleFor } from '@/lib/localePreference'
 
 /**
  * The signed-in user's own profile.
@@ -248,6 +249,9 @@ async function savePreferences(): Promise<void> {
     if (preferenceForm.locale === 'en' || preferenceForm.locale === 'ar') {
       setLocale(preferenceForm.locale)
     }
+    // The form just wrote `locale` to the account, so this browser's stored
+    // language now belongs to this user rather than to the previous one.
+    claimLocaleFor(auth.user?.id ?? null)
     ui.setTheme(preferenceForm.theme as 'light' | 'dark' | 'system')
     applyDisplayPreferences(preferenceForm.dateFormat, preferenceForm.timeFormat)
 

@@ -5,13 +5,14 @@ import AOS from 'aos'
 import 'aos/dist/aos.css'
 import { hasMessage, useI18n, type MessageKey } from '@/i18n'
 import { useLocaleRefresh } from '@/composables/useLocaleRefresh'
+import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import { useSeo } from '@/composables/useSeo'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
-import PageHero from '@/components/marketing/PageHero.vue'
+import PricingHero from '@/components/marketing/pricing/PricingHero.vue'
 import SectionHeading from '@/components/marketing/SectionHeading.vue'
 import PricingCard from '@/components/marketing/PricingCard.vue'
 import FaqAccordion from '@/components/marketing/FaqAccordion.vue'
@@ -24,7 +25,7 @@ import type { FaqEntry, MarketingFeature, PricingPlan } from '@/types/marketing'
  *
  * Plans come from the platform editor, so the page only presents what has been
  * published. A null price is a real state ("not decided yet"), never zero, and
- * onboarding is invite-only — every plan routes to the waitlist carrying its
+ * self-service registration is the only public path — purchasable plans carry
  * slug instead of implying a checkout that does not exist.
  *
  * Because no plan-specific entitlement is enforced yet, a comparison table
@@ -34,11 +35,13 @@ import type { FaqEntry, MarketingFeature, PricingPlan } from '@/types/marketing'
 
 const { t } = useI18n()
 const { set: setSeo } = useSeo()
+const { target: ctaTarget, registrationOpen } = useRegistrationCta()
 
 const plans = ref<PricingPlan[]>([])
 const faq = ref<FaqEntry[]>([])
 const features = ref<MarketingFeature[]>([])
 const loading = ref(true)
+const featuresLoading = ref(true)
 const error = ref<string | null>(null)
 
 const sorted = computed(() =>
@@ -51,6 +54,17 @@ interface CapabilityGroup {
   features: MarketingFeature[]
   tone: 'success' | 'neutral' | 'info'
 }
+
+const heroCounts = computed(() => ({
+  available: features.value.filter(
+    (feature) => feature.availability === 'available' && !feature.requires_configuration,
+  ).length,
+  setup: features.value.filter(
+    (feature) => feature.availability === 'available' && feature.requires_configuration,
+  ).length,
+  partial: features.value.filter((feature) => feature.availability === 'partial').length,
+  planned: features.value.filter((feature) => feature.availability === 'coming_soon').length,
+}))
 
 const capabilityGroups = computed<CapabilityGroup[]>(() => {
   const available = features.value.filter(
@@ -102,11 +116,14 @@ async function load(): Promise<void> {
 }
 
 async function loadFeatures(): Promise<void> {
+  featuresLoading.value = true
   try {
     const result = await fetchPublicFeatures()
     features.value = result.features
   } catch {
     features.value = []
+  } finally {
+    featuresLoading.value = false
   }
 }
 
@@ -118,9 +135,24 @@ async function loadFaq(): Promise<void> {
   }
 }
 
-// FAQ copy is resolved from the request locale, so it has to be refetched on a
-// language switch. Plans are not localized, so only the FAQ is reloaded.
-useLocaleRefresh(loadFaq)
+/**
+ * Plan copy and FAQ answers are both resolved from the request locale, so a
+ * language switch must refetch them. The surrounding labels update instantly
+ * from the local catalogue; only the server-resolved content is reloaded.
+ */
+async function refreshLocalized(): Promise<void> {
+  const [planResult, faqResult] = await Promise.allSettled([fetchPublicPricing(), fetchPublicFaq()])
+
+  if (planResult.status === 'fulfilled') {
+    plans.value = planResult.value
+  }
+
+  if (faqResult.status === 'fulfilled') {
+    faq.value = faqResult.value
+  }
+}
+
+useLocaleRefresh(refreshLocalized)
 
 onMounted(async () => {
   setSeo({
@@ -135,13 +167,15 @@ onMounted(async () => {
 
 <template>
   <div>
-    <PageHero
-      :eyebrow="t('pricing.eyebrow')"
-      :title="t('pricing.title')"
-      :description="t('pricing.heroBody')"
+    <PricingHero
+      :available-count="heroCounts.available"
+      :setup-count="heroCounts.setup"
+      :partial-count="heroCounts.partial"
+      :planned-count="heroCounts.planned"
+      :loading="featuresLoading || features.length === 0"
     />
 
-    <section class="py-16 md:py-24">
+    <section id="plans" class="scroll-mt-24 py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 md:px-6">
         <div class="mx-auto mb-10 flex max-w-3xl items-start gap-3 rounded-xl border border-brand-soft-border bg-brand-soft p-4 text-small text-brand-ink">
           <span class="mt-0.5 size-2 shrink-0 rounded-full bg-brand-700" aria-hidden="true" />
@@ -265,7 +299,8 @@ onMounted(async () => {
       <CtaSection
         :title="t('pricing.ctaTitle')"
         :body="t('pricing.ctaBody')"
-        :primary-label="t('marketing.nav.waitlistCta')"
+        :primary-label="t('marketing.pricing.registerCta')"
+        :primary-to="ctaTarget"
         :secondary-label="t('marketing.nav.contact')"
         secondary-to="/contact"
       />

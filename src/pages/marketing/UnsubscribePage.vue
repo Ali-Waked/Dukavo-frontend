@@ -26,7 +26,7 @@ const { t, tDynamic } = useI18n()
 const { set: setSeo } = useSeo()
 const route = useRoute()
 
-setSeo({ title: t('unsubscribe.title'), description: t('unsubscribe.subtitle') })
+setSeo({ title: t('unsubscribe.title'), description: t('unsubscribe.subtitle'), noindex: true })
 
 const token = computed(() => {
   const fromPath = route.params.token

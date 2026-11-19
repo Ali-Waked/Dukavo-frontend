@@ -9,7 +9,8 @@ import { createPinia } from 'pinia'
 
 import App from './App.vue'
 import router from './router'
-import { ensureCsrfToken } from '@/lib/axiosClient'
+import { ensureCsrfToken, apiOrigin } from '@/lib/axiosClient'
+import { mountPublicAnalytics } from '@/composables/usePublicAnalytics'
 
 declare global {
   interface Window {
@@ -27,11 +28,31 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 
+// Public analytics is mounted once, outside every component tree, so SPA route
+// changes are observed even before the marketing layout is rendered.
+mountPublicAnalytics({ apiOrigin, router })
+
 app.mount('#app')
 
 if (import.meta.env.DEV) {
+  // Eruda stays reachable from the console, but its floating trigger is hidden
+  // on every route: on small screens it covers content and tap targets.
+  const hideErudaTrigger = () => {
+    const widget = document.getElementById('eruda') as HTMLElement | null
+    if (!widget) return
+
+    widget.style.display = 'none'
+    widget.setAttribute('aria-hidden', 'true')
+  }
+
   const eruda = document.createElement('script')
   eruda.src = 'https://cdn.jsdelivr.net/npm/eruda'
-  eruda.onload = () => window.eruda?.init()
+  eruda.onload = () => {
+    window.eruda?.init()
+    hideErudaTrigger()
+  }
   document.body.appendChild(eruda)
+
+  router.afterEach(hideErudaTrigger)
+  void router.isReady().then(hideErudaTrigger)
 }

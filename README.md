@@ -39,7 +39,7 @@ and pages.
 
 - **Marketing site** — home, features (with six product detail pages),
   how-it-works, pricing, blog, help, about, contact, legal pages
-  (terms/privacy/acceptable use), waitlist and newsletter capture, all
+  (terms/privacy/acceptable use) and newsletter capture, all
   server-rendered from the backend's public API.
 - **Authentication** — sign in, forgot/reset password and email verification
   against the backend's Fortify endpoints, with "remember me" (local vs
@@ -56,8 +56,8 @@ and pages.
   notification centre, and per-channel preference settings that reflect what
   the backend can actually send.
 - **Platform administration** — tenant management, platform users and roles,
-  the platform audit log, pricing plans, FAQ, content pages, waitlist/contact
-  inboxes, newsletter subscribers and a newsletter composer.
+  the platform audit log, pricing plans, FAQ, content pages, contact inbox,
+  newsletter subscribers and a newsletter composer.
 - **AI assistance** — reply-draft suggestions in the inbox and insights panels
   for tenant and platform dashboards, shown only when the `ai.use` permission
   is granted and the backend has AI enabled.
@@ -309,7 +309,7 @@ Representative groups:
   `/settings` (workspace/security/notifications children).
 - **Platform** (`requiresPlatform`, plus optional `permission`): `/platform`,
   `/tenants`, `/platform/users`, `/platform/roles`, `/platform/audit`,
-  `/pricing-plans`, `/faq-entries`, `/content-pages`, `/waitlist-entries`,
+  `/pricing-plans`, `/faq-entries`, `/content-pages`,
   `/contact-messages`, `/newsletter-subscribers`, `/newsletters`.
 - **Personal** (auth required, no permission): `/notifications`, `/profile`.
 

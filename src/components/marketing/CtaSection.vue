@@ -6,13 +6,14 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useDashboardRoute } from '@/composables/useDashboardRoute'
+import { useRegistrationCta } from '@/composables/useRegistrationCta'
 
 /**
  * Shared call to action.
  *
  * Page authors may still choose an explicit destination; when they do not, the
  * defaults follow the visitor's session. A signed-in merchant must never be
- * invited to join the waitlist they have already left.
+ * shown to an account that has already left it.
  */
 
 const props = withDefaults(
@@ -37,16 +38,22 @@ const { t } = useI18n()
 const router = useRouter()
 const { isAuthenticated } = useAuth()
 const dashboardRoute = useDashboardRoute()
+const { target: registrationTarget, registrationOpen } = useRegistrationCta()
 
-const resolvedPrimaryTo = computed(() =>
-  props.primaryTo ?? (isAuthenticated.value ? dashboardRoute.value : '/waitlist'),
+const resolvedPrimaryTo = computed(
+  () =>
+    props.primaryTo ??
+    (isAuthenticated.value ? dashboardRoute.value : registrationTarget.value),
 )
 const resolvedPrimaryHref = computed(() => router.resolve(resolvedPrimaryTo.value).href)
-const resolvedPrimaryLabel = computed(
-  () =>
-    props.primaryLabel ??
-    (isAuthenticated.value ? t('nav.dashboard') : t('marketing.nav.waitlistCta')),
-)
+const resolvedPrimaryLabel = computed(() => {
+  if (props.primaryLabel) return props.primaryLabel
+  if (isAuthenticated.value) return t('nav.dashboard')
+
+  return registrationOpen.value
+    ? t('marketing.nav.registerCta')
+    : t('marketing.nav.registerCtaUnavailable')
+})
 </script>
 
 <template>
