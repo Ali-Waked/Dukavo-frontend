@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { AlertTriangle, ArrowRight, HeartPulse, Link, RefreshCw, Search } from '@/components/icons'
+import { AlertTriangle, ArrowRight, HeartPulse, Link, RefreshCw, Search, ShieldCheck } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -123,8 +123,15 @@ onMounted(() => {
   <div>
     <PageHeader :title="t('connect.platform.title')" :description="t('connect.platform.subtitle')">
       <template #actions>
-        <BaseButton variant="ghost" :icon="HeartPulse" to="/platform/integrations">
+        <BaseButton variant="ghost" :icon="HeartPulse" :to="{ name: 'platform.integrations' }">
           {{ t('connect.platform.healthConsole') }}
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          :icon="ShieldCheck"
+          :to="{ name: 'platform.connect.launch-policy' }"
+        >
+          {{ t('nav.platformConnectLaunchPolicy') }}
         </BaseButton>
         <BaseButton variant="ghost" :icon="RefreshCw" :loading="loading" @click="load">
           {{ t('connect.refresh') }}

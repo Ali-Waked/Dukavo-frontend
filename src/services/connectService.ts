@@ -14,6 +14,9 @@ import type {
   ConnectProviderPayload,
   ConnectResult,
   ConnectSetup,
+  ConnectLaunchPolicyPayload,
+  ConnectLaunchPolicyPreview,
+  ConnectLaunchPolicySnapshot,
   PlatformConnectDetail,
   PlatformConnectOverview,
   PlatformGuideLinkPayload,
@@ -167,6 +170,18 @@ export async function resolveCalendarConflict(
 
 export async function fetchPlatformConnect(): Promise<PlatformConnectOverview> {
   return api.get<PlatformConnectOverview>(PLATFORM)
+}
+
+export async function previewPlatformConnectLaunchPolicy(
+  payload: ConnectLaunchPolicyPayload,
+): Promise<ConnectLaunchPolicyPreview> {
+  return api.post<ConnectLaunchPolicyPreview>(`${PLATFORM}/launch-policy/preview`, payload)
+}
+
+export async function updatePlatformConnectLaunchPolicy(
+  payload: ConnectLaunchPolicyPayload,
+): Promise<{ launch_policy: ConnectLaunchPolicySnapshot }> {
+  return api.put<{ launch_policy: ConnectLaunchPolicySnapshot }>(`${PLATFORM}/launch-policy`, payload)
 }
 
 export async function fetchPlatformConnectProvider(

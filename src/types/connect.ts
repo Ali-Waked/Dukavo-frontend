@@ -312,6 +312,50 @@ export interface ConnectCatalogue {
   setup: ConnectSetup
 }
 
+/* -------------------------------------------------------------- launch policy */
+
+export interface ConnectLaunchPolicySnapshot {
+  enabled: boolean
+  mode: 'zero_cost_launch' | 'normal' | string
+  allowed_providers: string[]
+  blocked_operations: string[]
+  message_en: string
+  message_ar: string
+  source: string
+  source_label: string
+  last_updated_at: string | null
+  last_updated_by: string | null
+}
+
+export interface ConnectLaunchPolicyDecision {
+  allowed: boolean
+  reason_en: string | null
+  reason_ar: string | null
+  code: string | null
+}
+
+export interface ConnectLaunchPolicyPayload {
+  enabled: boolean
+  allowed_providers: string
+  blocked_operations: string
+}
+
+export interface ConnectLaunchPolicyPreview {
+  launch_policy: ConnectLaunchPolicySnapshot
+  providers: PlatformConnectProvider[]
+}
+
+export interface ConnectLaunchPolicyHistoryRow {
+  id: number
+  action: string
+  action_label: string
+  key: string | null
+  old_values: Record<string, unknown>
+  new_values: Record<string, unknown>
+  actor: { id: number; name: string; email: string } | null
+  created_at: string | null
+}
+
 /* ------------------------------------------------------------------ writes */
 
 export interface ConnectProviderPayload {
@@ -453,12 +497,16 @@ export interface PlatformConnectConnectionRow {
 export interface PlatformConnectProvider extends ConnectProvider {
   failing_connections: number
   platform_configured?: boolean
+  launch_policy?: ConnectLaunchPolicyDecision
+  supported_operations?: string[]
 }
 
 export interface PlatformConnectOverview {
   providers: PlatformConnectProvider[]
   counts: PlatformConnectCounts
   connections: PlatformConnectConnectionRow[]
+  launch_policy: ConnectLaunchPolicySnapshot
+  launch_policy_history: ConnectLaunchPolicyHistoryRow[]
 }
 
 export interface PlatformGuideDraftStep extends ConnectGuideStep {

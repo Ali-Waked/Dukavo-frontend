@@ -492,6 +492,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         permission: 'integrations_admin.view',
       },
       {
+        key: 'platform-connect-launch-policy',
+        labelKey: 'nav.platformConnectLaunchPolicy',
+        to: '/platform/connect/launch-policy',
+        icon: ShieldCheck,
+        permission: 'integrations_admin.view',
+      },
+      {
         key: 'platform-integrations',
         labelKey: 'nav.platformIntegrations',
         to: '/platform/integrations',

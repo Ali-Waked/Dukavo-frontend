@@ -747,6 +747,17 @@ const router = createRouter({
           },
         },
         {
+          path: 'platform/connect/launch-policy',
+          name: 'platform.connect.launch-policy',
+          component: () => import('@/pages/platform/connect/PlatformConnectLaunchPolicyPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'integrations_admin.view',
+            titleKey: 'connect.launchPolicy.title',
+            breadcrumbKey: 'pageTitle.connectCatalogue',
+          },
+        },
+        {
           path: 'platform/connect/:provider',
           name: 'platform.connect.detail',
           component: () => import('@/pages/platform/connect/PlatformConnectDetailPage.vue'),
