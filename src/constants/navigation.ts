@@ -222,6 +222,13 @@ export const TENANT_NAV_GROUPS: NavGroup[] = [
         permission: 'integrations.view',
       },
       {
+        key: 'connect-policy',
+        labelKey: 'nav.connectPolicy',
+        to: '/connect/policy',
+        icon: ShieldCheck,
+        permission: 'integrations.view',
+      },
+      {
         key: 'calendar',
         labelKey: 'nav.calendar',
         to: '/connect/calendar',

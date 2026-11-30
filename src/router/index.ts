@@ -419,6 +419,12 @@ const router = createRouter({
           meta: { permission: 'integrations.view', titleKey: 'connect.connectionsTitle', breadcrumbKey: 'connect.title' },
         },
         {
+          path: 'connect/policy',
+          name: 'connect.policy',
+          component: () => import('@/pages/connect/ConnectPolicyPage.vue'),
+          meta: { permission: 'integrations.view', titleKey: 'connect.policy.title', breadcrumbKey: 'connect.title' },
+        },
+        {
           path: 'connect/calendar',
           name: 'connect.calendar',
           component: () => import('@/pages/connect/CalendarPage.vue'),

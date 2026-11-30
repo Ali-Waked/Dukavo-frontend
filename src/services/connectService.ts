@@ -17,6 +17,8 @@ import type {
   ConnectLaunchPolicyPayload,
   ConnectLaunchPolicyPreview,
   ConnectLaunchPolicySnapshot,
+  MerchantConnectPolicyPayload,
+  MerchantConnectPolicyStatus,
   PlatformConnectDetail,
   PlatformConnectOverview,
   PlatformGuideLinkPayload,
@@ -93,6 +95,30 @@ export async function dismissConnectSetup(): Promise<ConnectSetup> {
 
 export async function restoreConnectSetup(): Promise<ConnectSetup> {
   return api.post<ConnectSetup>(`${TENANT}/setup/restore`)
+}
+
+/**
+ * Merchant Connect restrictions are store-scoped. `scope=tenant` addresses the
+ * workspace default through the same store route, so the server still authorizes
+ * the store and resolves the tenant from its own context.
+ */
+export async function fetchMerchantConnectPolicy(
+  storeId: number,
+  scope: 'store' | 'tenant' = 'store',
+): Promise<MerchantConnectPolicyStatus> {
+  return api.get<MerchantConnectPolicyStatus>(`${TENANT}/stores/${storeId}/policy`, { scope })
+}
+
+export async function updateMerchantConnectPolicy(
+  storeId: number,
+  payload: MerchantConnectPolicyPayload,
+  scope: 'store' | 'tenant' = 'store',
+): Promise<MerchantConnectPolicyStatus> {
+  return api.patch<MerchantConnectPolicyStatus>(
+    `${TENANT}/stores/${storeId}/policy`,
+    payload,
+    { params: { scope } },
+  )
 }
 
 /* ---------------------------------------------------------------- calendar */

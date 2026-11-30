@@ -249,6 +249,8 @@ export interface ConnectProvider {
   state_tone: ConnectTone | string
   guide_available: boolean
   step_count: number
+  /** Workspace-level effective decision returned by the marketplace payload. */
+  effective_policy?: ConnectEffectivePolicyDecision
 }
 
 export interface ConnectProviderDetail extends ConnectProvider {
@@ -256,6 +258,7 @@ export interface ConnectProviderDetail extends ConnectProvider {
   credential_fields: ConnectCredentialField[]
   platform_configured: boolean
   managed_by_platform: boolean
+  merchant_policy?: MerchantConnectPolicyStatus
 }
 
 export interface ConnectCategory {
@@ -310,6 +313,8 @@ export interface ConnectCatalogue {
   providers: ConnectProvider[]
   health: ConnectHealth
   setup: ConnectSetup
+  launch_policy?: ConnectLaunchPolicySnapshot
+  merchant_policy?: MerchantConnectPolicyStatus
 }
 
 /* -------------------------------------------------------------- launch policy */
@@ -354,6 +359,51 @@ export interface ConnectLaunchPolicyHistoryRow {
   new_values: Record<string, unknown>
   actor: { id: number; name: string; email: string } | null
   created_at: string | null
+}
+
+/* --------------------------------------------------------- merchant policy */
+
+/**
+ * A decision returned by the server after platform and merchant policy layers.
+ * `source` names which layer refused it, or `allowed` when nothing did.
+ */
+export interface ConnectEffectivePolicyDecision extends ConnectLaunchPolicyDecision {
+  source: 'platform' | 'merchant' | 'allowed' | string
+}
+
+export interface MerchantConnectPolicySettings {
+  connect_enabled: boolean
+  blocked_providers: string[]
+  blocked_operations: string[]
+}
+
+export interface MerchantConnectPolicyProvider {
+  key: string
+  name: string
+  name_ar: string
+  source: string
+  decision: ConnectEffectivePolicyDecision
+  supported_operations: string[]
+}
+
+/** Configuration and server-computed decisions for one workspace or store. */
+export interface MerchantConnectPolicyStatus {
+  scope: 'tenant' | 'store' | string
+  source: 'default' | 'tenant' | 'store' | string
+  store: { id: number | null; name: string }
+  settings: MerchantConnectPolicySettings
+  effective_settings: MerchantConnectPolicySettings
+  updated_at: string | null
+  updated_by: string | null
+  platform_policy: ConnectLaunchPolicySnapshot
+  providers: MerchantConnectPolicyProvider[]
+  enforceable_operations: string[]
+}
+
+export interface MerchantConnectPolicyPayload {
+  connect_enabled?: boolean
+  blocked_providers?: string[]
+  blocked_operations?: string[]
 }
 
 /* ------------------------------------------------------------------ writes */
