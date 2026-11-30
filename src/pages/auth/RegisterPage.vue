@@ -296,8 +296,14 @@ function fieldError(field: string): string | null {
     case 'email':
       if (!form.email.trim()) return t('validation.required')
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? null : t('validation.email')
-    case 'password':
-      return form.password.length >= 8 ? null : t('validation.passwordMin')
+    case 'password': {
+      const p = form.password
+      if (p.length < 12) return t('register.passwordMinLength', { min: 12 })
+      if (!/[a-z]/.test(p) || !/[A-Z]/.test(p)) return t('register.passwordMixedCase')
+      if (!/\d/.test(p)) return t('register.passwordNumber')
+      if (!/[^A-Za-z0-9]/.test(p)) return t('register.passwordSymbol')
+      return null
+    }
     case 'password_confirmation':
       return form.password_confirmation === form.password ? null : t('validation.passwordMatch')
     case 'plan_slug':

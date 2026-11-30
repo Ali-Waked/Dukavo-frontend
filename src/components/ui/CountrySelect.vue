@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { Check, ChevronDown, Search } from '@/components/icons'
+import { useDebounce } from '@/composables/useDebounce'
 import { useI18n } from '@/i18n'
 import type { CountryOption } from '@/types/profile'
+import { countryMatches, normalizeCountryOption, type SearchableCountry } from '@/utils/countrySearch'
 
 /**
  * Searchable country picker.
@@ -24,6 +26,8 @@ const props = withDefaults(
     disabled?: boolean
     name?: string
     placeholder?: string
+    /** Optional server-backed search. Without it the full catalogue is filtered locally. */
+    search?: (query: string) => Promise<readonly CountryOption[]>
   }>(),
   {
     modelValue: null,
@@ -34,6 +38,7 @@ const props = withDefaults(
     disabled: false,
     name: undefined,
     placeholder: undefined,
+    search: undefined,
   },
 )
 
@@ -46,33 +51,46 @@ const optionId = (index: number): string => `${id}-option-${index}`
 
 const open = ref(false)
 const query = ref('')
+const debouncedQuery = useDebounce(query, 200)
 const activeIndex = ref(-1)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const searchInput = ref<HTMLInputElement | null>(null)
 const listbox = ref<HTMLElement | null>(null)
 
-const selected = computed(
-  () => props.countries.find((country) => country.iso2 === props.modelValue) ?? null,
+const remoteResults = ref<CountryOption[] | null>(null)
+const searching = ref(false)
+const searchError = ref<string | null>(null)
+let requestSerial = 0
+
+const isRemoteSearch = computed(
+  () => props.search !== undefined && debouncedQuery.value.trim() !== '',
 )
 
-function matches(country: CountryOption, needle: string): boolean {
-  if (needle === '') return true
-  const value = needle.toLowerCase().replace(/\s+/g, '')
+const source = computed<readonly SearchableCountry[]>(() =>
+  isRemoteSearch.value && remoteResults.value !== null ? remoteResults.value : props.countries,
+)
 
-  return (
-    country.name.toLowerCase().includes(needle) ||
-    country.name_en.toLowerCase().includes(needle) ||
-    country.name_ar.includes(needle) ||
-    country.native.toLowerCase().includes(needle) ||
-    country.iso2.toLowerCase().includes(value) ||
-    country.dial_code.replace(/\s+/g, '').includes(value)
-  )
-}
+// Resolve the saved value from the full catalogue first: a server search
+// returns only a page of matches and must never make the chosen country appear
+// empty while the user is typing.
+const selected = computed(
+  () =>
+    props.countries.find((country) => country.iso2 === props.modelValue)
+      ?? source.value.find((country) => country.iso2 === props.modelValue)
+      ?? null,
+)
 
 const filtered = computed(() => {
-  const needle = query.value.trim().toLowerCase()
-  const rows = props.countries.filter((country) => matches(country, needle))
+  const needle = debouncedQuery.value.trim().toLowerCase()
+
+  // Server results are already constrained; re-filtering them locally could
+  // drop matches the backend found in a locale the local matcher cannot see.
+  if (isRemoteSearch.value) return remoteResults.value ?? []
+
+  const rows = source.value
+    .filter((country) => countryMatches(country, needle))
+    .map(normalizeCountryOption)
 
   // Keep the current choice at the top of an unfiltered list, but leave search
   // results in catalogue order so the best match is not displaced.
@@ -85,6 +103,33 @@ const filtered = computed(() => {
   }
 
   return rows
+})
+
+watch(debouncedQuery, async (needle) => {
+  const serial = ++requestSerial
+  const term = needle.trim()
+
+  if (!props.search || term === '') {
+    remoteResults.value = null
+    searchError.value = null
+    searching.value = false
+    return
+  }
+
+  searching.value = true
+  searchError.value = null
+
+  try {
+    const results = await props.search(term)
+    if (serial !== requestSerial) return
+    remoteResults.value = results.map(normalizeCountryOption)
+  } catch {
+    if (serial !== requestSerial) return
+    remoteResults.value = []
+    searchError.value = t('profile.countrySearchFailed')
+  } finally {
+    if (serial === requestSerial) searching.value = false
+  }
 })
 
 const describedBy = computed(() => {
@@ -229,7 +274,10 @@ watch(filtered, (rows) => {
 })
 
 onMounted(() => document.addEventListener('mousedown', onDocumentPointerDown))
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointerDown))
+onBeforeUnmount(() => {
+  requestSerial++
+  document.removeEventListener('mousedown', onDocumentPointerDown)
+})
 </script>
 
 <template>
@@ -307,7 +355,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
             class="block w-full rounded-md border border-line bg-surface py-1.5 pe-3 ps-8 text-sm text-ink outline-none placeholder:text-subtle focus:border-brand focus:ring-2 focus:ring-brand-ring"
             @keydown="onSearchKeydown"
           />
+          <span v-if="searching" class="absolute end-2 top-1/2 -translate-y-1/2 text-caption text-muted" role="status">
+            {{ t('common.loading') }}
+          </span>
         </div>
+        <p v-if="searchError" class="mt-1 text-small text-danger-ink" role="alert">
+          {{ searchError }}
+        </p>
       </div>
 
       <ul
@@ -317,7 +371,10 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
         :aria-label="label ?? t('profile.country')"
         class="max-h-72 overflow-y-auto p-1"
       >
-        <li v-if="filtered.length === 0" class="px-3 py-6 text-center text-sm text-muted">
+        <li v-if="searching" class="px-3 py-6 text-center text-sm text-muted" role="status">
+          {{ t('common.loading') }}
+        </li>
+        <li v-else-if="filtered.length === 0" class="px-3 py-6 text-center text-sm text-muted">
           {{ t('common.noResults') }}
         </li>
 

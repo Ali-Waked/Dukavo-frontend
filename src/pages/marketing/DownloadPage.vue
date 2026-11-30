@@ -24,6 +24,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
+import HeroBackdrop from '@/components/marketing/HeroBackdrop.vue'
 import {
   fetchPublicMobileApp,
   trackAppReleaseDownload,
@@ -194,11 +195,14 @@ onMounted(() => {
     <template v-else>
       <!-- Hero -->
       <section class="relative overflow-hidden border-b border-line/70">
-        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <div class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 via-brand-50/20 to-transparent dark:from-brand-700/15 dark:via-transparent" />
-          <div class="absolute -end-24 top-16 size-80 rounded-full bg-accent-400/10 blur-3xl" />
-          <div class="absolute -start-16 top-64 size-64 rounded-full bg-brand-600/10 blur-3xl" />
-        </div>
+        <HeroBackdrop
+          :show-gradient="true"
+          gradient-class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 via-brand-50/20 to-transparent dark:from-brand-700/15 dark:via-transparent"
+          :circles="[
+            { class: 'absolute -end-24 top-16 size-80 rounded-full bg-accent-400/10 blur-3xl', duration: 33, delay: -7, breathe: 1.07 },
+            { class: 'absolute -start-16 top-64 size-64 rounded-full bg-brand-600/10 blur-3xl', duration: 29, delay: -15, breathe: 1.05 },
+          ]"
+        />
 
         <div class="mx-auto max-w-7xl px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-20 lg:px-8">
           <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">

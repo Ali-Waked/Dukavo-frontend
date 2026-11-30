@@ -19,11 +19,12 @@ const score = computed(() => {
   if (!value) return 0
 
   let result = 0
-  if (value.length >= 8) result += 1
   if (value.length >= 12) result += 1
-  if (/[a-z]/i.test(value) && /\d/.test(value)) result += 1
+  if (/[a-z]/.test(value)) result += 1
+  if (/[A-Z]/.test(value)) result += 1
+  if (/\d/.test(value)) result += 1
   if (/[^A-Za-z0-9]/.test(value)) result += 1
-  return result
+  return Math.min(4, result)
 })
 
 const tone = computed(() => {
@@ -34,12 +35,10 @@ const tone = computed(() => {
 })
 
 const checks = computed(() => [
-  { label: t('register.requirementLength'), met: props.password.length >= 8 },
-  {
-    label: t('register.requirementLetters'),
-    met: /[a-z]/i.test(props.password) && /\d/.test(props.password),
-  },
-  { label: t('register.requirementNumbers'), met: /\d/.test(props.password) },
+  { label: t('register.passwordMinLength', { min: 12 }), met: props.password.length >= 12 },
+  { label: t('register.passwordMixedCase'), met: /[a-z]/.test(props.password) && /[A-Z]/.test(props.password) },
+  { label: t('register.passwordNumber'), met: /\d/.test(props.password) },
+  { label: t('register.passwordSymbol'), met: /[^A-Za-z0-9]/.test(props.password) },
 ])
 </script>
 

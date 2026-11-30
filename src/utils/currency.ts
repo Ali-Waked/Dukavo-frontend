@@ -51,6 +51,12 @@ function normaliseLocale(locale?: string | null): CurrencyLocale {
 const workspace = ref(DEFAULT_CURRENCY)
 const personal = ref(DEFAULT_CURRENCY)
 
+export function isSupportedCurrency(code: string | null | undefined): boolean {
+  const upper = (code ?? '').trim().toUpperCase()
+
+  return upper !== '' && Object.hasOwn(CURRENCY_DATA, upper)
+}
+
 export function normaliseCurrency(code: string | null | undefined): string {
   const upper = (code ?? '').trim().toUpperCase()
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HeroBackdrop from '@/components/marketing/HeroBackdrop.vue'
+
 withDefaults(
   defineProps<{
     eyebrow?: string
@@ -21,10 +23,14 @@ withDefaults(
     class="relative overflow-hidden border-b border-line/60"
     :class="compact ? 'py-12 md:py-16' : 'py-16 md:py-24'"
   >
-    <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-      <div class="absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20" />
-      <div class="absolute -end-24 top-10 size-64 rounded-full bg-accent-400/5 blur-3xl" />
-    </div>
+    <HeroBackdrop
+      :circles="[
+        {
+          class:
+            'absolute -end-24 top-10 size-64 rounded-full bg-accent-400/5 blur-3xl',
+        },
+      ]"
+    />
 
     <div
       class="mx-auto max-w-5xl px-4 md:px-6"

@@ -17,6 +17,7 @@ import { useI18n } from '@/i18n'
 import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import { useSeo } from '@/composables/useSeo'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import HeroBackdrop from '@/components/marketing/HeroBackdrop.vue'
 import WaveUnderline from '@/components/motion/WaveUnderline.vue'
 import DashboardMockup from '@/components/marketing/home/DashboardMockup.vue'
 import HomeStory from '@/components/marketing/home/HomeStory.vue'
@@ -105,14 +106,16 @@ onMounted(() => {
   <div>
     <!-- Hero -->
     <section class="relative overflow-hidden pb-8 pt-16 md:pt-24">
-      <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-        <div
-          class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20"
-        />
-        <div class="absolute -end-28 top-24 size-80 rounded-full bg-accent-400/10 blur-3xl" />
-        <div class="absolute -start-28 top-40 size-72 rounded-full bg-brand-200/25 blur-3xl dark:bg-brand-700/10" />
-        <div class="hero-grid absolute inset-x-0 top-0 h-[34rem]" />
-      </div>
+      <HeroBackdrop
+        :show-gradient="true"
+        gradient-class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20"
+        :show-grid="true"
+        grid-class="hero-grid absolute inset-x-0 top-0 h-[34rem]"
+        :circles="[
+          { class: 'absolute -end-28 top-24 size-80 rounded-full bg-accent-400/10 blur-3xl', duration: 32, delay: -8, breathe: 1.08 },
+          { class: 'absolute -start-28 top-40 size-72 rounded-full bg-brand-200/25 blur-3xl dark:bg-brand-700/10', duration: 38, delay: -22, breathe: 1.05 },
+        ]"
+      />
 
       <div class="mx-auto max-w-5xl px-4 text-center md:px-6">
         <span

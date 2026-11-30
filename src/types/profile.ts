@@ -35,6 +35,8 @@ export interface CountryOption {
 
 export interface CountryList {
   default: string | null
+  /** Echoed search term; absent on legacy responses, safe to ignore. */
+  query?: string
   countries: CountryOption[]
 }
 
@@ -50,6 +52,8 @@ export interface TimezoneOption {
   value: string
   label: string
   region: string
+  /** Current UTC offset, including daylight saving, e.g. `UTC+03:00`. */
+  offset?: string
 }
 
 export interface TimezoneList {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { Eye, EyeOff, Pencil, UserPlus, Users } from '@/components/icons'
+import { Eye, EyeOff, MoreHorizontal, Pencil, UserPlus, Users } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
@@ -27,6 +27,7 @@ import { fetchRoles } from '@/services/roleService'
 import type { Role, User } from '@/types/admin'
 import type { Paginated } from '@/types/api'
 import type { UserStatus } from '@/types/enums'
+import { availableStatusActions, canChangeStatus, type StatusActionDescriptor } from '@/utils/platformUserStatus'
 import { statusTone } from '@/utils/status'
 import { formatRelative } from '@/utils/format'
 
@@ -74,7 +75,6 @@ const formLocale = ref<string>('en')
 const formPassword = ref('')
 const formPasswordConfirmation = ref('')
 const formRole = ref('')
-const formStatus = ref<string>('active')
 const showPassword = ref(false)
 const nameError = ref<string | null>(null)
 const emailError = ref<string | null>(null)
@@ -84,6 +84,77 @@ const formError = ref<string | null>(null)
 const saving = ref(false)
 
 const canManage = computed(() => auth.can('users.manage'))
+const isPlatformOwner = computed(() => auth.user?.is_super_admin ?? false)
+const actorId = computed(() => auth.user?.id ?? null)
+
+const statusMenuUserId = ref<number | null>(null)
+const statusTarget = ref<User | null>(null)
+const statusAction = ref<StatusActionDescriptor | null>(null)
+const statusUpdating = ref(false)
+const statusError = ref<string | null>(null)
+
+const statusConfirmTitle = computed(() =>
+  statusAction.value ? t(statusAction.value.titleKey) : '',
+)
+const statusConfirmBody = computed(() =>
+  statusTarget.value && statusAction.value
+    ? t(statusAction.value.confirmationKey, { name: statusTarget.value.name })
+    : '',
+)
+
+function statusActionsFor(user: User): StatusActionDescriptor[] {
+  return canChangeStatus(user, actorId.value, canManage.value, isPlatformOwner.value)
+    ? availableStatusActions(user)
+    : []
+}
+
+function openStatusMenu(userId: number): void {
+  statusMenuUserId.value = statusMenuUserId.value === userId ? null : userId
+}
+
+function requestStatusChange(user: User, action: StatusActionDescriptor): void {
+  statusMenuUserId.value = null
+  statusTarget.value = user
+  statusAction.value = action
+  statusError.value = null
+}
+
+function closeStatusConfirmation(): void {
+  if (statusUpdating.value) return
+  statusTarget.value = null
+  statusAction.value = null
+  statusError.value = null
+}
+
+async function confirmStatusChange(): Promise<void> {
+  const target = statusTarget.value
+  const action = statusAction.value
+  if (statusUpdating.value || !target || !action) return
+
+  statusUpdating.value = true
+  statusError.value = null
+
+  try {
+    // Only the response is written into the table, so a failed request can
+    // never leave an optimistic status behind.
+    const updated = await updatePlatformUser(target.id, { status: action.target })
+    const index = rows.value.findIndex((user) => user.id === target.id)
+    if (index >= 0) rows.value[index] = { ...rows.value[index], ...updated }
+
+    toast.success(
+      action.key === 'activate'
+        ? t(target.status === 'suspended' ? 'users.status.restored' : 'users.status.activated')
+        : t('users.status.suspended'),
+    )
+    statusTarget.value = null
+    statusAction.value = null
+    await load()
+  } catch (caught) {
+    statusError.value = caught instanceof ApiError && caught.message ? caught.message : t('error.title')
+  } finally {
+    statusUpdating.value = false
+  }
+}
 
 const hasFilters = computed(() => query.value !== '' || status.value !== '' || roleId.value !== '')
 
@@ -102,12 +173,6 @@ const roleFilterOptions = computed(() => [
 const roleFormOptions = computed(() =>
   roles.value.map((role) => ({ value: String(role.id), label: role.name })),
 )
-
-const statusFormOptions = computed(() => [
-  { value: 'active', label: t('status.user.active') },
-  { value: 'invited', label: t('status.user.invited') },
-  { value: 'suspended', label: t('status.user.suspended') },
-])
 
 const localeOptions = [
   { value: 'en', label: t('language.en') },
@@ -223,13 +288,13 @@ function openCreate(): void {
   formPhone.value = ''
   formLocale.value = locale.value
   formRole.value = ''
-  formStatus.value = 'active'
   resetPasswordFields()
   clearFormErrors()
   formOpen.value = true
 }
 
 function openEdit(user: User): void {
+  statusMenuUserId.value = null
   editingId.value = user.id
   formName.value = user.name
   formEmail.value = user.email
@@ -237,7 +302,6 @@ function openEdit(user: User): void {
   formLocale.value = user.locale ?? locale.value
   const currentPlatformRole = (user.roles ?? []).find((role) => role.scope === 'platform')
   formRole.value = currentPlatformRole ? String(currentPlatformRole.id) : ''
-  formStatus.value = user.status
   resetPasswordFields()
   clearFormErrors()
   formOpen.value = true
@@ -349,10 +413,7 @@ async function submitForm(): Promise<void> {
       toast.success(t('users.created'))
     } else {
       const userId = editingId.value
-      await updatePlatformUser(userId, {
-        ...common,
-        status: formStatus.value as UserStatus,
-      })
+      await updatePlatformUser(userId, common)
       await assignNewRole(userId, Number(formRole.value))
       toast.success(t('users.updated'))
     }
@@ -383,6 +444,10 @@ onMounted(() => {
 
     <BaseAlert v-if="error" tone="danger" dismissible @dismiss="error = null">
       {{ error }}
+    </BaseAlert>
+
+    <BaseAlert v-if="statusError" tone="danger" dismissible @dismiss="statusError = null">
+      {{ statusError }}
     </BaseAlert>
 
     <!-- Filters -->
@@ -453,7 +518,7 @@ onMounted(() => {
           </td>
 
           <td v-if="canManage" class="px-4 py-3">
-            <div class="flex justify-end">
+            <div class="relative flex justify-end gap-1">
               <button
                 type="button"
                 class="btn-icon"
@@ -463,6 +528,48 @@ onMounted(() => {
               >
                 <Pencil class="size-5" />
               </button>
+              <button
+                type="button"
+                class="btn-icon"
+                :aria-label="t('users.status.actions')"
+                :title="t('users.status.actions')"
+                :aria-expanded="statusMenuUserId === user.id"
+                @click="openStatusMenu(user.id)"
+              >
+                <MoreHorizontal class="size-5" />
+              </button>
+
+              <div
+                v-if="statusMenuUserId === user.id"
+                class="absolute end-0 top-full z-40 mt-1 w-52 overflow-hidden rounded-lg border border-line bg-surface p-1 shadow-lg"
+                role="menu"
+              >
+                <button
+                  type="button"
+                  class="w-full rounded-md px-3 py-2 text-start text-sm text-ink transition hover:bg-inset"
+                  role="menuitem"
+                  @click="openEdit(user)"
+                >
+                  {{ t('action.edit') }}
+                </button>
+                <button
+                  v-for="action in statusActionsFor(user)"
+                  :key="action.key"
+                  type="button"
+                  class="w-full rounded-md px-3 py-2 text-start text-sm transition hover:bg-inset"
+                  :class="action.destructive ? 'text-danger-ink' : 'text-ink'"
+                  role="menuitem"
+                  @click="requestStatusChange(user, action)"
+                >
+                  {{ t(action.labelKey) }}
+                </button>
+                <p
+                  v-if="user.id === actorId && user.status === 'active'"
+                  class="px-3 py-2 text-small text-muted"
+                >
+                  {{ t('users.status.selfNotAllowed') }}
+                </p>
+              </div>
             </div>
           </td>
         </tr>
@@ -536,19 +643,11 @@ onMounted(() => {
           />
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <BaseSelect
-            v-model="formLocale"
-            :label="t('common.locale')"
-            :options="localeOptions"
-          />
-          <BaseSelect
-            v-if="editingId !== null"
-            v-model="formStatus"
-            :label="t('common.status')"
-            :options="statusFormOptions"
-          />
-        </div>
+        <BaseSelect
+          v-model="formLocale"
+          :label="t('common.locale')"
+          :options="localeOptions"
+        />
 
         <div v-if="editingId === null" class="grid gap-4 sm:grid-cols-2">
           <BaseInput
@@ -603,6 +702,31 @@ onMounted(() => {
         </BaseButton>
         <BaseButton :loading="saving" @click="submitForm">
           {{ editingId === null ? t('action.create') : t('action.saveChanges') }}
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal
+      :open="statusTarget !== null && statusAction !== null"
+      :title="statusConfirmTitle"
+      size="sm"
+      @close="closeStatusConfirmation"
+    >
+      <BaseAlert v-if="statusError" tone="danger" dismissible @dismiss="statusError = null">
+        {{ statusError }}
+      </BaseAlert>
+      <p class="text-sm text-muted">{{ statusConfirmBody }}</p>
+
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="statusUpdating" @click="closeStatusConfirmation">
+          {{ t('action.cancel') }}
+        </BaseButton>
+        <BaseButton
+          :variant="statusAction?.destructive ? 'danger' : 'primary'"
+          :loading="statusUpdating"
+          @click="confirmStatusChange"
+        >
+          {{ statusAction ? t(statusAction.labelKey) : t('action.confirm') }}
         </BaseButton>
       </template>
     </BaseModal>

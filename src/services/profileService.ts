@@ -5,6 +5,7 @@ import type {
   CityList,
   CompleteOnboardingPayload,
   CountryList,
+  CountryOption,
   NotificationPreferences,
   OnboardingStatus,
   Profile,
@@ -111,6 +112,16 @@ export function skipOnboarding(): Promise<{ required: boolean; completed_at: str
 
 export function fetchCountries(): Promise<CountryList> {
   return api.get<CountryList>(PATHS.countries)
+}
+
+/**
+ * Server-backed country search. The full list is still fetched once so a saved
+ * ISO2 can always be resolved; this bounded query only refreshes the dropdown.
+ */
+export function searchCountries(query: string, limit = 50): Promise<CountryOption[]> {
+  return api
+    .get<CountryList>(PATHS.countries, { q: query, limit })
+    .then((list) => list.countries)
 }
 
 export function fetchCities(

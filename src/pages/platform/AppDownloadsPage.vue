@@ -67,6 +67,7 @@ import type {
   MobileAppPageSettings,
   PublicAppDownload,
 } from '@/types/appDistribution'
+import { validateAndroidApkSource } from '@/utils/appReleaseApk'
 import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/utils/format'
 
 /**
@@ -87,7 +88,6 @@ type MainTab = 'android' | 'ios' | 'page' | 'analytics'
 type AndroidDestinationMode = 'direct' | 'google_play' | 'other'
 
 const VERSION_PATTERN = /^\d+(\.\d+){0,3}([+-][0-9A-Za-z.-]+)?$/
-const APK_URL_PATTERN = /^https:\/\/\S+\.apk(?:\?\S*)?$/i
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i
 const RAW_IPA_PATTERN = /\.ipa(?:\?\S*)?$/i
 
@@ -433,16 +433,16 @@ function validate(): boolean {
 
   if (platform.value === 'android') {
     if (form.android_destination_mode === 'direct') {
-      const hasUpload = Boolean(currentRelease.value?.uploaded_apk_path)
-      if (!form.apk_url.trim() && !hasUpload) {
-        fail('apk_url', t('platform.appDownloads.validationApkRequired'))
-      } else if (form.apk_url.trim()) {
-        if (form.apk_url.trim().toLowerCase().endsWith('.aab')) {
-          fail('apk_url', t('platform.appDownloads.validationApkBundle'))
-        } else if (!APK_URL_PATTERN.test(form.apk_url.trim())) {
-          fail('apk_url', t('platform.appReleases.validationApkUrl'))
-        }
-      }
+      const apkIssue = validateAndroidApkSource({
+        apkUrl: form.apk_url,
+        uploadedApkPath: currentRelease.value?.uploaded_apk_path,
+        resolvedDownloadUrl: currentRelease.value?.resolved_download_url,
+      })
+
+      if (apkIssue === 'required') fail('apk_url', t('platform.appDownloads.validationApkRequired'))
+      if (apkIssue === 'bundle') fail('apk_url', t('platform.appDownloads.validationApkBundle'))
+      if (apkIssue === 'invalid_url') fail('apk_url', t('platform.appReleases.validationApkUrl'))
+      if (apkIssue === 'storage') fail('apk_url', t('platform.appDownloads.validationApkStorage'))
     } else {
       if (!form.distribution_url.trim()) {
         fail('distribution_url', t('validation.required'))

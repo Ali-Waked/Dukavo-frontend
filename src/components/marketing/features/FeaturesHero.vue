@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n'
 import { useInView } from '@/composables/useInView'
 import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import HeroBackdrop from '@/components/marketing/HeroBackdrop.vue'
 import dashboardPreview from '@/assets/images/dashboard-preview.png'
 
 /**
@@ -43,16 +44,16 @@ const metrics = [
 
 <template>
   <section class="relative overflow-hidden border-b border-line/70">
-    <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-      <div
-        class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/15"
-      />
-      <div class="absolute -end-28 top-24 size-80 rounded-full bg-accent-400/10 blur-3xl" />
-      <div
-        class="absolute -start-28 bottom-0 size-80 rounded-full bg-brand-200/25 blur-3xl dark:bg-brand-700/10"
-      />
-      <div class="hero-grid absolute inset-x-0 top-0 h-[34rem] opacity-60" />
-    </div>
+    <HeroBackdrop
+      :show-gradient="true"
+      gradient-class="absolute inset-x-0 top-0 h-[34rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/15"
+      :show-grid="true"
+      grid-class="hero-grid absolute inset-x-0 top-0 h-[34rem] opacity-60"
+      :circles="[
+        { class: 'absolute -end-28 top-24 size-80 rounded-full bg-accent-400/10 blur-3xl', duration: 30, delay: -6, breathe: 1.07 },
+        { class: 'absolute -start-28 bottom-0 size-80 rounded-full bg-brand-200/25 blur-3xl dark:bg-brand-700/10', duration: 36, delay: -20, breathe: 1.05 },
+      ]"
+    />
 
     <div
       class="mx-auto max-w-7xl px-4 pt-14 pb-12 sm:px-6 md:pt-20 md:pb-16 lg:px-8 lg:pt-24"

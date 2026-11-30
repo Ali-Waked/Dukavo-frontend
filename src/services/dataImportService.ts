@@ -14,6 +14,17 @@ export type DataImportStrategy =
   | 'skip_duplicates'
   | 'validate_only'
 
+export type DataTransferFormat = 'csv' | 'xlsx'
+
+/** Formats this tenant's backend can actually read, not a hardcoded UI list. */
+export interface ImportCapabilities {
+  formats: DataTransferFormat[]
+  supports_xlsx: boolean
+  max_upload_size_kb: number
+  max_archive_size_kb: number
+  max_rows_per_import: number
+}
+
 export type DataImportStatus =
   | 'requested'
   | 'uploaded'
@@ -203,18 +214,22 @@ export const dataImportService = {
     return api.list<DataImportOperation>('/tenant/imports', params)
   },
 
+  capabilities(): Promise<ImportCapabilities> {
+    return api.get<ImportCapabilities>('/tenant/imports/capabilities')
+  },
+
   get(operationId: string): Promise<DataImportOperation> {
     return api.get<DataImportOperation>(`/tenant/imports/${operationId}`)
   },
 
-  templateUrl(type: DataImportType, format: 'csv' | 'xlsx', locale: 'en' | 'ar' = 'en'): string {
+  templateUrl(type: DataImportType, format: DataTransferFormat, locale: 'en' | 'ar' = 'en'): string {
     const base = apiOrigin.replace(/\/$/, '')
     return `${base}/api/v1/tenant/imports/templates/${type}?format=${encodeURIComponent(format)}&locale=${encodeURIComponent(locale)}`
   },
 
   async downloadTemplate(
     type: DataImportType,
-    format: 'csv' | 'xlsx',
+    format: DataTransferFormat,
     locale: 'en' | 'ar' = 'en',
   ): Promise<void> {
     const response = await api.raw.get<Blob>(`/tenant/imports/templates/${type}`, {
@@ -324,6 +339,26 @@ export const dataImportService = {
   ): Promise<Paginated<DataImportRowResult>> {
     return api.list<DataImportRowResult>(`/tenant/imports/${operationId}/results`, params)
   },
+
+  /** Download the server-generated CSV report of failed and warned rows. */
+  async downloadErrorReport(operationId: string): Promise<void> {
+    const response = await api.raw.get<Blob>(`/tenant/imports/${operationId}/errors`, {
+      params: { format: 'csv' },
+      responseType: 'blob',
+      headers: { Accept: 'text/csv' },
+    })
+    const disposition = response.headers['content-disposition'] as string | undefined
+    const match = disposition?.match(/filename="?([^";]+)"?/)
+    const filename = match?.[1] || `import-errors-${operationId.slice(0, 8)}.csv`
+    const url = window.URL.createObjectURL(response.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.URL.revokeObjectURL(url)
+  },
 }
 
 /* -------------------------------------------------------------------------- */
@@ -338,7 +373,7 @@ export type DataExportType =
   | 'customers'
   | 'orders'
 
-export type DataExportFormat = 'csv' | 'xlsx'
+export type DataExportFormat = DataTransferFormat
 
 export interface ExportColumnMeta {
   key: string
@@ -352,6 +387,8 @@ export interface ExportSchema {
   default_columns: string[]
   columns: ExportColumnMeta[]
   filters: string[]
+  /** Advertised by the backend so the UI never offers unavailable formats. */
+  formats: DataExportFormat[]
 }
 
 export interface DataExportFilters {

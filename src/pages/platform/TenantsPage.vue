@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, toRef, watch } from 'vue'
 import {
   Check,
   Lock,
@@ -12,12 +12,14 @@ import {
 import { useI18n, type MessageKey } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
+import { useTenantSlug } from '@/composables/useTenantSlug'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCheckbox from '@/components/ui/BaseCheckbox.vue'
+import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseDropdown from '@/components/ui/BaseDropdown.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -28,11 +30,14 @@ import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import TimezoneSelect from '@/components/ui/TimezoneSelect.vue'
 import { fetchAuditLogs } from '@/services/auditService'
 import { fetchPublicPricing } from '@/services/marketingService'
+import { fetchTimezones } from '@/services/profileService'
 import {
   activateTenant,
   approveTenant,
+  checkTenantSlug,
   createTenant,
   fetchTenant,
   fetchTenantInvitations,
@@ -52,6 +57,9 @@ import type { Paginated } from '@/types/api'
 import type { AuditLog } from '@/types/admin'
 import type { PricingPlan } from '@/types/marketing'
 import type { TenantStatus } from '@/types/enums'
+import type { TimezoneOption } from '@/types/profile'
+import { DEFAULT_CURRENCY, isSupportedCurrency } from '@/utils/currency'
+import { normaliseTenantSlug, tenantSlugIssue } from '@/utils/tenantSlug'
 import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 
@@ -68,6 +76,11 @@ import { formatCurrency, formatDateTime } from '@/utils/format'
  */
 
 const PER_PAGE = 15
+// Server-owned defaults: UTC is TimezoneCatalog::FALLBACK, en is
+// dukavo.locales.default, and USD is dukavo.currencies.default.
+const DEFAULT_TIMEZONE = 'UTC'
+const DEFAULT_LOCALE = 'en'
+
 const STATUS_VALUES: TenantStatus[] = [
   'pending_email_verification',
   'pending_payment',
@@ -101,6 +114,12 @@ const debouncedQuery = useDebounce(query, 300)
 const statusFilter = ref<TenantStatus | ''>('')
 
 const plans = ref<PricingPlan[]>([])
+const timezones = ref<TimezoneOption[]>([])
+const timezoneOptions = computed<TimezoneOption[]>(() =>
+  timezones.value.length > 0
+    ? timezones.value
+    : [{ value: DEFAULT_TIMEZONE, label: DEFAULT_TIMEZONE, region: 'UTC', offset: 'UTC+00:00' }],
+)
 
 /* ------------------------------------------------------------------ details */
 
@@ -137,6 +156,7 @@ const formOpen = ref(false)
 const editingId = ref<number | null>(null)
 const saving = ref(false)
 const formError = ref<string | null>(null)
+const idempotencyKey = ref('')
 
 const form = reactive({
   name: '',
@@ -158,15 +178,42 @@ const form = reactive({
 
 const fieldErrors = reactive<Record<string, string | null>>({
   name: null,
+  slug: null,
+  currency: null,
+  timezone: null,
+  locale: null,
   contact_email: null,
   phone: null,
-  locale: null,
   store_name: null,
   plan_slug: null,
   trial_days: null,
   'owner.name': null,
   'owner.email': null,
   'owner.phone': null,
+})
+
+const slugController = useTenantSlug({
+  name: toRef(form, 'name'),
+  slug: toRef(form, 'slug'),
+  ignore: editingId,
+  check: checkTenantSlug,
+})
+
+const slugHint = computed(() => {
+  switch (slugController.state.value) {
+    case 'checking':
+      return t('slug.checking')
+    case 'available':
+      return t('slug.available')
+    case 'taken':
+      return t('slug.taken')
+    case 'invalid':
+      return t('slug.invalid')
+    case 'error':
+      return t('slug.unavailable')
+    default:
+      return t('slug.autoHint')
+  }
 })
 
 const canManage = computed(() => auth.isPlatformUser)
@@ -263,6 +310,15 @@ async function loadPlans(): Promise<void> {
     // Plan selection is optional at creation: a workspace can be provisioned
     // first and subscribed later. An unavailable catalogue degrades to "none".
     plans.value = []
+  }
+}
+
+async function loadTimezones(): Promise<void> {
+  try {
+    timezones.value = (await fetchTimezones()).timezones
+  } catch {
+    // UTC remains selectable, and the backend still validates any stored zone.
+    timezones.value = []
   }
 }
 
@@ -449,14 +505,22 @@ function clearFieldErrors(): void {
   formError.value = null
 }
 
+function newIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
 function resetForm(): void {
   form.name = ''
   form.slug = ''
   form.contactEmail = ''
   form.phone = ''
-  form.currency = ''
-  form.timezone = ''
-  form.locale = ''
+  form.currency = DEFAULT_CURRENCY
+  form.timezone = DEFAULT_TIMEZONE
+  form.locale = DEFAULT_LOCALE
   form.storeName = ''
   form.planSlug = plans.value[0]?.slug ?? ''
   form.trialDays = '0'
@@ -465,6 +529,8 @@ function resetForm(): void {
   form.ownerEmail = ''
   form.ownerPhone = ''
   form.ownerLocale = ''
+  slugController.reset()
+  idempotencyKey.value = newIdempotencyKey()
   clearFieldErrors()
 }
 
@@ -481,14 +547,23 @@ function openEdit(tenant: PlatformTenant): void {
   form.slug = tenant.slug
   form.contactEmail = tenant.contact_email ?? ''
   form.phone = tenant.phone ?? ''
-  form.currency = tenant.currency
-  form.timezone = tenant.timezone
-  form.locale = tenant.locale ?? ''
+  form.currency = isSupportedCurrency(tenant.currency) ? tenant.currency.toUpperCase() : DEFAULT_CURRENCY
+  form.timezone = tenant.timezone || DEFAULT_TIMEZONE
+  form.locale = tenant.locale || DEFAULT_LOCALE
+  // An existing slug is deliberately manual: renaming the tenant must not
+  // silently change the stable public identifier.
+  slugController.markManual()
+  slugController.checkCurrent()
   formOpen.value = true
 }
 
 function closeForm(): void {
   formOpen.value = false
+}
+
+function setSlugValue(value: string): void {
+  form.slug = value
+  slugController.markManual()
 }
 
 function validateForm(): boolean {
@@ -498,9 +573,33 @@ function validateForm(): boolean {
     fieldErrors.name = t('validation.required')
   }
 
+  const slugValue = form.slug.trim()
+  const slugIssue = tenantSlugIssue(slugValue)
+  if (slugIssue === 'invalid' || slugIssue === 'too_long') {
+    fieldErrors.slug = t('slug.invalid')
+  } else if (slugIssue === null && slugController.state.value === 'taken') {
+    fieldErrors.slug = t('slug.taken')
+  }
+
+  if (!isSupportedCurrency(form.currency)) {
+    fieldErrors.currency = t('validation.invalid')
+  }
+
+  const timezone = form.timezone.trim()
+  if (timezone === '') {
+    fieldErrors.timezone = t('validation.required')
+  } else if (timezones.value.length > 0 && !timezones.value.some((zone) => zone.value === timezone)) {
+    fieldErrors.timezone = t('validation.invalid')
+  }
+
   const contactEmail = form.contactEmail.trim()
   if (contactEmail && !EMAIL_PATTERN.test(contactEmail)) {
     fieldErrors.contact_email = t('validation.email')
+  }
+
+  const trialDays = Number(form.trialDays)
+  if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > 90) {
+    fieldErrors.trial_days = t('validation.invalid')
   }
 
   // The owner block is all-or-nothing. Half an owner cannot be invited.
@@ -521,12 +620,12 @@ function validateForm(): boolean {
 function buildPayload(mode: 'create' | 'edit'): PlatformTenantPayload {
   const payload: PlatformTenantPayload = {
     name: form.name.trim(),
-    slug: form.slug.trim() || undefined,
+    slug: normaliseTenantSlug(form.slug) || undefined,
     contact_email: form.contactEmail.trim() || null,
     phone: form.phone.trim() || null,
-    currency: form.currency.trim() || undefined,
-    timezone: form.timezone.trim() || undefined,
-    locale: form.locale || null,
+    currency: form.currency.trim().toUpperCase(),
+    timezone: form.timezone.trim(),
+    locale: form.locale || DEFAULT_LOCALE,
   }
 
   if (mode === 'create') {
@@ -558,6 +657,11 @@ function showFormError(caught: unknown): void {
       if (messages[0] && field in fieldErrors) {
         fieldErrors[field] = messages[0]
         mapped = true
+
+        if (field === 'slug') {
+          slugController.markManual()
+          slugController.state.value = 'taken'
+        }
       }
     }
     if (!mapped) formError.value = caught.message || t('error.title')
@@ -568,7 +672,9 @@ function showFormError(caught: unknown): void {
 }
 
 async function submitForm(): Promise<void> {
-  if (!validateForm()) return
+  // A second click while the first request is in flight would provision two
+  // workspaces; the idempotency key is the server-side backstop.
+  if (saving.value || !validateForm()) return
 
   saving.value = true
   try {
@@ -576,7 +682,7 @@ async function submitForm(): Promise<void> {
       await updateTenant(editingId.value, buildPayload('edit'))
       toast.success(t('platform.updated'))
     } else {
-      await createTenant(buildPayload('create'))
+      await createTenant(buildPayload('create'), idempotencyKey.value)
       toast.success(t('platform.created'))
     }
     closeForm()
@@ -585,12 +691,18 @@ async function submitForm(): Promise<void> {
     showFormError(caught)
   } finally {
     saving.value = false
+    // A failed attempt may be retried with the same key (the server returns the
+    // first tenant); a successful close starts a fresh attempt next time.
+    if (!formOpen.value) {
+      idempotencyKey.value = newIdempotencyKey()
+    }
   }
 }
 
 onMounted(() => {
   void load()
   void loadPlans()
+  void loadTimezones()
 })
 </script>
 
@@ -1092,11 +1204,26 @@ onMounted(() => {
 
         <div class="grid gap-4 sm:grid-cols-2">
           <BaseInput v-model="form.name" :label="t('common.name')" :error="fieldErrors.name" required />
-          <BaseInput
-            v-model="form.slug"
-            :label="t('common.slug')"
-            :hint="t('common.optional')"
-          />
+          <div class="space-y-1.5">
+            <BaseInput
+              :model-value="form.slug"
+              :label="t('common.slug')"
+              :hint="slugHint"
+              :error="fieldErrors.slug"
+              :success="slugController.state.value === 'available'"
+              field-dir="ltr"
+              @update:model-value="setSlugValue"
+              @blur="slugController.checkCurrent()"
+            />
+            <BaseButton
+              variant="link"
+              size="sm"
+              :icon="RefreshCw"
+              @click="slugController.regenerate()"
+            >
+              {{ t('platform.regenerateSlug') }}
+            </BaseButton>
+          </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -1104,27 +1231,49 @@ onMounted(() => {
             v-model="form.contactEmail"
             type="email"
             :label="t('common.email')"
+            :hint="t('common.optional')"
             :error="fieldErrors.contact_email"
           />
           <BaseInput
             v-model="form.phone"
             type="tel"
             :label="t('common.phone')"
+            :hint="t('common.optional')"
             :error="fieldErrors.phone"
             autocomplete="tel"
           />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-3">
-          <BaseInput v-model="form.currency" :label="t('common.currency')" />
-          <BaseInput v-model="form.timezone" :label="t('common.timezone')" />
-          <BaseSelect v-model="form.locale" :label="t('common.locale')" :options="localeOptions" />
+          <CurrencySelect
+            v-model="form.currency"
+            :label="t('common.currency')"
+            :hint="t('platform.currencyHint')"
+            :error="fieldErrors.currency"
+            required
+          />
+          <TimezoneSelect
+            v-model="form.timezone"
+            :timezones="timezoneOptions"
+            :label="t('common.timezone')"
+            :hint="t('platform.timezoneHint')"
+            :error="fieldErrors.timezone"
+            required
+          />
+          <BaseSelect
+            v-model="form.locale"
+            :label="t('common.locale')"
+            :options="localeOptions"
+            :error="fieldErrors.locale"
+            required
+          />
         </div>
 
         <BaseInput
           v-if="editingId === null"
           v-model="form.storeName"
           :label="t('platform.storeName')"
+          :hint="t('common.optional')"
           :error="fieldErrors.store_name"
         />
 
@@ -1178,23 +1327,29 @@ onMounted(() => {
               <BaseInput
                 v-model="form.ownerName"
                 :label="t('platform.ownerName')"
+                :hint="t('common.optional')"
                 :error="fieldErrors['owner.name']"
+                :required="Boolean(form.ownerName || form.ownerEmail)"
               />
               <BaseInput
                 v-model="form.ownerEmail"
                 type="email"
                 :label="t('platform.ownerEmail')"
+                :hint="t('common.optional')"
                 :error="fieldErrors['owner.email']"
+                :required="Boolean(form.ownerName || form.ownerEmail)"
               />
               <BaseInput
                 v-model="form.ownerPhone"
                 type="tel"
                 :label="t('platform.ownerPhone')"
+                :hint="t('common.optional')"
                 :error="fieldErrors['owner.phone']"
               />
               <BaseSelect
                 v-model="form.ownerLocale"
                 :label="t('platform.ownerLocale')"
+                :hint="t('common.optional')"
                 :options="localeOptions"
               />
             </div>

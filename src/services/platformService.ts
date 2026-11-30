@@ -121,8 +121,28 @@ export function fetchTenant(id: number): Promise<PlatformTenant> {
   return api.get<PlatformTenant>(`/platform/tenants/${id}`)
 }
 
-export function createTenant(payload: PlatformTenantPayload): Promise<PlatformTenant> {
-  return api.post<PlatformTenant>('/platform/tenants', payload)
+/** Advisory result from the tenant slug endpoint; the server still validates on write. */
+export interface TenantSlugAvailability {
+  slug: string
+  available: boolean
+}
+
+/** Live slug check for the platform tenant form. */
+export function checkTenantSlug(slug: string, ignore?: number): Promise<TenantSlugAvailability> {
+  return api.get<TenantSlugAvailability>('/platform/tenants/slug-availability', { slug, ignore })
+}
+
+/**
+ * Provision a tenant. The idempotency key is stable for one form attempt, so a
+ * retry returns the first tenant instead of provisioning a duplicate workspace.
+ */
+export function createTenant(
+  payload: PlatformTenantPayload,
+  idempotencyKey: string,
+): Promise<PlatformTenant> {
+  return api.post<PlatformTenant>('/platform/tenants', payload, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 }
 
 export function updateTenant(id: number, payload: Partial<PlatformTenantPayload>): Promise<PlatformTenant> {

@@ -13,7 +13,7 @@
         :aria-selected="tab === 'imports'"
         aria-controls="data-management-imports-panel"
         class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
-        :class="tab === 'imports' ? 'border-primary-600 text-primary-700 dark:text-primary-300' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'"
+        :class="tab === 'imports' ? 'border-brand-700 text-brand-800 dark:text-brand-200' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'"
         @click="tab = 'imports'"
       >{{ t('dataManagement.tabImports') }}</button>
       <button
@@ -24,7 +24,7 @@
         :aria-selected="tab === 'exports'"
         aria-controls="data-management-exports-panel"
         class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
-        :class="tab === 'exports' ? 'border-primary-600 text-primary-700 dark:text-primary-300' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'"
+        :class="tab === 'exports' ? 'border-brand-700 text-brand-800 dark:text-brand-200' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'"
         @click="tab = 'exports'"
       >{{ t('dataManagement.tabExports') }}</button>
     </nav>
@@ -37,16 +37,22 @@
           {{ t('dataImports.subtitle') }}
         </p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button type="button" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800" @click="loadHistory">{{ t('dataImports.refreshHistory') }}</button>
-        <button v-if="canCreate" type="button" class="inline-flex items-center rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700" @click="startNew">{{ t('dataImports.newImport') }}</button>
+        <button
+          v-if="canExportView"
+          type="button"
+          class="inline-flex items-center rounded-lg border border-brand-300 bg-white px-4 py-2 text-sm font-medium text-brand-800 hover:bg-brand-50 dark:border-brand-700 dark:bg-gray-900 dark:text-brand-200 dark:hover:bg-brand-900/30"
+          @click="router.push({ name: 'data.exports' })"
+        >{{ t('dataExports.exportData') }}</button>
+        <button v-if="canCreate" type="button" class="inline-flex items-center rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-950" @click="startNew">{{ t('dataImports.importData') }}</button>
       </div>
     </div>
 
     <section v-if="canCreate" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950 sm:p-6">
       <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
         <span v-for="(label, idx) in steps" :key="label" class="inline-flex items-center gap-2 rounded-full px-2.5 py-1"
-          :class="idx + 1 === step ? 'bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200' : idx + 1 < step ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'">
+          :class="idx + 1 === step ? 'bg-brand-100 text-brand-900 dark:bg-brand-900/40 dark:text-brand-100' : idx + 1 < step ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'">
           <span class="font-semibold">{{ idx + 1 }}</span> {{ label }}
         </span>
       </div>
@@ -57,29 +63,29 @@
       <div v-if="step === 1" class="space-y-4">
         <h2 class="text-lg font-medium">{{ t('dataImports.step1Title') }}</h2>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'categories' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/20' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'categories'">
+          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'categories' ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'categories'">
             <div class="font-medium">{{ t('dataImports.type.categories') }}</div>
             <div class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.type.categoriesHint') }}</div>
           </button>
-          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'products' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/20' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'products'">
+          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'products' ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'products'">
             <div class="font-medium">{{ t('dataImports.type.products') }}</div>
             <div class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.type.productsHint') }}</div>
           </button>
-          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'product_variants' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/20' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'product_variants'">
+          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'product_variants' ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'product_variants'">
             <div class="font-medium">{{ t('dataImports.type.productVariants') }}</div>
             <div class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.type.productVariantsHint') }}</div>
           </button>
-          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'product_images' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/20' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'product_images'">
+          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'product_images' ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'product_images'">
             <div class="font-medium">{{ t('dataImports.type.productImages') }}</div>
             <div class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.type.productImagesHint') }}</div>
           </button>
-          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'inventory' ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/20' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'inventory'">
+          <button type="button" class="rounded-lg border p-4 text-left transition" :class="form.type === 'inventory' ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-gray-200 hover:border-gray-300 dark:border-gray-800'" @click="form.type = 'inventory'">
             <div class="font-medium">{{ t('dataImports.type.inventory') }}</div>
             <div class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.type.inventoryHint') }}</div>
           </button>
         </div>
         <div class="flex justify-end">
-          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" @click="createOperation" :disabled="!form.type || busy">{{ busy ? t('dataImports.creating') : t('dataImports.continue') }}</button>
+          <button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" @click="createOperation" :disabled="!form.type || busy">{{ busy ? t('dataImports.creating') : t('dataImports.continue') }}</button>
         </div>
       </div>
 
@@ -94,36 +100,59 @@
         </div>
         <div class="flex justify-between">
           <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="step = 1">{{ t('dataImports.back') }}</button>
-          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" @click="step = 3">{{ t('dataImports.haveFile') }}</button>
+          <button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" @click="step = 3">{{ t('dataImports.haveFile') }}</button>
         </div>
       </div>
 
       <div v-else-if="step === 3" class="space-y-4">
         <h2 class="text-lg font-medium">{{ t('dataImports.step3Title') }}</h2>
         <div class="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center dark:border-gray-700" @dragover.prevent @drop.prevent="onDrop">
-          <p class="text-sm text-gray-700 dark:text-gray-300">{{ t('dataImports.dropFile') }}</p>
-          <input ref="fileInput" type="file" accept=".csv,.xlsx" class="mt-3 block w-full text-sm" @change="onFileChange" />
-          <p v-if="selectedFile" class="mt-2 text-xs text-gray-500">{{ t('dataImports.selectedFile', { name: selectedFile.name, size: formatBytes(selectedFile.size) }) }}</p>
+          <p class="text-sm text-gray-700 dark:text-gray-300">{{ t('dataImports.dropFile', { formats: capabilityFormatsLabel }) }}</p>
+          <input ref="fileInput" type="file" :accept="fileAccept" class="mt-3 block w-full text-sm" @change="onFileChange" />
+          <p v-if="selectedFile" class="mt-2 text-xs text-gray-500">{{ t('dataImports.selectedFile', { name: selectedFile.name, size: formatFileSize(selectedFile.size) }) }}</p>
+          <p v-if="uploadIssue" role="alert" class="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{{ uploadIssueMessage }}</p>
+          <p class="mt-2 text-xs text-gray-500">{{ t('dataImports.uploadLimit', { size: formatFileSize(capabilities.max_upload_size_kb * 1024), rows: capabilities.max_rows_per_import }) }}</p>
         </div>
 
         <div v-if="form.type === 'product_images'" class="rounded-lg border border-gray-200 p-4 dark:border-gray-800">
           <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ t('dataImports.archiveTitle') }}</h3>
           <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ t('dataImports.archiveHint') }}</p>
           <input type="file" accept=".zip" class="mt-3 block w-full text-sm" @change="onArchiveChange" />
-          <p v-if="selectedArchive" class="mt-2 text-xs text-gray-500">{{ t('dataImports.archiveLabel', { name: selectedArchive.name, size: formatBytes(selectedArchive.size) }) }}</p>
-          <button v-if="operation && selectedArchive" type="button" class="mt-3 rounded-md border px-3 py-1.5 text-xs dark:border-gray-700" :disabled="busy" @click="uploadArchive">{{ t('dataImports.uploadArchive') }}</button>
+          <p v-if="selectedArchive" class="mt-2 text-xs text-gray-500">{{ t('dataImports.archiveLabel', { name: selectedArchive.name, size: formatFileSize(selectedArchive.size) }) }}</p>
+          <p v-if="archiveIssue" role="alert" class="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{{ archiveIssueMessage }}</p>
+          <button v-if="operation && selectedArchive && !archiveIssue" type="button" class="mt-3 rounded-md border px-3 py-1.5 text-xs dark:border-gray-700" :disabled="busy" @click="uploadArchive">{{ t('dataImports.uploadArchive') }}</button>
         </div>
 
         <div class="flex justify-between">
           <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="step = 2">{{ t('dataImports.back') }}</button>
-          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" :disabled="!selectedFile || busy || !operation" @click="uploadFile">{{ busy ? t('dataImports.uploading') : t('dataImports.uploadInspect') }}</button>
+          <button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" :disabled="!selectedFile || busy || !operation" @click="uploadFile">{{ busy ? t('dataImports.uploading') : t('dataImports.uploadInspect') }}</button>
         </div>
       </div>
 
       <div v-else-if="step === 4" class="space-y-4">
         <h2 class="text-lg font-medium">{{ t('dataImports.step4Title') }}</h2>
         <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.step4Hint') }}</p>
-        <div v-if="mappingCheck.missing_required.length" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">{{ t('dataImports.missingRequired', { fields: mappingCheck.missing_required.join(', ') }) }}</div>
+        <div v-if="mappingCheck.missing_required.length" role="alert" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">{{ t('dataImports.missingRequired', { fields: mappingCheck.missing_required.join(', ') }) }}</div>
+
+        <div v-if="inspection" class="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+          <div>
+            <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ t('dataImports.inspectionTitle') }}</h3>
+            <p class="mt-1 text-xs text-gray-500">{{ t('dataImports.inspectionSummary', { rows: inspection.total_rows, columns: inspection.headers.length }) }}</p>
+          </div>
+          <div v-if="inspection.warnings?.length" class="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+            <span v-for="(warning, i) in inspection.warnings" :key="i" class="block">{{ warning }}</span>
+          </div>
+          <div v-if="mappingCheck.duplicates.length" role="alert" class="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">{{ t('dataImports.duplicateHeaders', { fields: mappingCheck.duplicates.join(', ') }) }}</div>
+          <div v-if="inspection.sample_rows.length" class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-xs dark:divide-gray-800">
+              <thead class="bg-gray-50 dark:bg-gray-900/50"><tr class="text-left text-gray-500"><th v-for="(header, i) in inspection.headers" :key="i" scope="col" class="px-2 py-1.5">{{ header || t('dataImports.emptyHeader') }}</th></tr></thead>
+              <tbody class="divide-y divide-gray-100 dark:divide-gray-900">
+                <tr v-for="(sample, i) in inspection.sample_rows" :key="i"><td v-for="(cell, j) in sample" :key="j" class="px-2 py-1.5">{{ cell ?? '—' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
             <thead><tr class="text-left text-xs uppercase tracking-wide text-gray-500"><th class="px-3 py-2">{{ t('dataImports.originalColumn') }}</th><th class="px-3 py-2">{{ t('dataImports.suggested') }}</th><th class="px-3 py-2">{{ t('dataImports.confidence') }}</th><th class="px-3 py-2">{{ t('dataImports.mapTo') }}</th></tr></thead>
@@ -141,7 +170,7 @@
         </div>
         <div class="flex justify-between">
           <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="step = 3">{{ t('dataImports.back') }}</button>
-          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" :disabled="busy || !operation" @click="saveMapping">{{ busy ? t('dataImports.saving') : t('dataImports.saveMapping') }}</button>
+          <button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" :disabled="busy || !operation" @click="saveMapping">{{ busy ? t('dataImports.saving') : t('dataImports.saveMapping') }}</button>
         </div>
       </div>
 
@@ -223,7 +252,7 @@
             <p class="text-xs text-amber-700 dark:text-amber-300">{{ t('dataImports.correctionsPreviewNotice') }}</p>
 
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700" :disabled="busy || !operation" @click="saveCorrections">{{ busy ? t('dataImports.savingCorrections') : t('dataImports.saveCorrections') }}</button>
+              <button type="button" class="rounded-lg bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-800" :disabled="busy || !operation" @click="saveCorrections">{{ busy ? t('dataImports.savingCorrections') : t('dataImports.saveCorrections') }}</button>
               <button type="button" class="rounded-lg border px-3 py-2 text-sm dark:border-gray-700" :disabled="busy || !operation || !corrections.length" @click="clearCorrections">{{ t('dataImports.clearCorrections') }}</button>
             </div>
           </div>
@@ -280,7 +309,7 @@
 
         <div class="flex justify-between">
           <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="step = 4">{{ t('dataImports.back') }}</button>
-          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" :disabled="!previewResult" @click="step = 6">{{ t('dataImports.continue') }}</button>
+          <button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" :disabled="!previewResult" @click="step = 6">{{ t('dataImports.continue') }}</button>
         </div>
       </div>
 
@@ -294,9 +323,13 @@
           </label>
         </div>
         <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">{{ t('dataImports.strategyWarning') }}</div>
+        <label v-if="form.strategy !== 'validate_only'" class="flex items-start gap-2 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-brand-900 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-100">
+          <input v-model="writeConfirmed" type="checkbox" class="mt-0.5 rounded border-brand-300" />
+          <span>{{ t('dataImports.confirmWrite') }}</span>
+        </label>
         <div class="flex justify-between">
           <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="step = 5">{{ t('dataImports.back') }}</button>
-          <button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" :disabled="!canExecute || busy || !operation" @click="executeImport">{{ busy ? t('dataImports.starting') : t('dataImports.startImport') }}</button>
+          <button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50" :disabled="!canExecute || busy || !operation || (!writeConfirmed && form.strategy !== 'validate_only')" @click="executeImport">{{ busy ? t('dataImports.starting') : t('dataImports.startImport') }}</button>
         </div>
       </div>
 
@@ -304,8 +337,8 @@
         <h2 class="text-lg font-medium">{{ t('dataImports.step7Title') }}</h2>
         <p class="text-sm text-gray-600 dark:text-gray-400">{{ t('dataImports.step7Hint') }}</p>
         <div v-if="operation" class="space-y-3">
-          <div class="flex items-center justify-between text-sm"><span>{{ t('dataImports.statusLabel') }} <strong>{{ operation.status }}</strong></span><span>{{ t('dataImports.processed', { processed: operation.processed_rows || 0, total: operation.total_rows || previewResult?.summary.stats.total || 0 }) }}</span></div>
-          <div class="h-2 w-full overflow-hidden rounded bg-gray-200 dark:bg-gray-800"><div class="h-full bg-primary-600 transition-all" :style="{ width: progressPercent + '%' }"></div></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{{ t('dataImports.statusLabel') }} <strong>{{ operation.status }}</strong></span><span>{{ t('dataImports.progressLabel', { percent: progressPercent }) }} · {{ t('dataImports.processed', { processed: operation.processed_rows || 0, total: operation.total_rows || previewResult?.summary.stats.total || 0 }) }}</span></div>
+          <div class="h-2 w-full overflow-hidden rounded bg-gray-200 dark:bg-gray-800" role="progressbar" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100" :aria-label="t('dataImports.progressLabel', { percent: progressPercent })"><div class="h-full bg-brand-700 transition-all" :style="{ width: progressPercent + '%' }"></div></div>
           <div class="grid gap-3 sm:grid-cols-5">
             <div class="rounded-lg border p-3 dark:border-gray-800"><div class="text-xs text-gray-500">{{ t('dataImports.stats.created') }}</div><div class="font-semibold">{{ operation.created_rows || 0 }}</div></div>
             <div class="rounded-lg border p-3 dark:border-gray-800"><div class="text-xs text-gray-500">{{ t('dataImports.stats.updated') }}</div><div class="font-semibold">{{ operation.updated_rows || 0 }}</div></div>
@@ -316,7 +349,7 @@
         </div>
         <div class="flex justify-between">
           <button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="step = 6" :disabled="isRunning">{{ t('dataImports.back') }}</button>
-          <div class="flex gap-2"><button v-if="canCancel && isCancellable" type="button" class="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 dark:border-red-800 dark:text-red-300" @click="cancelImport">{{ t('dataImports.cancel') }}</button><button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" @click="goToResults" :disabled="isRunning">{{ t('dataImports.viewResults') }}</button></div>
+          <div class="flex gap-2"><button v-if="canCancel && isCancellable" type="button" class="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 dark:border-red-800 dark:text-red-300" @click="cancelImport">{{ t('dataImports.cancel') }}</button><button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" @click="goToResults" :disabled="isRunning">{{ t('dataImports.viewResults') }}</button></div>
         </div>
       </div>
 
@@ -327,7 +360,7 @@
           <div class="mt-3 grid gap-3 sm:grid-cols-5"><div><div class="text-xs text-gray-500">{{ t('dataImports.stats.created') }}</div><div class="font-semibold">{{ operation.created_rows || 0 }}</div></div><div><div class="text-xs text-gray-500">{{ t('dataImports.stats.updated') }}</div><div class="font-semibold">{{ operation.updated_rows || 0 }}</div></div><div><div class="text-xs text-gray-500">{{ t('dataImports.rowStatus.skipped') }}</div><div class="font-semibold">{{ operation.skipped_rows || 0 }}</div></div><div><div class="text-xs text-gray-500">{{ t('dataImports.rowStatus.failed') }}</div><div class="font-semibold">{{ operation.failed_rows || 0 }}</div></div><div><div class="text-xs text-gray-500">{{ t('dataImports.stats.processed') }}</div><div class="font-semibold">{{ operation.processed_rows || 0 }}</div></div></div>
           <p v-if="operation.failure_reason" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ operation.failure_reason }}</p>
         </div>
-        <div class="flex flex-wrap gap-2"><button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="loadResults">{{ t('dataImports.refreshResults') }}</button><button v-if="canRetry && isRetryable" type="button" class="rounded-lg border border-amber-300 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:text-amber-200" @click="retryImport">{{ t('dataImports.retryFailed') }}</button><button type="button" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700" @click="startNew">{{ t('dataImports.startNew') }}</button></div>
+        <div class="flex flex-wrap gap-2"><button type="button" class="rounded-lg border px-4 py-2 text-sm dark:border-gray-700" @click="loadResults">{{ t('dataImports.refreshResults') }}</button><button v-if="canDownloadErrorReport" type="button" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30" :disabled="busy" @click="downloadErrorReport">{{ busy ? t('dataImports.downloadingReport') : t('dataImports.downloadErrorReport') }}</button><button v-if="canRetry && isRetryable" type="button" class="rounded-lg border border-amber-300 px-4 py-2 text-sm text-amber-800 dark:border-amber-800 dark:text-amber-200" @click="retryImport">{{ t('dataImports.retryFailed') }}</button><button type="button" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800" @click="startNew">{{ t('dataImports.startNew') }}</button></div>
         <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
           <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
             <thead class="bg-gray-50 dark:bg-gray-900/50"><tr class="text-left text-xs uppercase tracking-wide text-gray-500"><th class="px-3 py-2">{{ t('dataImports.row') }}</th><th class="px-3 py-2">{{ t('common.status') }}</th><th class="px-3 py-2">{{ t('dataImports.entity') }}</th><th class="px-3 py-2">{{ t('dataImports.errors') }}</th></tr></thead>
@@ -346,7 +379,7 @@
         <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
           <thead class="bg-gray-50 dark:bg-gray-900/50"><tr class="text-left text-xs uppercase tracking-wide text-gray-500"><th class="px-3 py-2">{{ t('dataImports.file') }}</th><th class="px-3 py-2">{{ t('dataImports.typeColumn') }}</th><th class="px-3 py-2">{{ t('dataImports.strategyColumn') }}</th><th class="px-3 py-2">{{ t('common.status') }}</th><th class="px-3 py-2">{{ t('dataImports.counters') }}</th><th class="px-3 py-2">{{ t('dataImports.started') }}</th><th class="px-3 py-2">{{ t('dataImports.finished') }}</th><th class="px-3 py-2"></th></tr></thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-900">
-            <tr v-for="op in history" :key="op.id"><td class="px-3 py-2">{{ op.original_filename || '—' }}</td><td class="px-3 py-2">{{ operationTypeLabel(op.type) }}</td><td class="px-3 py-2">{{ strategyLabel(op.strategy) }}</td><td class="px-3 py-2"><span class="rounded px-2 py-0.5 text-xs" :class="statusBadge(op.status)">{{ op.status }}</span></td><td class="px-3 py-2 text-xs">{{ op.created_rows || 0 }} / {{ op.updated_rows || 0 }} / {{ op.skipped_rows || 0 }} / {{ op.failed_rows || 0 }}</td><td class="px-3 py-2 text-xs">{{ formatDate(op.started_at || op.created_at) }}</td><td class="px-3 py-2 text-xs">{{ formatDate(op.completed_at) }}</td><td class="px-3 py-2"><button type="button" class="text-primary-600 hover:underline" @click="openOperation(op)">{{ t('dataImports.view') }}</button></td></tr>
+            <tr v-for="op in history" :key="op.id"><td class="px-3 py-2">{{ op.original_filename || '—' }}</td><td class="px-3 py-2">{{ operationTypeLabel(op.type) }}</td><td class="px-3 py-2">{{ strategyLabel(op.strategy) }}</td><td class="px-3 py-2"><span class="rounded px-2 py-0.5 text-xs" :class="statusBadge(op.status)">{{ op.status }}</span></td><td class="px-3 py-2 text-xs">{{ op.created_rows || 0 }} / {{ op.updated_rows || 0 }} / {{ op.skipped_rows || 0 }} / {{ op.failed_rows || 0 }}</td><td class="px-3 py-2 text-xs">{{ formatDate(op.started_at || op.created_at) }}</td><td class="px-3 py-2 text-xs">{{ formatDate(op.completed_at) }}</td><td class="px-3 py-2"><button type="button" class="text-brand-700 hover:underline disabled:opacity-50" @click="openOperation(op)">{{ t('dataImports.view') }}</button></td></tr>
             <tr v-if="!history.length"><td colspan="8" class="px-3 py-6 text-center text-gray-500">{{ t('dataImports.noHistory') }}</td></tr>
           </tbody>
         </table>
@@ -362,24 +395,26 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { dataImportService, type AiImportMappingSuggestion, type AiImportRowCorrection, type AiImportSuggestion, type DataImportOperation, type DataImportRowResult, type DataImportStrategy, type DataImportType, type ImportInspection, type ImportPreviewResult, type RowCorrection } from '@/services/dataImportService'
+import { dataImportService, type AiImportMappingSuggestion, type AiImportRowCorrection, type AiImportSuggestion, type DataImportOperation, type DataImportRowResult, type DataImportStrategy, type DataImportType, type DataTransferFormat, type ImportCapabilities, type ImportInspection, type ImportPreviewResult, type RowCorrection } from '@/services/dataImportService'
 import DataExportsPanel from '@/pages/data/DataExportsPanel.vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/authStore'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { aiErrorMessage } from '@/utils/ai'
+import { formatFileSize, validateImportArchive, validateImportFile, type ImportFileIssue } from '@/utils/dataTransferFiles'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const route = useRoute()
+const router = useRouter()
 const canCreate = computed(() => auth.can('data_import.create'))
 const canExecute = computed(() => auth.can('data_import.execute'))
 const canCancel = computed(() => auth.can('data_import.cancel'))
 const canRetry = computed(() => auth.can('data_import.retry'))
 const canExportView = computed(() => auth.can('data_export.view'))
 const canUseAi = computed(() => auth.can('ai.use'))
-const tab = ref<'imports' | 'exports'>(route.name === 'tenant.data.exports' ? 'exports' : 'imports')
+const tab = ref<'imports' | 'exports'>(route.name === 'data.exports' ? 'exports' : 'imports')
 
 const steps = computed(() => [
   t('dataImports.steps.type'),
@@ -402,6 +437,16 @@ const previewResult = ref<ImportPreviewResult | null>(null)
 const previewRows = ref<DataImportRowResult[]>([])
 const selectedFile = ref<File | null>(null)
 const selectedArchive = ref<File | null>(null)
+const uploadIssue = ref<ImportFileIssue | null>(null)
+const archiveIssue = ref<ImportFileIssue | null>(null)
+const capabilities = ref<ImportCapabilities>({
+  formats: ['csv'],
+  supports_xlsx: false,
+  max_upload_size_kb: 10240,
+  max_archive_size_kb: 102400,
+  max_rows_per_import: 10000,
+})
+const writeConfirmed = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const mappingSelection = ref<Record<string, string>>({})
 const mappingCheck = ref<{ duplicates: string[]; missing_required: string[] }>({ duplicates: [], missing_required: [] })
@@ -428,12 +473,24 @@ const typeLabel = computed(() => {
   }
 })
 
-const templateOptions = computed(() => ([
-  { key: 'csv-en', label: t('dataImports.templateStandard', { type: typeLabel.value }), format: 'csv' as const, locale: 'en' as const },
-  { key: 'xlsx-en', label: t('dataImports.templateStandard', { type: typeLabel.value }), format: 'xlsx' as const, locale: 'en' as const },
-  { key: 'csv-ar', label: t('dataImports.templateArabic', { type: typeLabel.value }), format: 'csv' as const, locale: 'ar' as const },
-  { key: 'xlsx-ar', label: t('dataImports.templateArabic', { type: typeLabel.value }), format: 'xlsx' as const, locale: 'ar' as const },
+const capabilityFormatsLabel = computed(() => capabilities.value.formats.map((f) => f.toUpperCase()).join(' / '))
+const fileAccept = computed(() => capabilities.value.formats.map((f) => `.${f}`).join(','))
+const templateOptions = computed(() => capabilities.value.formats.flatMap((format) => [
+  { key: `${format}-en`, label: t('dataImports.templateStandard', { type: typeLabel.value }), format, locale: 'en' as const },
+  { key: `${format}-ar`, label: t('dataImports.templateArabic', { type: typeLabel.value }), format, locale: 'ar' as const },
 ]))
+const uploadIssueMessage = computed(() => {
+  if (uploadIssue.value === 'empty') return t('dataImports.fileEmpty')
+  if (uploadIssue.value === 'unsupported') return t('dataImports.fileUnsupported', { formats: capabilityFormatsLabel.value })
+  if (uploadIssue.value === 'too-large') return t('dataImports.fileTooLarge', { size: formatFileSize(capabilities.value.max_upload_size_kb * 1024) })
+  return ''
+})
+const archiveIssueMessage = computed(() => {
+  if (archiveIssue.value === 'empty') return t('dataImports.archiveEmpty')
+  if (archiveIssue.value === 'unsupported') return t('dataImports.archiveUnsupported')
+  if (archiveIssue.value === 'too-large') return t('dataImports.archiveTooLarge', { size: formatFileSize(capabilities.value.max_archive_size_kb * 1024) })
+  return ''
+})
 
 const availableFields = computed(() => {
   if (form.type === 'products') return ['name','sku','slug','category','price','cost','status','description','short_description','store','is_taxable','barcode','seo_title','seo_description']
@@ -506,7 +563,16 @@ const filteredRows = computed(() => {
 const isRunning = computed(() => ['queued', 'processing', 'validating', 'inspecting'].includes(operation.value?.status || ''))
 const isCancellable = computed(() => ['requested','uploaded','inspecting','mapping','validating','awaiting_confirmation','queued'].includes(operation.value?.status || ''))
 const isRetryable = computed(() => ['failed','completed_with_errors'].includes(operation.value?.status || ''))
+const canDownloadErrorReport = computed(() => auth.can('data_import.history.view')
+  && !!operation.value
+  && (
+    (operation.value.invalid_rows || 0) > 0
+    || (operation.value.failed_rows || 0) > 0
+    || ['failed', 'completed_with_errors'].includes(operation.value.status)
+  ))
 const progressPercent = computed(() => {
+  const reported = Number((operation.value?.progress as { percent?: unknown } | null)?.percent)
+  if (Number.isFinite(reported) && reported >= 0) return Math.min(100, Math.round(reported))
   const total = operation.value?.total_rows || previewResult.value?.summary.stats.total || 0
   const processed = operation.value?.processed_rows || 0
   if (!total) return isRunning.value ? 10 : 0
@@ -536,7 +602,6 @@ function strategyLabel(strategy?: string | null) {
 function errorMessage(e: unknown) { const anyErr = e as any; return anyErr?.response?.data?.message || anyErr?.message || t('dataImports.genericError') }
 function setError(e: unknown) { error.value = errorMessage(e) }
 function clearMessages() { error.value = ''; info.value = '' }
-function formatBytes(bytes: number) { if (!bytes) return '0 B'; const units = ['B','KB','MB','GB']; let i=0,v=bytes; while(v>=1024&&i<units.length-1){v/=1024;i++} return `${v.toFixed(v>=10||i===0?0:1)} ${units[i]}` }
 function formatDate(value?: string | null) { if (!value) return '—'; try { return new Date(value).toLocaleString() } catch { return value } }
 function confidenceClass(c?: number) { const v=c||0; if(v>=0.9) return 'text-green-700 dark:text-green-300'; if(v>=0.75) return 'text-amber-700 dark:text-amber-300'; return 'text-gray-500' }
 function statusBadge(status?: string) {
@@ -550,12 +615,37 @@ function statusBadge(status?: string) {
 }
 function formatIssue(issue: any) { if (!issue) return ''; if (typeof issue === 'string') return issue; const col = issue.column ? `[${issue.column}] ` : ''; return `${col}${issue.message || issue.code || 'Issue'}` }
 
-function startNew() { stopPolling(); step.value = 1; operation.value = null; inspection.value = null; previewResult.value = null; previewRows.value = []; selectedFile.value = null; selectedArchive.value = null; mappingSelection.value = {}; mappingCheck.value = { duplicates: [], missing_required: [] }; form.confirmOpeningBalance = false; corrections.value = []; correctionsNotice.value = ''; correctionsError.value = ''; correctionDraft.row = ''; correctionDraft.field = ''; correctionDraft.value = ''; aiResult.value = null; aiError.value = ''; clearMessages() }
+function startNew() { stopPolling(); step.value = 1; operation.value = null; inspection.value = null; previewResult.value = null; previewRows.value = []; selectedFile.value = null; selectedArchive.value = null; uploadIssue.value = null; archiveIssue.value = null; mappingSelection.value = {}; mappingCheck.value = { duplicates: [], missing_required: [] }; form.confirmOpeningBalance = false; writeConfirmed.value = false; corrections.value = []; correctionsNotice.value = ''; correctionsError.value = ''; correctionDraft.row = ''; correctionDraft.field = ''; correctionDraft.value = ''; aiResult.value = null; aiError.value = ''; clearMessages() }
+async function loadCapabilities(): Promise<void> {
+  try {
+    capabilities.value = await dataImportService.capabilities()
+  } catch {
+    // Defaults stay CSV-only when metadata is unavailable; the server is authoritative.
+  }
+}
 async function createOperation() { clearMessages(); busy.value = true; try { operation.value = await dataImportService.create({ type: form.type, strategy: form.strategy }); step.value = 2 } catch (e) { setError(e) } finally { busy.value = false } }
-async function downloadTemplate(format: 'csv' | 'xlsx', locale: 'en' | 'ar') { clearMessages(); try { await dataImportService.downloadTemplate(form.type, format, locale) } catch (e) { setError(e) } }
-function onFileChange(ev: Event) { const files = (ev.target as HTMLInputElement).files; selectedFile.value = files && files[0] ? files[0] : null }
-function onDrop(ev: DragEvent) { const files = ev.dataTransfer?.files; if (files && files[0]) selectedFile.value = files[0] }
-function onArchiveChange(ev: Event) { const files = (ev.target as HTMLInputElement).files; selectedArchive.value = files && files[0] ? files[0] : null }
+async function downloadTemplate(format: DataTransferFormat, locale: 'en' | 'ar') { clearMessages(); try { await dataImportService.downloadTemplate(form.type, format, locale) } catch (e) { setError(e) } }
+function chooseFile(file: File | null): void {
+  if (!file) {
+    selectedFile.value = null
+    uploadIssue.value = null
+    return
+  }
+  uploadIssue.value = validateImportFile(file, capabilities.value.formats, capabilities.value.max_upload_size_kb * 1024)
+  selectedFile.value = uploadIssue.value ? null : file
+}
+function onFileChange(ev: Event): void {
+  const input = ev.target as HTMLInputElement
+  chooseFile(input.files?.[0] ?? null)
+}
+function onDrop(ev: DragEvent): void {
+  chooseFile(ev.dataTransfer?.files?.[0] ?? null)
+}
+function onArchiveChange(ev: Event): void {
+  const file = (ev.target as HTMLInputElement).files?.[0] ?? null
+  archiveIssue.value = file ? validateImportArchive(file, capabilities.value.max_archive_size_kb * 1024) : null
+  selectedArchive.value = archiveIssue.value ? null : file
+}
 async function uploadArchive() {
   if (!operation.value || !selectedArchive.value) return
   clearMessages(); busy.value = true
@@ -616,6 +706,14 @@ async function runPreview() {
   } catch (e) { setError(e) } finally { busy.value = false }
 }
 async function loadResults() { if (!operation.value) return; try { const res = await dataImportService.results(operation.value.id, { per_page: 100 }); previewRows.value = res.data || [] } catch { /* ignore */ } }
+async function downloadErrorReport(): Promise<void> {
+  if (!operation.value) return
+  clearMessages(); busy.value = true
+  try {
+    await dataImportService.downloadErrorReport(operation.value.id)
+    info.value = t('dataImports.errorReportStarted')
+  } catch (e) { setError(e) } finally { busy.value = false }
+}
 
 function syncCorrections(op: DataImportOperation) {
   corrections.value = (op.row_corrections ?? []).map((c) => ({ row: c.row, field: c.field, value: c.value }))
@@ -723,12 +821,12 @@ async function cancelImport() { if (!operation.value) return; clearMessages(); b
 async function retryImport() { if (!operation.value) return; clearMessages(); busy.value = true; try { operation.value = await dataImportService.retry(operation.value.id); step.value = 7; startPolling() } catch (e) { setError(e) } finally { busy.value = false } }
 async function loadHistory() { try { const res = await dataImportService.list({ per_page: 20 }); history.value = res.data || [] } catch { /* ignore */ } }
 async function openOperation(op: DataImportOperation) {
-  clearMessages(); operation.value = await dataImportService.get(op.id); form.type = (op.type as DataImportType) || form.type; form.strategy = (op.strategy as DataImportStrategy) || form.strategy; syncCorrections(operation.value); correctionsNotice.value = ''; correctionsError.value = ''; aiResult.value = null; aiError.value = ''; await loadResults()
+  clearMessages(); operation.value = await dataImportService.get(op.id); form.type = (op.type as DataImportType) || form.type; form.strategy = (op.strategy as DataImportStrategy) || form.strategy; writeConfirmed.value = false; uploadIssue.value = null; archiveIssue.value = null; inspection.value = null; syncCorrections(operation.value); correctionsNotice.value = ''; correctionsError.value = ''; aiResult.value = null; aiError.value = ''; await loadResults()
   if (['completed','completed_with_errors','failed','cancelled','expired'].includes(op.status)) step.value = 8
   else if (['queued','processing'].includes(op.status)) { step.value = 7; startPolling() }
   else if (op.status === 'awaiting_confirmation') step.value = 6
   else step.value = Math.max(2, step.value)
 }
-onMounted(() => { void loadHistory() })
+onMounted(() => { void loadCapabilities(); void loadHistory() })
 onBeforeUnmount(stopPolling)
 </script>

@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n'
 import { useRegistrationCta } from '@/composables/useRegistrationCta'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
+import HeroBackdrop from '@/components/marketing/HeroBackdrop.vue'
 
 /**
  * About hero: the vision, then the loop it closes.
@@ -31,13 +32,15 @@ const nodes = [
 
 <template>
   <section class="relative overflow-hidden border-b border-line/70">
-    <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-      <div
-        class="absolute inset-x-0 top-0 h-[32rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/15"
-      />
-      <div class="absolute -end-24 top-24 size-72 rounded-full bg-accent-400/10 blur-3xl" />
-      <div class="hero-grid absolute inset-x-0 top-0 h-[32rem] opacity-60" />
-    </div>
+    <HeroBackdrop
+      :show-gradient="true"
+      gradient-class="absolute inset-x-0 top-0 h-[32rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/15"
+      :show-grid="true"
+      grid-class="hero-grid absolute inset-x-0 top-0 h-[32rem] opacity-60"
+      :circles="[
+        { class: 'absolute -end-24 top-24 size-72 rounded-full bg-accent-400/10 blur-3xl', duration: 31, delay: -12, breathe: 1.06 },
+      ]"
+    />
 
     <div class="mx-auto max-w-7xl px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-20 lg:px-8 lg:pt-24">
       <div class="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">

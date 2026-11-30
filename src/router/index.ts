@@ -47,6 +47,8 @@ declare module 'vue-router' {
     permission?: string
     /** Requires the platform operator role, independent of tenant permissions. */
     requiresPlatform?: boolean
+    /** Merchant-owned facet; hidden and blocked for platform accounts. */
+    requiresMerchant?: boolean
     /** i18n message key for the localized page title (topbar, browser tab, breadcrumbs). */
     titleKey?: import('@/i18n/en').MessageKey
     /** Falls back through these keys when a detail route has no id in its params. */
@@ -94,40 +96,40 @@ const router = createRouter({
           component: HomePage,
           meta: { titleKey: 'app.name', hideFooterNewsletter: true },
         },
-        { path: 'features', name: 'marketing.features', component: FeaturesPage, meta: { titleKey: 'marketing.features.title' } },
-        { path: 'how-it-works', name: 'marketing.how-it-works', component: HowItWorksPage, meta: { titleKey: 'marketing.how.title' } },
-        { path: 'pricing', name: 'marketing.pricing', component: PricingPage, meta: { titleKey: 'pricing.title' } },
-        { path: 'contact', name: 'marketing.contact', component: ContactPage, meta: { titleKey: 'contact.title' } },
-        { path: 'about', name: 'marketing.about', component: AboutPage, meta: { titleKey: 'about.title' } },
-        { path: 'blog', name: 'marketing.blog', component: BlogPage, meta: { titleKey: 'blog.title' } },
+        { path: 'features', name: 'marketing.features', component: FeaturesPage, meta: { titleKey: 'marketing.features.title', publicAssistant: true } },
+        { path: 'how-it-works', name: 'marketing.how-it-works', component: HowItWorksPage, meta: { titleKey: 'marketing.how.title', publicAssistant: true } },
+        { path: 'pricing', name: 'marketing.pricing', component: PricingPage, meta: { titleKey: 'pricing.title', publicAssistant: true } },
+        { path: 'contact', name: 'marketing.contact', component: ContactPage, meta: { titleKey: 'contact.title', publicAssistant: true } },
+        { path: 'about', name: 'marketing.about', component: AboutPage, meta: { titleKey: 'about.title', publicAssistant: true } },
+        { path: 'blog', name: 'marketing.blog', component: BlogPage, meta: { titleKey: 'blog.title', publicAssistant: true } },
         {
           path: 'blog/:slug',
           name: 'marketing.blog.article',
           component: BlogArticlePage,
-          meta: { titleKey: 'pageTitle.blogArticle', titleParam: 'slug' },
+          meta: { titleKey: 'pageTitle.blogArticle', titleParam: 'slug', publicAssistant: true },
         },
-        { path: 'help', name: 'marketing.help', component: HelpPage, meta: { titleKey: 'pageTitle.help' } },
+        { path: 'help', name: 'marketing.help', component: HelpPage, meta: { titleKey: 'pageTitle.help', publicAssistant: true } },
         {
           path: 'help/categories/:slug',
           name: 'marketing.help.category',
           component: () => import('@/pages/marketing/HelpCategoryPage.vue'),
-          meta: { titleKey: 'help.title' },
+          meta: { titleKey: 'help.title', publicAssistant: true },
         },
         {
           path: 'help/articles/:slug',
           name: 'marketing.help.article',
           component: () => import('@/pages/marketing/HelpArticlePage.vue'),
-          meta: { titleKey: 'help.title' },
+          meta: { titleKey: 'help.title', publicAssistant: true },
         },
         {
           path: 'unsubscribe/:token?',
           name: 'marketing.unsubscribe',
           component: () => import('@/pages/marketing/UnsubscribePage.vue'),
-          meta: { titleKey: 'unsubscribe.title', hideFooterNewsletter: true, noindex: true },
+          meta: { titleKey: 'unsubscribe.title', hideFooterNewsletter: true, noindex: true, publicAssistant: true },
         },
-        { path: 'terms', name: 'marketing.terms', component: TermsPage, meta: { titleKey: 'marketing.footer.terms' } },
-        { path: 'privacy', name: 'marketing.privacy', component: PrivacyPage, meta: { titleKey: 'marketing.footer.privacy' } },
-        { path: 'acceptable-use', name: 'marketing.acceptable-use', component: AcceptableUsePage, meta: { titleKey: 'pageTitle.acceptableUse' } },
+        { path: 'terms', name: 'marketing.terms', component: TermsPage, meta: { titleKey: 'marketing.footer.terms', publicAssistant: true } },
+        { path: 'privacy', name: 'marketing.privacy', component: PrivacyPage, meta: { titleKey: 'marketing.footer.privacy', publicAssistant: true } },
+        { path: 'acceptable-use', name: 'marketing.acceptable-use', component: AcceptableUsePage, meta: { titleKey: 'pageTitle.acceptableUse', publicAssistant: true } },
         // The old one-feature pages duplicated the capabilities list with less
         // depth. Keep their URLs alive as anchors into the grouped features page.
         { path: 'features/products', redirect: { name: 'marketing.features', hash: '#catalogue' } },
@@ -138,7 +140,7 @@ const router = createRouter({
           path: 'download',
           name: 'marketing.download',
           component: () => import('@/pages/marketing/DownloadPage.vue'),
-          meta: { titleKey: 'download.title' },
+          meta: { titleKey: 'download.title', publicAssistant: true },
         },
         { path: 'features/customers', redirect: { name: 'marketing.features', hash: '#sales' } },
         { path: 'features/conversations', redirect: { name: 'marketing.features', hash: '#sales' } },
@@ -425,7 +427,7 @@ const router = createRouter({
         {
           path: 'data/exports',
           name: 'data.exports',
-          component: () => import('@/pages/data/DataExportsPanel.vue'),
+          component: () => import('@/pages/data/DataExportsPage.vue'),
           meta: { permission: 'data_export.view', titleKey: 'pageTitle.dataExports' },
         },
         {
@@ -552,7 +554,7 @@ const router = createRouter({
               path: 'workspace',
               name: 'settings.workspace',
               component: () => import('@/pages/settings/WorkspaceSettingsPage.vue'),
-              meta: { titleKey: 'app.workspace', permission: 'settings.view' },
+              meta: { titleKey: 'app.workspace', permission: 'settings.view', requiresMerchant: true },
             },
           ],
         },
@@ -563,7 +565,7 @@ const router = createRouter({
           path: 'settings/ai-control',
           name: 'settings.ai-control',
           component: () => import('@/pages/settings/AiControlPage.vue'),
-          meta: { titleKey: 'aiControl.title', permission: 'ai_settings.view' },
+          meta: { titleKey: 'aiControl.title', permission: 'ai_settings.view', requiresMerchant: true },
         },
         /*
          * Help Center for signed-in readers. Deliberately *outside* the
@@ -1171,6 +1173,13 @@ router.beforeEach(async (to) => {
 
   if (to.meta.requiresPlatform && !auth.isPlatformUser) {
     return { name: 'errors.forbidden' }
+  }
+
+  // Merchant-owned settings facets never render for a platform account, even
+  // when that account has deliberately opened a workspace for support. The API
+  // enforces the same account-type boundary independently.
+  if (to.meta.requiresMerchant && auth.isPlatformUser) {
+    return { name: 'settings.index' }
   }
 
   // A merchant page needs a workspace in context. If booting produced no active

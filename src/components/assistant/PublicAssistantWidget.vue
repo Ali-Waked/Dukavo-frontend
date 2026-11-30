@@ -312,10 +312,11 @@ function errorText(
 </script>
 
 <template>
-  <div v-if="visible && statusLoading === false && statusError === null && available" class="pointer-events-none fixed inset-0 z-40">
+  <div v-if="visible" class="pointer-events-none fixed inset-0 z-40" style="padding-bottom: env(safe-area-inset-bottom, 0px)">
     <button
       type="button"
-      class="pointer-events-auto fixed bottom-5 end-5 grid size-12 place-items-center rounded-full bg-brand-700 text-white shadow-lg transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      class="pointer-events-auto fixed end-5 grid size-12 place-items-center rounded-full bg-brand-700 text-white shadow-lg transition hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      style="bottom: max(1.25rem, env(safe-area-inset-bottom, 0px))"
       :aria-label="t('publicAssistant.launcher', { name: displayName })"
       :aria-expanded="open"
       @click="toggle"
@@ -326,7 +327,8 @@ function errorText(
 
     <section
       v-if="open"
-      class="pointer-events-auto fixed bottom-20 end-4 flex h-[min(34rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:end-5"
+      class="pointer-events-auto fixed end-4 flex h-[min(34rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:end-5"
+      style="bottom: max(5.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem))"
       role="dialog"
       :aria-label="displayName"
     >
@@ -337,7 +339,7 @@ function errorText(
           </span>
           <div class="min-w-0">
             <h2 class="truncate text-sm font-semibold text-ink">{{ displayName }}</h2>
-            <p class="truncate text-caption text-muted">{{ configuration?.description }}</p>
+            <p class="truncate text-caption text-muted">{{ configuration?.description || '' }}</p>
           </div>
         </div>
         <button
@@ -350,71 +352,86 @@ function errorText(
         </button>
       </header>
 
-      <div v-if="threads.length > 0" class="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line px-3 py-2">
-        <button
-          v-for="thread in threads"
-          :key="thread.id"
-          type="button"
-          class="shrink-0 rounded-full px-3 py-1 text-caption transition"
-          :class="thread.id === activeId ? 'bg-brand-soft text-brand-ink' : 'bg-surface-2 text-muted hover:text-ink'"
-          :aria-current="thread.id === activeId ? 'true' : undefined"
-          @click="openThread(thread.id, thread.token)"
-        >
-          {{ t('assistant.untitled') }}
-        </button>
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-caption text-brand-ink transition hover:bg-brand-soft"
-          @click="startNewConversation"
-        >
-          <Plus class="size-3.5" aria-hidden="true" />
-          {{ t('publicAssistant.newConversation') }}
+      <div v-if="statusLoading" class="flex flex-1 items-center justify-center p-6 text-sm text-muted">
+        {{ t('state.loading') }}
+      </div>
+      <div v-else-if="statusError" class="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <p class="text-sm text-muted">{{ statusError }}</p>
+        <button type="button" class="rounded-full border border-line px-4 py-2 text-caption text-ink hover:bg-surface-2" @click="loadStatus">
+          {{ t('action.retry') }}
         </button>
       </div>
+      <div v-else-if="!available" class="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted">
+        {{ t('publicAssistant.statusError') }}
+      </div>
+      <template v-else>
+        <div v-if="threads.length > 0" class="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line px-3 py-2">
+          <button
+            v-for="thread in threads"
+            :key="thread.id"
+            type="button"
+            class="shrink-0 rounded-full px-3 py-1 text-caption transition"
+            :class="thread.id === activeId ? 'bg-brand-soft text-brand-ink' : 'bg-surface-2 text-muted hover:text-ink'"
+            :aria-current="thread.id === activeId ? 'true' : undefined"
+            @click="openThread(thread.id, thread.token)"
+          >
+            {{ t('assistant.untitled') }}
+          </button>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-caption text-brand-ink transition hover:bg-brand-soft"
+            @click="startNewConversation"
+          >
+            <Plus class="size-3.5" aria-hidden="true" />
+            {{ t('publicAssistant.newConversation') }}
+          </button>
+        </div>
 
-      <div class="flex min-h-0 flex-1 flex-col">
-        <AssistantMessageThread
-          v-if="messages.length > 0 || detailLoading || threadError"
-          :conversation="conversation"
-          :messages="messages"
-          :loading="detailLoading"
-          :sending="sending"
-          :error="threadError"
-          @retry="retry"
-          @refresh="loadThreads"
-        />
+        <div class="flex min-h-0 flex-1 flex-col">
+          <AssistantMessageThread
+            v-if="messages.length > 0 || detailLoading || threadError"
+            :conversation="conversation"
+            :messages="messages"
+            :loading="detailLoading"
+            :sending="sending"
+            :error="threadError"
+            @retry="retry"
+            @refresh="loadThreads"
+          />
 
-        <div v-else class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
-          <p class="whitespace-pre-wrap text-sm text-ink">{{ configuration?.welcome_message }}</p>
-          <p class="mt-2 text-caption text-muted">{{ t('publicAssistant.scopeNote') }}</p>
+          <div v-else class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
+            <p class="whitespace-pre-wrap text-sm text-ink">{{ configuration?.welcome_message }}</p>
+            <p class="mt-2 text-caption text-muted">{{ t('publicAssistant.scopeNote') }}</p>
 
-          <div v-if="configuration?.suggested_questions.length" class="mt-5 space-y-2">
-            <p class="text-caption font-medium text-muted">{{ t('publicAssistant.suggestedQuestions') }}</p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                v-for="question in configuration.suggested_questions"
-                :key="question.key"
-                type="button"
-                class="rounded-full border border-line bg-surface px-3 py-1.5 text-start text-caption text-ink transition hover:border-brand hover:bg-brand-soft disabled:opacity-50"
-                :disabled="sending"
-                @click="send(question.label)"
-              >
-                {{ question.label }}
-              </button>
+            <div v-if="configuration?.suggested_questions?.length" class="mt-5 space-y-2">
+              <p class="text-caption font-medium text-muted">{{ t('publicAssistant.suggestedQuestions') }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="question in configuration.suggested_questions"
+                  :key="question.key"
+                  type="button"
+                  class="rounded-full border border-line bg-surface px-3 py-1.5 text-start text-caption text-ink transition hover:border-brand hover:bg-brand-soft disabled:opacity-50"
+                  :disabled="sending"
+                  @click="send(question.label)"
+                >
+                  {{ question.label }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <AssistantComposer
-        ref="composer"
-        v-model="draft"
-        input-id="public-assistant-message"
-        :max-length="configuration?.max_message_chars ?? 2000"
-        :hint="t('publicAssistant.composerHint')"
-        :sending="sending"
-        @send="send"
-      />
+        <AssistantComposer
+          ref="composer"
+          v-model="draft"
+          input-id="public-assistant-message"
+          :max-length="configuration?.max_message_chars ?? 2000"
+          :hint="t('publicAssistant.composerHint')"
+          :sending="sending"
+          @send="send"
+        />
+      </template>
     </section>
   </div>
 </template>
+

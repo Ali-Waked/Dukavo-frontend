@@ -24,6 +24,7 @@ import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
+import BaseSpinner from '@/components/ui/BaseSpinner.vue'
 import CtaSection from '@/components/marketing/CtaSection.vue'
 import FeaturesHero from '@/components/marketing/features/FeaturesHero.vue'
 import CapabilityNav from '@/components/marketing/features/CapabilityNav.vue'
@@ -206,12 +207,13 @@ async function load(): Promise<void> {
   error.value = null
   try {
     const result = await fetchPublicFeatures()
-    features.value = result.features
+    features.value = Array.isArray(result?.features) ? result.features : []
     await nextTick()
     activeId.value = groups.value[0]?.id ?? ''
     updateActive()
   } catch (caught) {
     error.value = errorMessage(caught)
+    features.value = []
   } finally {
     loading.value = false
   }
@@ -283,12 +285,17 @@ onBeforeUnmount(() => {
 
     <section class="py-16 md:py-24" :aria-label="t('marketing.features.categoriesLabel')">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div v-if="loading" class="space-y-16" role="status">
-          <span class="sr-only">{{ t('state.loading') }}</span>
-          <div v-for="n in 3" :key="n" class="grid gap-5 lg:grid-cols-2">
-            <div class="surface h-32 animate-pulse-soft" />
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div v-for="m in 2" :key="m" class="surface h-44 animate-pulse-soft" />
+        <div v-if="loading" class="space-y-8" role="status" aria-live="polite">
+          <div class="flex items-center justify-center gap-3 text-muted">
+            <BaseSpinner size="sm" />
+            <span class="text-small">{{ t('state.loading') }}</span>
+          </div>
+          <div class="space-y-16">
+            <div v-for="n in 3" :key="n" class="grid gap-5 lg:grid-cols-2">
+              <div class="surface h-32 animate-pulse-soft" />
+              <div class="grid gap-4 sm:grid-cols-2">
+                <div v-for="m in 2" :key="m" class="surface h-44 animate-pulse-soft" />
+              </div>
             </div>
           </div>
         </div>

@@ -24,6 +24,7 @@ import {
   fetchAccountOverview,
   fetchCountries,
   fetchProfile,
+  searchCountries,
   fetchTimezones,
   removeAvatar,
   updateProfile,
@@ -56,6 +57,7 @@ const timezones = ref<TimezoneOption[]>([])
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
+const countryListError = ref<string | null>(null)
 const savingIdentity = ref(false)
 const savingPreferences = ref(false)
 const avatarBusy = ref(false)
@@ -169,7 +171,15 @@ onMounted(async () => {
     const [loaded, accountOverview, countryList, timezoneList] = await Promise.all([
       fetchProfile(),
       fetchAccountOverview().catch(() => null),
-      fetchCountries().catch(() => null),
+      fetchCountries()
+        .then((list) => {
+          countryListError.value = null
+          return list
+        })
+        .catch(() => {
+          countryListError.value = t('profile.countrySearchFailed')
+          return null
+        }),
       fetchTimezones().catch(() => null),
     ])
 
@@ -366,6 +376,10 @@ function roleLabel(role: string): string {
       {{ loadError }}
     </BaseAlert>
 
+    <BaseAlert v-else-if="countryListError" tone="warning" dismissible @dismiss="countryListError = null">
+      {{ countryListError }}
+    </BaseAlert>
+
     <template v-else-if="profile">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
@@ -503,6 +517,7 @@ function roleLabel(role: string): string {
             <CountrySelect
               v-model="identityForm.phoneCountry"
               :countries="countries"
+              :search="searchCountries"
               :label="t('profile.phoneCountry')"
               :hint="t('profile.phoneCountryHint')"
               :error="identityErrors.phone_country_code"
@@ -540,6 +555,7 @@ function roleLabel(role: string): string {
               <CountrySelect
                 v-model="preferenceForm.country"
                 :countries="countries"
+                :search="searchCountries"
                 :label="t('profile.country')"
                 :error="preferenceErrors.country_code"
               />

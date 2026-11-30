@@ -18,6 +18,7 @@ const props = withDefaults(
     label?: string
     hint?: string
     error?: string | null
+    required?: boolean
     disabled?: boolean
     name?: string
     placeholder?: string
@@ -27,6 +28,7 @@ const props = withDefaults(
     label: undefined,
     hint: undefined,
     error: null,
+    required: false,
     disabled: false,
     name: undefined,
     placeholder: undefined,
@@ -58,7 +60,8 @@ const filtered = computed(() => {
   return props.timezones.filter(
     (zone) =>
       zone.value.toLowerCase().includes(needle) ||
-      zone.label.toLowerCase().includes(needle),
+      zone.label.toLowerCase().includes(needle) ||
+      (zone.offset ?? '').toLowerCase().includes(needle),
   )
 })
 
@@ -114,6 +117,14 @@ function onSearchKeydown(event: KeyboardEvent): void {
       event.preventDefault()
       move(-1)
       break
+    case 'Home':
+      event.preventDefault()
+      activeIndex.value = filtered.value.length > 0 ? 0 : -1
+      break
+    case 'End':
+      event.preventDefault()
+      activeIndex.value = filtered.value.length - 1
+      break
     case 'Enter': {
       event.preventDefault()
       const zone = filtered.value[activeIndex.value]
@@ -154,6 +165,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
   <div ref="root" class="relative space-y-1.5">
     <label v-if="label" :id="`${id}-label`" class="block text-sm font-medium text-ink">
       {{ label }}
+      <span v-if="required" class="text-danger" aria-hidden="true">*</span>
     </label>
 
     <button
@@ -163,13 +175,23 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
       :aria-expanded="open"
       :aria-controls="listboxId"
       :aria-describedby="describedBy"
+      :aria-invalid="error ? 'true' : undefined"
       :disabled="disabled"
       :name="name"
-      class="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-start text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-ring disabled:cursor-not-allowed disabled:bg-inset disabled:text-subtle"
+      class="flex w-full items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-start text-sm text-ink outline-none transition disabled:cursor-not-allowed disabled:bg-inset disabled:text-subtle"
+      :class="
+        error
+          ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/25'
+          : 'border-line focus:border-brand focus:ring-2 focus:ring-brand-ring'
+      "
       @click="open ? close() : (open = true)"
+      @keydown.down.prevent="open = true"
     >
       <span class="min-w-0 flex-1 truncate" :class="selected ? 'font-medium' : 'text-muted'">
         {{ selected ? labelFor(selected) : (placeholder ?? t('profile.timezonePlaceholder')) }}
+      </span>
+      <span v-if="selected?.offset" class="shrink-0 text-caption text-muted">
+        {{ selected.offset }}
       </span>
       <ChevronDown
         class="size-4 shrink-0 text-muted transition"
@@ -231,6 +253,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
             <span v-if="zone.region !== zone.value" class="block text-caption text-subtle">
               {{ zone.value }}
             </span>
+          </span>
+          <span v-if="zone.offset" class="shrink-0 text-caption text-muted">
+            {{ zone.offset }}
           </span>
           <Check
             v-if="zone.value === selected?.value"

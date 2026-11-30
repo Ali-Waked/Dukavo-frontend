@@ -10,6 +10,7 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import HeroBackdrop from '@/components/marketing/HeroBackdrop.vue'
 import HoneypotField from '@/components/marketing/HoneypotField.vue'
 import { submitContact } from '@/services/marketingService'
 
@@ -127,11 +128,15 @@ async function submit(): Promise<void> {
 
 <template>
   <section class="relative overflow-hidden py-16 md:py-24">
-    <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-      <div class="absolute inset-x-0 top-0 h-[26rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20" />
-      <div class="absolute -end-24 top-16 size-64 rounded-full bg-accent-400/10 blur-3xl" />
-      <div class="hero-grid absolute inset-x-0 top-0 h-[26rem]" />
-    </div>
+    <HeroBackdrop
+      :show-gradient="true"
+      gradient-class="absolute inset-x-0 top-0 h-[26rem] bg-gradient-to-b from-brand-100/50 to-transparent dark:from-brand-700/20"
+      :show-grid="true"
+      grid-class="hero-grid absolute inset-x-0 top-0 h-[26rem]"
+      :circles="[
+        { class: 'absolute -end-24 top-16 size-64 rounded-full bg-accent-400/10 blur-3xl', duration: 30, delay: -5, breathe: 1.06 },
+      ]"
+    />
 
     <div class="mx-auto max-w-5xl px-4 md:px-6">
       <Transition name="page" mode="out-in">

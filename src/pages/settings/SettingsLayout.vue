@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { Bell, Lock, SlidersHorizontal, Sparkles, Store, type LucideIcon } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useAuth } from '@/composables/useAuth'
 import { usePermissions } from '@/composables/usePermissions'
 import PageHeader from '@/components/ui/PageHeader.vue'
 
@@ -10,16 +11,18 @@ import PageHeader from '@/components/ui/PageHeader.vue'
  * Shell for the settings area.
  *
  * Settings is one destination with several facets, so the facets are tabs of a
- * single screen rather than separate sidebar entries. The Workspace tab is
- * filtered on `settings.view` — the same slug its route guard checks — so a
- * staff member never sees a door they cannot open.
+ * single screen rather than separate sidebar entries. The merchant facets are
+ * filtered by account type first, then by the same permission slug their route
+ * guard checks. Platform accounts keep only the personal and platform-level
+ * settings; the backend applies the same boundary to `/tenant/settings`.
  */
 
 const { t } = useI18n()
 const { can } = usePermissions()
+const { isPlatformUser } = useAuth()
 const route = useRoute()
 
-const tabs = computed<Array<{ name: string; label: string; icon: LucideIcon; permission?: string }>>(
+const tabs = computed<Array<{ name: string; label: string; icon: LucideIcon; permission?: string; requiresMerchant?: boolean }>>(
   () =>
     [
       { name: 'settings.index', label: t('settings.tabs.general'), icon: SlidersHorizontal },
@@ -30,14 +33,18 @@ const tabs = computed<Array<{ name: string; label: string; icon: LucideIcon; per
         label: t('settings.tabs.workspace'),
         icon: Store,
         permission: 'settings.view',
+        requiresMerchant: true,
       },
       {
         name: 'settings.ai-control',
         label: t('nav.aiControlCenter'),
         icon: Sparkles,
         permission: 'ai_settings.view',
+        requiresMerchant: true,
       },
-    ].filter((tab) => !tab.permission || can(tab.permission)),
+    ].filter((tab) =>
+      (!tab.requiresMerchant || !isPlatformUser.value) && (!tab.permission || can(tab.permission)),
+    ),
 )
 
 function isActive(name: string): boolean {
