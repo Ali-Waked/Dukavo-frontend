@@ -144,13 +144,13 @@ onMounted(() => {
   <div>
     <PageHeader :title="t('connect.title')" :description="t('connect.subtitle')">
       <template #actions>
-        <BaseButton variant="ghost" :icon="BookOpen" to="/connect/guides">
+        <BaseButton variant="ghost" :icon="BookOpen" :to="{ name: 'connect.guides' }">
           {{ t('connect.guides') }}
         </BaseButton>
-        <BaseButton variant="ghost" :icon="HeartPulse" to="/connect/health">
+        <BaseButton variant="ghost" :icon="HeartPulse" :to="{ name: 'connect.health' }">
           {{ t('connect.health') }}
         </BaseButton>
-        <BaseButton variant="secondary" :icon="Wrench" to="/connect/connections">
+        <BaseButton variant="secondary" :icon="Wrench" :to="{ name: 'connect.connections' }">
           {{ t('connect.connections') }}
         </BaseButton>
         <BaseButton variant="ghost" :icon="RefreshCw" :loading="loading" @click="load">
@@ -217,7 +217,7 @@ onMounted(() => {
           <span>
             {{ t('connect.health.attentionBody', { count: health.needs_attention }) }}
           </span>
-          <BaseButton variant="secondary" size="sm" to="/connect/health">
+          <BaseButton variant="secondary" size="sm" :to="{ name: 'connect.health' }">
             {{ t('connect.health.open') }}
           </BaseButton>
         </div>

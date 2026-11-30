@@ -238,7 +238,7 @@ onMounted(() => {
                   variant="secondary"
                   size="sm"
                   :icon="ArrowRight"
-                  :to="`/platform/connect/${provider.key}`"
+                  :to="{ name: 'platform.connect.detail', params: { provider: provider.key } }"
                 >
                   {{ t('connect.platform.manage') }}
                 </BaseButton>

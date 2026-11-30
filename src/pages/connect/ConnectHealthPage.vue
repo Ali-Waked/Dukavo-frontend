@@ -161,7 +161,7 @@ onMounted(() => {
               variant="secondary"
               size="sm"
               :icon="ArrowRight"
-              :to="`/connect/${provider.key}`"
+              :to="{ name: 'connect.providers.show', params: { provider: provider.key } }"
             >
               {{ t('connect.health.openProvider') }}
             </BaseButton>

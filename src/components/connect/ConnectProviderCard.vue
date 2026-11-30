@@ -58,7 +58,7 @@ const capabilities = computed(() =>
 
 <template>
   <RouterLink
-    :to="`/connect/${provider.key}`"
+    :to="{ name: 'connect.providers.show', params: { provider: provider.key } }"
     class="surface surface-hover group flex h-full flex-col p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
   >
     <div class="flex items-start gap-3">

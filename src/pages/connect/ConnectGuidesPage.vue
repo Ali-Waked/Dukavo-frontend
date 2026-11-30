@@ -179,7 +179,7 @@ onMounted(() => {
                 variant="secondary"
                 size="sm"
                 :icon="ChevronRight"
-                :to="`/connect/${provider.key}?tab=guide`"
+                :to="{ name: 'connect.providers.show', params: { provider: provider.key }, query: { tab: 'guide' } }"
               >
                 {{ t('connect.guides.openGuide') }}
               </BaseButton>

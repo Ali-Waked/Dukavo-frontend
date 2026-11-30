@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { LoaderCircle } from '@/components/icons'
 
 /**
@@ -27,7 +27,7 @@ const props = withDefaults(
     /** Renders the button stretched to its container's width. */
     block?: boolean
     /** Internal navigation; renders a RouterLink instead of a button. */
-    to?: string
+    to?: RouteLocationRaw
     ariaLabel?: string
   }>(),
   {

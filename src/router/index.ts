@@ -401,6 +401,24 @@ const router = createRouter({
           meta: { permission: 'integrations.view', titleKey: 'connect.title' },
         },
         {
+          path: 'connect/guides',
+          name: 'connect.guides',
+          component: () => import('@/pages/connect/ConnectGuidesPage.vue'),
+          meta: { permission: 'integrations.view', titleKey: 'connect.guides.title', breadcrumbKey: 'connect.title' },
+        },
+        {
+          path: 'connect/health',
+          name: 'connect.health',
+          component: () => import('@/pages/connect/ConnectHealthPage.vue'),
+          meta: { permission: 'integrations.view', titleKey: 'connect.health.title', breadcrumbKey: 'connect.title' },
+        },
+        {
+          path: 'connect/connections',
+          name: 'connect.connections',
+          component: () => import('@/pages/connect/ConnectConnectionsPage.vue'),
+          meta: { permission: 'integrations.view', titleKey: 'connect.connectionsTitle', breadcrumbKey: 'connect.title' },
+        },
+        {
           path: 'connect/calendar',
           name: 'connect.calendar',
           component: () => import('@/pages/connect/CalendarPage.vue'),

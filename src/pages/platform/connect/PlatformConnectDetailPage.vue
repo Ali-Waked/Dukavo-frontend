@@ -433,7 +433,11 @@ watch(providerKey, () => {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <BaseButton variant="secondary" :icon="Link" :to="`/connect/${detail.key}`">
+          <BaseButton
+            variant="secondary"
+            :icon="Link"
+            :to="{ name: 'connect.providers.show', params: { provider: detail.key } }"
+          >
             {{ t('connect.platform.viewMerchant') }}
           </BaseButton>
         </div>
