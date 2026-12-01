@@ -425,6 +425,12 @@ const router = createRouter({
           meta: { permission: 'integrations.view', titleKey: 'connect.policy.title', breadcrumbKey: 'connect.title' },
         },
         {
+          path: 'connect/usage',
+          name: 'connect.usage',
+          component: () => import('@/pages/connect/ConnectUsagePage.vue'),
+          meta: { permission: 'integrations.view', titleKey: 'connect.usage.title', breadcrumbKey: 'connect.title' },
+        },
+        {
           path: 'connect/calendar',
           name: 'connect.calendar',
           component: () => import('@/pages/connect/CalendarPage.vue'),
@@ -760,6 +766,17 @@ const router = createRouter({
             requiresPlatform: true,
             permission: 'integrations_admin.view',
             titleKey: 'connect.launchPolicy.title',
+            breadcrumbKey: 'pageTitle.connectCatalogue',
+          },
+        },
+        {
+          path: 'platform/connect/usage',
+          name: 'platform.connect.usage',
+          component: () => import('@/pages/platform/connect/PlatformConnectUsagePage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'integrations_admin.view',
+            titleKey: 'connect.platformUsage.title',
             breadcrumbKey: 'pageTitle.connectCatalogue',
           },
         },

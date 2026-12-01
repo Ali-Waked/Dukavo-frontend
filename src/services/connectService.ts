@@ -17,6 +17,8 @@ import type {
   ConnectLaunchPolicyPayload,
   ConnectLaunchPolicyPreview,
   ConnectLaunchPolicySnapshot,
+  ConnectUsageQuery,
+  ConnectUsageSummary,
   MerchantConnectPolicyPayload,
   MerchantConnectPolicyStatus,
   PlatformConnectDetail,
@@ -119,6 +121,53 @@ export async function updateMerchantConnectPolicy(
     payload,
     { params: { scope } },
   )
+}
+
+/* ------------------------------------------------------------------ usage */
+
+/*
+ * Usage is read-only. The workspace endpoint fixes the tenant from the request
+ * context; the platform endpoint is the only one that may narrow by tenant.
+ * No function here accepts a quantity, price or cost — those are server facts.
+ */
+export async function fetchTenantConnectUsage(
+  query: ConnectUsageQuery = {},
+): Promise<ConnectUsageSummary> {
+  return api.get<ConnectUsageSummary>(`${TENANT}/usage`, { ...query })
+}
+
+export async function fetchPlatformConnectUsage(
+  query: ConnectUsageQuery = {},
+): Promise<ConnectUsageSummary> {
+  return api.get<ConnectUsageSummary>(`${PLATFORM}/usage`, { ...query })
+}
+
+async function downloadConnectUsage(
+  path: string,
+  query: ConnectUsageQuery,
+  suffix: string,
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await api.raw.get<Blob>(path, {
+    params: query,
+    responseType: 'blob',
+  })
+  const disposition = response.headers['content-disposition'] as string | undefined
+  const match = disposition?.match(/filename="?([^";]+)"?/)
+  const filename = match?.[1] || `connect-usage-${suffix}.csv`
+
+  return { blob: response.data, filename }
+}
+
+export function exportTenantConnectUsage(
+  query: ConnectUsageQuery = {},
+): Promise<{ blob: Blob; filename: string }> {
+  return downloadConnectUsage(`${TENANT}/usage/export`, query, 'workspace')
+}
+
+export function exportPlatformConnectUsage(
+  query: ConnectUsageQuery = {},
+): Promise<{ blob: Blob; filename: string }> {
+  return downloadConnectUsage(`${PLATFORM}/usage/export`, query, 'platform')
 }
 
 /* ---------------------------------------------------------------- calendar */

@@ -229,6 +229,13 @@ export const TENANT_NAV_GROUPS: NavGroup[] = [
         permission: 'integrations.view',
       },
       {
+        key: 'connect-usage',
+        labelKey: 'nav.connectUsage',
+        to: '/connect/usage',
+        icon: BarChart3,
+        permission: 'integrations.view',
+      },
+      {
         key: 'calendar',
         labelKey: 'nav.calendar',
         to: '/connect/calendar',
@@ -503,6 +510,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         labelKey: 'nav.platformConnectLaunchPolicy',
         to: '/platform/connect/launch-policy',
         icon: ShieldCheck,
+        permission: 'integrations_admin.view',
+      },
+      {
+        key: 'platform-connect-usage',
+        labelKey: 'nav.platformConnectUsage',
+        to: '/platform/connect/usage',
+        icon: BarChart3,
         permission: 'integrations_admin.view',
       },
       {

@@ -406,6 +406,92 @@ export interface MerchantConnectPolicyPayload {
   blocked_operations?: string[]
 }
 
+/* ------------------------------------------------------------------- usage */
+
+export type ConnectUsagePeriod = '7d' | '30d' | '90d' | 'custom'
+
+export type ConnectUsageStatus = 'success' | 'failed' | 'partial' | 'pending'
+
+/**
+ * Read-only filters for the Connect usage ledger.
+ *
+ * A tenant id is accepted only on the platform surface; the merchant endpoint
+ * resolves the tenant from the authenticated request context. Every amount in
+ * the response is computed by the server from stored rows, never by this client.
+ */
+export interface ConnectUsageQuery {
+  period?: ConnectUsagePeriod
+  from?: string
+  to?: string
+  tenant_id?: number
+  store_id?: number
+  provider?: string
+  operation?: string
+  channel?: string
+  status?: ConnectUsageStatus
+}
+
+export interface ConnectUsageBreakdown {
+  provider?: string
+  operation?: string
+  unit?: string
+  store_id?: number
+  tenant_id?: number
+  tenant_name?: string
+  events: number
+  failures?: number
+  quantity?: number
+  estimated_cost_usd: number
+}
+
+export interface ConnectUsageDailyRow {
+  date: string
+  events: number
+  failures: number
+  estimated_cost_usd: number
+}
+
+export interface ConnectUsageEventRow {
+  id: number
+  occurred_at: string | null
+  tenant_id: number | null
+  store_id: number | null
+  provider: string | null
+  channel: string | null
+  operation: string
+  status: string
+  quantity: number
+  unit: string
+  total_tokens: number
+  estimated_cost: number | null
+  cost_kind: string
+  currency: string
+}
+
+export interface ConnectUsageSummary {
+  period: { from: string; to: string }
+  events: number
+  requests: number
+  successes: number
+  failures: number
+  partial: number
+  pending: number
+  tokens: number
+  estimated_cost_usd: number
+  priced_events: number
+  unpriced_events: number
+  non_usd_events: number
+  unique_tenants: number
+  by_provider: ConnectUsageBreakdown[]
+  by_operation: ConnectUsageBreakdown[]
+  by_unit: ConnectUsageBreakdown[]
+  daily: ConnectUsageDailyRow[]
+  by_store: ConnectUsageBreakdown[]
+  by_tenant: ConnectUsageBreakdown[]
+  recent_events: ConnectUsageEventRow[]
+  cost_is_estimate: boolean
+}
+
 /* ------------------------------------------------------------------ writes */
 
 export interface ConnectProviderPayload {
