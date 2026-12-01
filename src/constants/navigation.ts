@@ -520,6 +520,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         permission: 'integrations_admin.view',
       },
       {
+        key: 'platform-connect-pricing',
+        labelKey: 'nav.platformConnectPricing',
+        to: '/platform/connect/pricing',
+        icon: CircleDollarSign,
+        permission: 'integrations_admin.view',
+      },
+      {
         key: 'platform-integrations',
         labelKey: 'nav.platformIntegrations',
         to: '/platform/integrations',

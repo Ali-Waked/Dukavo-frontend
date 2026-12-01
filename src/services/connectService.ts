@@ -19,6 +19,9 @@ import type {
   ConnectLaunchPolicySnapshot,
   ConnectUsageQuery,
   ConnectUsageSummary,
+  ConnectPricingRule,
+  ConnectPricingRulePayload,
+  ConnectPricingRulesResponse,
   MerchantConnectPolicyPayload,
   MerchantConnectPolicyStatus,
   PlatformConnectDetail,
@@ -291,4 +294,30 @@ export async function savePlatformConnectLinks(
     `${PLATFORM}/providers/${provider}/links`,
     { links },
   )
+}
+
+export async function fetchPlatformConnectPricingRules(params: {
+  provider?: string
+  operation?: string
+  verification_status?: string
+  active?: boolean
+} = {}): Promise<ConnectPricingRulesResponse> {
+  return api.get<ConnectPricingRulesResponse>(`${PLATFORM}/pricing-rules`, params)
+}
+
+export async function createPlatformConnectPricingRule(
+  payload: ConnectPricingRulePayload,
+): Promise<{ rule: ConnectPricingRule }> {
+  return api.post<{ rule: ConnectPricingRule }>(`${PLATFORM}/pricing-rules`, payload)
+}
+
+export async function updatePlatformConnectPricingRule(
+  id: number,
+  payload: Partial<ConnectPricingRulePayload>,
+): Promise<{ rule: ConnectPricingRule }> {
+  return api.patch<{ rule: ConnectPricingRule }>(`${PLATFORM}/pricing-rules/${id}`, payload)
+}
+
+export async function deletePlatformConnectPricingRule(id: number): Promise<void> {
+  return api.delete<void>(`${PLATFORM}/pricing-rules/${id}`)
 }

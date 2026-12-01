@@ -680,3 +680,53 @@ export interface PlatformGuideLinkPayload {
   verification?: 'verified' | 'unverified' | 'blocked'
   last_verified_at?: string | null
 }
+
+/* -------------------------------------------------------------- pricing */
+
+export type ConnectPricingVerificationStatus = 'unknown' | 'unverified' | 'verified'
+
+export interface ConnectPricingRule {
+  id: number
+  provider: string
+  operation: string
+  model: string | null
+  unit: string
+  currency: string
+  unit_price: number | null
+  effective_from: string | null
+  effective_until: string | null
+  source_url: string | null
+  verification_status: ConnectPricingVerificationStatus
+  version: number
+  last_verified_at: string | null
+  is_active: boolean
+  notes: string | null
+  metadata: Record<string, unknown> | null
+  created_by?: { id: number; name: string } | null
+  updated_by?: { id: number; name: string } | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface ConnectPricingRulesResponse {
+  rules: ConnectPricingRule[]
+  statuses: ConnectPricingVerificationStatus[]
+}
+
+export interface ConnectPricingRulePayload {
+  provider: string
+  operation: string
+  model?: string | null
+  unit: string
+  currency?: string
+  unit_price?: number | null
+  effective_from?: string | null
+  effective_until?: string | null
+  source_url?: string | null
+  verification_status?: ConnectPricingVerificationStatus
+  version?: number
+  last_verified_at?: string | null
+  is_active?: boolean
+  notes?: string | null
+  metadata?: Record<string, unknown> | null
+}

@@ -781,6 +781,17 @@ const router = createRouter({
           },
         },
         {
+          path: 'platform/connect/pricing',
+          name: 'platform.connect.pricing',
+          component: () => import('@/pages/platform/connect/PlatformConnectPricingPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'integrations_admin.view',
+            titleKey: 'connect.pricing.title',
+            breadcrumbKey: 'pageTitle.connectCatalogue',
+          },
+        },
+        {
           path: 'platform/connect/:provider',
           name: 'platform.connect.detail',
           component: () => import('@/pages/platform/connect/PlatformConnectDetailPage.vue'),
