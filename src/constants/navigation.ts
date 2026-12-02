@@ -236,6 +236,13 @@ export const TENANT_NAV_GROUPS: NavGroup[] = [
         permission: 'integrations.view',
       },
       {
+        key: 'connect-quota',
+        labelKey: 'nav.connectQuota',
+        to: '/connect/quotas',
+        icon: ShieldCheck,
+        permission: 'integrations.view',
+      },
+      {
         key: 'calendar',
         labelKey: 'nav.calendar',
         to: '/connect/calendar',
@@ -524,6 +531,13 @@ export const PLATFORM_NAV_GROUPS: NavGroup[] = [
         labelKey: 'nav.platformConnectPricing',
         to: '/platform/connect/pricing',
         icon: CircleDollarSign,
+        permission: 'integrations_admin.view',
+      },
+      {
+        key: 'platform-connect-quota',
+        labelKey: 'nav.platformConnectQuota',
+        to: '/platform/connect/quotas',
+        icon: ShieldCheck,
         permission: 'integrations_admin.view',
       },
       {

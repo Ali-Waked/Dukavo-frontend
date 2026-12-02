@@ -19,6 +19,11 @@ import type {
   ConnectLaunchPolicySnapshot,
   ConnectUsageQuery,
   ConnectUsageSummary,
+  ConnectQuotaQuery,
+  ConnectQuotaSettingsPayload,
+  ConnectQuotaSettingsResponse,
+  ConnectQuotaSnapshot,
+  PlatformConnectQuotaQuery,
   ConnectPricingRule,
   ConnectPricingRulePayload,
   ConnectPricingRulesResponse,
@@ -171,6 +176,35 @@ export function exportPlatformConnectUsage(
   query: ConnectUsageQuery = {},
 ): Promise<{ blob: Blob; filename: string }> {
   return downloadConnectUsage(`${PLATFORM}/usage/export`, query, 'platform')
+}
+
+/* ------------------------------------------------------------------ quotas */
+
+/*
+ * Quotas are server-authoritative. The merchant read fixes the tenant from the
+ * request context; only the platform read accepts a tenant id. No function here
+ * accepts a cap, a price, a usage figure or a user id.
+ */
+export async function fetchTenantConnectQuotas(
+  query: ConnectQuotaQuery = {},
+): Promise<ConnectQuotaSnapshot> {
+  return api.get<ConnectQuotaSnapshot>(`${TENANT}/quotas`, { ...query })
+}
+
+export async function fetchPlatformConnectQuotas(
+  query: PlatformConnectQuotaQuery,
+): Promise<ConnectQuotaSnapshot> {
+  return api.get<ConnectQuotaSnapshot>(`${PLATFORM}/quotas`, { ...query })
+}
+
+export async function fetchPlatformConnectQuotaSettings(): Promise<ConnectQuotaSettingsResponse> {
+  return api.get<ConnectQuotaSettingsResponse>(`${PLATFORM}/quota-settings`)
+}
+
+export async function updatePlatformConnectQuotaSettings(
+  payload: ConnectQuotaSettingsPayload,
+): Promise<ConnectQuotaSettingsResponse> {
+  return api.put<ConnectQuotaSettingsResponse>(`${PLATFORM}/quota-settings`, payload)
 }
 
 /* ---------------------------------------------------------------- calendar */

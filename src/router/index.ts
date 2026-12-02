@@ -431,6 +431,12 @@ const router = createRouter({
           meta: { permission: 'integrations.view', titleKey: 'connect.usage.title', breadcrumbKey: 'connect.title' },
         },
         {
+          path: 'connect/quotas',
+          name: 'connect.quotas',
+          component: () => import('@/pages/connect/ConnectQuotaPage.vue'),
+          meta: { permission: 'integrations.view', titleKey: 'connect.quota.title', breadcrumbKey: 'connect.title' },
+        },
+        {
           path: 'connect/calendar',
           name: 'connect.calendar',
           component: () => import('@/pages/connect/CalendarPage.vue'),
@@ -788,6 +794,17 @@ const router = createRouter({
             requiresPlatform: true,
             permission: 'integrations_admin.view',
             titleKey: 'connect.pricing.title',
+            breadcrumbKey: 'pageTitle.connectCatalogue',
+          },
+        },
+        {
+          path: 'platform/connect/quotas',
+          name: 'platform.connect.quotas',
+          component: () => import('@/pages/platform/connect/PlatformConnectQuotaPage.vue'),
+          meta: {
+            requiresPlatform: true,
+            permission: 'integrations_admin.view',
+            titleKey: 'connect.platformQuota.title',
             breadcrumbKey: 'pageTitle.connectCatalogue',
           },
         },

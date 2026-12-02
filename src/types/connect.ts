@@ -492,6 +492,113 @@ export interface ConnectUsageSummary {
   cost_is_estimate: boolean
 }
 
+/* ------------------------------------------------------------------ quotas */
+
+/** One server-resolved cap in the effective Connect quota position. */
+export interface ConnectQuotaCap {
+  limit: number
+  used: number
+  remaining: number | null
+  percent: number | null
+  warning: boolean
+  /** False when this page has no server-known user or store scope to display. */
+  applicable: boolean
+  window: 'day' | 'month' | string
+  scope: 'tenant' | 'user' | 'store' | string
+  metric: 'events' | 'tokens' | 'cost_usd' | string
+  source: 'platform' | 'plan' | string
+}
+
+/**
+ * The current quota position for one tenant and optional store scope.
+ *
+ * Every figure is calculated from server entitlements, platform settings and
+ * the canonical usage ledger. Zero limits mean unlimited; a cost figure is an
+ * operator estimate, never an invoice.
+ */
+export interface ConnectQuotaSnapshot {
+  tenant_id: number
+  store_id: number | null
+  enforcement_enabled: boolean
+  warning_ratio: number
+  reservation_ttl_seconds: number
+  cost_is_estimate: boolean
+  caps: Record<
+    | 'daily_events'
+    | 'daily_tokens'
+    | 'daily_cost_usd'
+    | 'monthly_cost_usd'
+    | 'per_user_daily_events'
+    | 'per_store_daily_events',
+    ConnectQuotaCap
+  >
+  plan_limits: Record<string, unknown> | null
+}
+
+/** The merchant endpoint fixes the tenant from the authenticated context. */
+export interface ConnectQuotaQuery {
+  store_id?: number
+}
+
+/** The platform endpoint may choose a workspace, then validate its store. */
+export interface PlatformConnectQuotaQuery extends ConnectQuotaQuery {
+  tenant_id: number
+}
+
+export type ConnectQuotaSettingField =
+  | 'enforcement_enabled'
+  | 'warning_ratio'
+  | 'reservation_ttl_seconds'
+  | 'default_daily_events'
+  | 'default_daily_tokens'
+  | 'default_daily_cost_usd'
+  | 'default_monthly_cost_usd'
+  | 'default_per_user_daily_events'
+  | 'default_per_store_daily_events'
+
+/** A registered platform configuration row rendered by the quota console. */
+export interface ConnectQuotaSetting {
+  key: string
+  field: ConnectQuotaSettingField
+  category: string
+  group: string | null
+  type: string
+  label: string
+  label_ar: string | null
+  description: string | null
+  description_ar: string | null
+  value: boolean | number | string | null
+  source: string
+  source_label: string
+  configured: boolean
+  editable: boolean
+  is_secret: boolean
+  secret_hint: string | null
+  requires_restart: boolean
+  options: Array<{ value: string; label: string }> | null
+  min: number | null
+  max: number | null
+  max_length: number | null
+  default: boolean | number | string | null
+  env_key: string | null
+}
+
+export interface ConnectQuotaSettingsResponse {
+  settings: ConnectQuotaSetting[]
+}
+
+export interface ConnectQuotaSettingsPayload {
+  enforcement_enabled: boolean
+  warning_ratio: number
+  reservation_ttl_seconds: number
+  default_daily_events: number
+  default_daily_tokens: number
+  default_daily_cost_usd: number
+  default_monthly_cost_usd: number
+  default_per_user_daily_events: number
+  default_per_store_daily_events: number
+}
+
 /* ------------------------------------------------------------------ writes */
 
 export interface ConnectProviderPayload {
