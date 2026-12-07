@@ -14,6 +14,7 @@ import {
   Link2Off,
   MessageSquare,
   Plus,
+  Share2,
   Sparkles,
   type LucideIcon,
 } from '@/components/icons'
@@ -93,6 +94,7 @@ function applyTabFromQuery(): void {
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'messages-square': MessageSquare,
+  'share-2': Share2,
   sparkles: Sparkles,
   calendar: Calendar,
   'credit-card': CreditCard,
