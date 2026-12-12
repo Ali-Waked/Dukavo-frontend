@@ -61,6 +61,10 @@ export const PERMISSIONS = {
     reply: 'conversations.reply',
     assign: 'conversations.assign',
   },
+  social: {
+    reply: 'social.reply',
+    moderate: 'social.moderate',
+  },
   recovery: {
     view: 'recovery.view',
     manage: 'recovery.manage',
