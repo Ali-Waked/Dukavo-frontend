@@ -5,6 +5,8 @@ import {
   logout as logoutRequest,
   fetchSession,
   verifyTwoFactorChallenge,
+  exchangeGoogleTicket,
+  loginWithGoogleCredential,
 } from '@/services/authService'
 import { getTenantSlug, setAccessToken, setTenantSlug } from '@/lib/axiosClient'
 import { resolveAuthDestination } from '@/lib/authDestination'
@@ -13,7 +15,7 @@ import { applyProfileLocale } from '@/lib/localePreference'
 import { applyDisplayPreferences } from '@/lib/displayPreferences'
 import { setActiveCurrency, setPreferredCurrency } from '@/utils/currency'
 import { useUiStore } from '@/stores/uiStore'
-import type { Session, TwoFactorChallenge } from '@/types/auth'
+import type { LoginResponse, Session, TwoFactorChallenge } from '@/types/auth'
 
 /**
  * The signed-in identity, and the boot flow that produces it.
@@ -217,6 +219,53 @@ export const useAuthStore = defineStore('auth', () => {
       loading.value = false
       initialised.value = true
     }
+  }
+
+  /**
+   * Finish Google sign-in after the server has validated the provider.
+   *
+   * Two entry points share this: the browser ticket exchange and a native ID
+   * token. A second factor still wins — Google proves the identity, not the
+   * factor — so a challenge is returned to the caller exactly like password
+   * sign-in.
+   */
+  async function establishGoogleSession(
+    request: () => Promise<LoginResponse>,
+    remember = true,
+  ): Promise<TwoFactorChallenge | null> {
+    loading.value = true
+    try {
+      const result = await request()
+
+      if (result.two_factor_required && result.challenge_token) {
+        return {
+          two_factor_required: true,
+          challenge_token: result.challenge_token,
+          expires_at: result.expires_at ?? '',
+          methods: result.methods ?? ['totp', 'recovery_code'],
+        }
+      }
+
+      if (!result.token) {
+        throw new Error('Google sign-in succeeded without a token.')
+      }
+
+      await establishSession(result.token, remember)
+      return null
+    } finally {
+      loading.value = false
+      initialised.value = true
+    }
+  }
+
+  /** Complete the browser Google flow from the one-time ticket. */
+  function completeGoogleTicket(ticket: string, remember = true): Promise<TwoFactorChallenge | null> {
+    return establishGoogleSession(() => exchangeGoogleTicket(ticket), remember)
+  }
+
+  /** Sign in with a Google ID token supplied by a native client. */
+  function loginWithGoogle(credential: string, remember = true): Promise<TwoFactorChallenge | null> {
+    return establishGoogleSession(() => loginWithGoogleCredential(credential), remember)
   }
 
   /** Exchange a pending challenge for the account's real session. */
@@ -479,6 +528,8 @@ export const useAuthStore = defineStore('auth', () => {
     permissions,
     roles,
     login,
+    completeGoogleTicket,
+    loginWithGoogle,
     completeTwoFactor,
     logout,
     bootstrap,

@@ -10,6 +10,7 @@ import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SettingField from '@/components/platform/settings/SettingField.vue'
 import IntegrationDiagnosticsPanel from '@/components/platform/settings/IntegrationDiagnosticsPanel.vue'
+import AuthenticationSettingsPanel from '@/components/platform/settings/AuthenticationSettingsPanel.vue'
 import { useI18n } from '@/i18n'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
@@ -403,6 +404,8 @@ onBeforeRouteLeave(() => {
       :integration="diagnosticsIntegration"
       :allow-delivery-test="diagnosticsIntegration === 'push'"
     />
+
+    <AuthenticationSettingsPanel v-if="props.category === 'security'" />
 
     <div v-if="loading" class="surface divide-y divide-line">
       <div v-for="index in 5" :key="index" class="flex items-center justify-between gap-6 p-5">

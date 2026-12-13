@@ -169,3 +169,50 @@ export interface SettingsHistoryEntry {
   actor: { id: number; name: string; email: string } | null
   created_at: string | null
 }
+
+/**
+ * Operational facts behind the Authentication & Security settings.
+ *
+ * The editable values come from the Security section itself; this payload adds
+ * what a generic form cannot show: the exact Google callback to register, which
+ * credentials exist, and which email providers can deliver verification mail.
+ * No secret is present.
+ */
+export interface AuthenticationOverview {
+  google: {
+    enabled: boolean
+    client_id: string | null
+    client_id_configured: boolean
+    client_secret_configured: boolean
+    android_client_id_configured: boolean
+    ios_client_id_configured: boolean
+    redirect_uri: string
+    web_origin: string
+  }
+  email_verification: {
+    required: boolean
+    length: number
+    ttl_minutes: number
+    resend_cooldown_seconds: number
+    max_attempts: number
+  }
+  email_providers: Array<{
+    id: number
+    name: string
+    driver: string
+    is_default: boolean
+    configured: boolean
+    health: string | null
+    from_name: string | null
+    from_address: string | null
+    last_success_at: string | null
+    last_error: string | null
+  }>
+}
+
+export interface AuthenticationTestResult {
+  configured: boolean
+  reachable: boolean | null
+  credentials_accepted: boolean | null
+  message: string
+}

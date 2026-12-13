@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watchEffect } from 'vue'
+import { computed, nextTick, onMounted, ref, watchEffect } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { ShieldCheck } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useAuthPageHeader } from '@/composables/useAuthPageHeader'
-import { ApiError } from '@/lib/axiosClient'
+import { ApiError, apiOrigin } from '@/lib/axiosClient'
+import { fetchAuthOptions } from '@/services/authService'
 import { ACCOUNT_STATUS_ROUTE, ONBOARDING_ROUTE, isSafeInternalRedirect } from '@/lib/authDestination'
 import type { TwoFactorChallenge } from '@/types/auth'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -47,8 +48,73 @@ let pendingRemember = true
 const fieldErrors = ref<Record<string, string>>({})
 const formError = ref<string | null>(null)
 
+/** Public capabilities, loaded once before the form is interactive. */
+const googleWebEnabled = ref(false)
+
 const expired = computed(() => route.query.reason === 'expired')
 const loading = computed(() => auth.loading || submitting.value)
+
+/**
+ * The OAuth callback reports a stable reason code in `?error=`. Translate the
+ * ones a person can act on; anything else is a generic provider failure.
+ */
+const googleError = computed(() => {
+  const code = typeof route.query.error === 'string' ? route.query.error : ''
+
+  switch (code) {
+    case '':
+      return null
+    case 'google_sign_in_not_configured':
+    case 'not_configured':
+      return t('auth.googleUnavailable')
+    case 'access_denied':
+      return t('auth.googleCancelled')
+    case 'account_suspended':
+      return t('auth.accountSuspended')
+    case 'google_account_already_linked':
+      return t('auth.googleAlreadyLinked')
+    default:
+      return t('auth.googleFailed')
+  }
+})
+
+onMounted(async () => {
+  // A Google sign-in that still owes its second factor leaves the challenge
+  // here rather than in the URL, so the token never enters browser history.
+  const stored = sessionStorage.getItem('dukavo.google.challenge')
+  if (stored) {
+    sessionStorage.removeItem('dukavo.google.challenge')
+    try {
+      challenge.value = JSON.parse(stored) as TwoFactorChallenge
+    } catch {
+      // A malformed hand-off is ignored; the password form is still available.
+    }
+  }
+
+  try {
+    const options = await fetchAuthOptions()
+    googleWebEnabled.value = options.google.enabled && options.google.web_enabled
+  } catch {
+    // An unavailable capability endpoint only hides the optional provider; the
+    // password form remains fully usable.
+    googleWebEnabled.value = false
+  }
+})
+
+/**
+ * Start the server-owned Google flow.
+ *
+ * The browser leaves the SPA entirely; the callback returns to
+ * `/auth/google/callback` with a one-time ticket. The requested redirect is
+ * re-validated server-side before it is stored against the OAuth state.
+ */
+function chooseGoogle(): void {
+  const requested = route.query.redirect
+  const redirect = isSafeInternalRedirect(requested) ? requested : '/'
+  window.location.assign(
+    `${apiOrigin}/api/v1/auth/google/redirect?redirect=${encodeURIComponent(redirect)}`,
+  )
+}
 
 watchEffect(() => {
   setHeader({
@@ -240,12 +306,15 @@ function backToPassword(): void {
 
 <template>
   <div class="space-y-5">
-    <!-- Social sign-in is an opt-in slot; no OAuth connector exists yet. -->
-    <SocialAuth />
+    <!-- Google is offered only when the server says the provider is live. -->
+    <SocialAuth v-if="!challenge" :enabled="googleWebEnabled" @choose="chooseGoogle" />
 
     <!-- Reserves its height so a rejected sign-in never moves the fields. -->
     <div class="min-h-12">
-      <BaseAlert v-if="formError" tone="danger" class="w-full" role="alert">
+      <BaseAlert v-if="googleError && !challenge" tone="danger" class="w-full" role="alert">
+        {{ googleError }}
+      </BaseAlert>
+      <BaseAlert v-else-if="formError" tone="danger" class="w-full" role="alert">
         {{ formError }}
       </BaseAlert>
       <BaseAlert v-else-if="expired && !challenge" tone="warning" class="w-full">

@@ -1,5 +1,7 @@
 import { api } from '@/lib/axiosClient'
 import type {
+  AuthenticationOverview,
+  AuthenticationTestResult,
   ConfigurationValue,
   FirebaseTestResult,
   IntegrationHealth,
@@ -83,6 +85,16 @@ export async function testFirebaseNotification(payload: {
   body?: string
 }): Promise<FirebaseTestResult> {
   return api.post<FirebaseTestResult>(`${BASE}/firebase/test`, payload)
+}
+
+/** Operational facts for the authentication settings, without any secret. */
+export function fetchAuthenticationOverview(): Promise<AuthenticationOverview> {
+  return api.get<AuthenticationOverview>(`${BASE}/authentication`)
+}
+
+/** Probe the stored Google client credentials against Google's token endpoint. */
+export function testAuthenticationProvider(): Promise<AuthenticationTestResult> {
+  return api.post<AuthenticationTestResult>(`${BASE}/authentication/test`)
 }
 
 export async function fetchSettingsHistory(

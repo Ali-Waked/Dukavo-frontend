@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   CheckCircle2,
   CreditCard,
@@ -67,6 +67,7 @@ import { statusTone } from '@/utils/status'
 
 const { t, locale, dir } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { setHeader } = useAuthPageHeader()
 const { draft, save: saveDraft, clear: clearDraft } = useRegistrationDraft()
@@ -487,6 +488,19 @@ async function submit(): Promise<void> {
     result.value = created
     liveStatus.value = created
     clearDraft()
+
+    // Registration is not activation. When the server issued a code, the
+    // visitor continues on the verification screen with the address already
+    // filled in; the workspace status stays visible after verification.
+    if (created.verification?.required && created.verification.sent) {
+      toast.success(t('register.codeSent'))
+      await router.replace({
+        name: 'auth.verify-email',
+        query: { email: form.email.trim().toLowerCase(), from: 'register' },
+      })
+      return
+    }
+
     changeStep(5)
     toast.success(t('register.successTitle'))
     void refreshStatus().then(() => startStatusPolling())

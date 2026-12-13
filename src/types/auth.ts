@@ -129,6 +129,44 @@ export interface LoginPayload {
   password: string
 }
 
+/**
+ * Public authentication capabilities, as `/auth/options` describes them.
+ *
+ * Only public values appear here: the provider switch, the OAuth client ID a
+ * browser needs, and verification policy. The client secret never leaves the
+ * server.
+ */
+export interface AuthOptions {
+  google: {
+    enabled: boolean
+    web_enabled: boolean
+    client_id: string | null
+    android_client_id?: string | null
+    ios_client_id?: string | null
+    redirect_uri: string
+  }
+  email_verification: {
+    required: boolean
+    length: number
+    ttl_minutes: number
+    resend_cooldown_seconds: number
+    max_attempts: number
+  }
+}
+
+export interface EmailVerificationResult {
+  already_verified: boolean
+  user: {
+    id: number
+    name: string
+    email: string
+    status: string
+    email_verified_at: string | null
+  }
+  tenant: { id: number; name: string; slug: string } | null
+  lifecycle: Record<string, unknown> | null
+}
+
 export interface TwoFactorChallengePayload {
   challenge_token: string
   code?: string

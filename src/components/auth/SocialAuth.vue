@@ -4,10 +4,11 @@ import { useI18n } from '@/i18n'
 /**
  * Optional social sign-in slot.
  *
- * There is no OAuth connector in the application yet, so `enabled` defaults to
- * false and the component renders nothing. Turning it on shows the button and
- * divider only; a page decides what to do with the emitted provider. No request
- * is made from here and no integration is implied by rendering the slot.
+ * `enabled` defaults to false, so the component renders nothing unless the page
+ * has confirmed the provider is available. When enabled it shows the button and
+ * divider only; the page owns the emitted provider and starts the server-side
+ * redirect. No request is made from here and no integration is implied by
+ * rendering the slot.
  */
 
 withDefaults(defineProps<{ enabled?: boolean }>(), { enabled: false })

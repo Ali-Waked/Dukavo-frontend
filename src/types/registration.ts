@@ -84,6 +84,14 @@ export interface RegistrationStatus {
 
 export interface RegistrationResult extends RegistrationStatus {
   status_path: string
+  /** Present when the server issued an email verification code. */
+  verification?: {
+    required: boolean
+    sent: boolean
+    expires_in_seconds: number
+    resend_after_seconds: number
+    code_length: number
+  }
 }
 
 export interface VerifyEmailResult {

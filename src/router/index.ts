@@ -12,6 +12,7 @@ import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import MarketingLayout from '@/layouts/MarketingLayout.vue'
 
 import LoginPage from '@/pages/auth/LoginPage.vue'
+import GoogleCallbackPage from '@/pages/auth/GoogleCallbackPage.vue'
 import RegisterPage from '@/pages/auth/RegisterPage.vue'
 import RegistrationStatusPage from '@/pages/auth/RegistrationStatusPage.vue'
 import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage.vue'
@@ -212,6 +213,12 @@ const router = createRouter({
       meta: { guest: true, layout: 'auth', noindex: true },
       children: [
         { path: 'login', name: 'auth.login', component: LoginPage, meta: { titleKey: 'pageTitle.signIn' } },
+        {
+          path: 'auth/google/callback',
+          name: 'auth.google-callback',
+          component: GoogleCallbackPage,
+          meta: { titleKey: 'pageTitle.signIn' },
+        },
         {
           path: 'register',
           name: 'auth.register',
