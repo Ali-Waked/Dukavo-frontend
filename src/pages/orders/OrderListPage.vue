@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Eye, ListFilter, MoreHorizontal, ShoppingCart } from '@/components/icons'
+import { Eye, ListFilter, MoreHorizontal, Plus, RefreshCw, ShoppingCart } from '@/components/icons'
 import { useI18n } from '@/i18n'
+import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
@@ -16,7 +17,9 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { fetchOrders } from '@/services/orderService'
+import { fetchStores } from '@/services/storeService'
 import type { Order } from '@/types/commerce'
+import type { Store } from '@/types/catalogue'
 import type { Paginated } from '@/types/api'
 import type { OrderStatus } from '@/types/enums'
 import { statusTone } from '@/utils/status'
@@ -25,9 +28,10 @@ import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
 /**
  * Order list.
  *
- * Read-only by design: an order is born from a cart, never from an empty form,
- * so there is no create button and nothing on this screen mutates a record —
- * the row menu hands the user to the detail page, where the workflow lives.
+ * The list itself never mutates a record: the row menu hands the user to the
+ * detail page, where payment and fulfilment workflow lives. A merchant can
+ * still create an order manually (phone order, walk-in) through the dedicated
+ * create screen, which is the only place that posts a new order.
  *
  * The date range is sent only when both ends are filled. The endpoint treats
  * `from` and `until` as a pair, and a half range would quietly widen the window
@@ -37,14 +41,26 @@ import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
  */
 
 const { t } = useI18n()
+const { store: auth } = useAuth()
 
 const PER_PAGE = 15
 
 const query = ref('')
 const status = ref('')
+const storeId = ref('')
 const dateFrom = ref('')
 const dateUntil = ref('')
 const page = ref(1)
+
+const canCreate = computed(() => auth.can('orders.create'))
+
+const stores = ref<Store[]>([])
+const storesLoading = ref(false)
+
+const storeOptions = computed(() => [
+  { value: '', label: t('filter.anyStore') },
+  ...stores.value.map((entry) => ({ value: String(entry.id), label: entry.name })),
+])
 
 const debouncedQuery = useDebounce(query, 300)
 
@@ -57,6 +73,7 @@ const hasFilters = computed(
   () =>
     query.value !== '' ||
     status.value !== '' ||
+    storeId.value !== '' ||
     dateFrom.value !== '' ||
     dateUntil.value !== '',
 )
@@ -108,6 +125,7 @@ async function load(): Promise<void> {
       per_page: PER_PAGE,
       search: debouncedQuery.value || undefined,
       status: status.value ? (status.value as OrderStatus) : undefined,
+      store_id: storeId.value ? Number(storeId.value) : undefined,
       ...dateRange.value,
     })
     if (id !== requestId) return
@@ -131,7 +149,7 @@ watch(debouncedQuery, () => {
   void load()
 })
 
-watch([status, dateFrom, dateUntil], () => {
+watch([status, storeId, dateFrom, dateUntil], () => {
   page.value = 1
   void load()
 })
@@ -141,21 +159,49 @@ watch(page, () => void load())
 function clearFilters(): void {
   query.value = ''
   status.value = ''
+  storeId.value = ''
   dateFrom.value = ''
   dateUntil.value = ''
   page.value = 1
   void load()
 }
 
-onMounted(load)
+async function loadStores(): Promise<void> {
+  storesLoading.value = true
+  try {
+    stores.value = await fetchStores()
+  } catch {
+    // A store filter that cannot load must not block the order list itself;
+    // the dedicated fetch error above already reports transport failures.
+    stores.value = []
+  } finally {
+    storesLoading.value = false
+  }
+}
+
+onMounted(() => {
+  void loadStores()
+  void load()
+})
 </script>
 
 <template>
   <div class="space-y-5">
-    <PageHeader :title="t('orders.title')" :description="t('orders.subtitle')" />
+    <PageHeader :title="t('orders.title')" :description="t('orders.subtitle')">
+      <template v-if="canCreate" #actions>
+        <BaseButton :icon="Plus" :to="{ name: 'orders.create' }">
+          {{ t('orders.create') }}
+        </BaseButton>
+      </template>
+    </PageHeader>
 
-    <BaseAlert v-if="error" tone="danger" dismissible @dismiss="error = null">
-      {{ error }}
+    <BaseAlert v-if="error" tone="danger" :title="t('error.title')">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span>{{ error }}</span>
+        <BaseButton size="sm" variant="secondary" :icon="RefreshCw" @click="load">
+          {{ t('action.retry') }}
+        </BaseButton>
+      </div>
     </BaseAlert>
 
     <!-- Filters -->
@@ -173,6 +219,15 @@ onMounted(load)
         class="w-44"
         :label="t('orders.filterStatus')"
         :options="statusOptions"
+      />
+
+      <BaseSelect
+        v-if="stores.length > 1"
+        v-model="storeId"
+        class="w-48"
+        :label="t('orders.filterStore')"
+        :options="storeOptions"
+        :loading="storesLoading"
       />
 
       <BaseInput

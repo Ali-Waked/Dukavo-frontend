@@ -1,6 +1,6 @@
 import { api } from '@/lib/axiosClient'
 import type { Paginated } from '@/types/api'
-import type { OrderStatus, PaymentStatus } from '@/types/enums'
+import type { OrderStatus, PaymentMethod, PaymentStatus } from '@/types/enums'
 import type { Order } from '@/types/commerce'
 
 /**
@@ -29,13 +29,17 @@ export interface OrderPayload {
   store_id?: number | null
   customer_name?: string | null
   customer_phone?: string | null
+  customer_email?: string | null
+  payment_method?: PaymentMethod | null
+  currency?: string | null
+  idempotency_key?: string | null
   notes?: string | null
   shipping_address?: Record<string, unknown> | null
+  /** A create is refused without at least one line; the server prices them. */
   items?: Array<{
     product_id?: number | null
-    product_variant_id: number
+    product_variant_id?: number | null
     quantity: number
-    unit_price?: number
   }>
 }
 
@@ -49,8 +53,22 @@ export interface OrderTransitions {
 export interface TransitionPayload {
   status: OrderStatus
   note?: string | null
-  /** Setting this to `paid` also marks the order paid in the same call. */
+  /** Required when moving to `shipped`; shown to the customer on tracking. */
+  carrier?: string | null
+  tracking_number?: string | null
+  /** Optionally settle or refund the order in the same call. */
   payment_status?: PaymentStatus
+  payment_amount?: number | null
+  payment_reference?: string | null
+  payment_note?: string | null
+}
+
+export interface RecordPaymentPayload {
+  payment_status: PaymentStatus
+  /** The money received *now*, required for a partial payment. */
+  payment_amount?: number | null
+  payment_reference?: string | null
+  payment_note?: string | null
 }
 
 export function fetchOrders(params: OrderListParams = {}): Promise<Paginated<Order>> {
@@ -70,8 +88,12 @@ export function fetchTransitions(id: number): Promise<OrderTransitions> {
   return api.get<OrderTransitions>(`/tenant/orders/${id}/transitions`)
 }
 
-export function createOrder(payload: OrderPayload): Promise<Order> {
-  return api.post<Order>('/tenant/orders', payload)
+export function createOrder(payload: OrderPayload, idempotencyKey?: string): Promise<Order> {
+  return api.post<Order>(
+    '/tenant/orders',
+    payload,
+    idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+  )
 }
 
 export function updateOrder(id: number, payload: Partial<OrderPayload>): Promise<Order> {
@@ -82,6 +104,15 @@ export function transitionOrder(id: number, payload: TransitionPayload): Promise
   return api.post<Order>(`/tenant/orders/${id}/transition`, payload)
 }
 
+/** Change the payment state without touching fulfilment or stock. */
+export function recordOrderPayment(id: number, payload: RecordPaymentPayload): Promise<Order> {
+  return api.post<Order>(`/tenant/orders/${id}/payment`, payload)
+}
+
+/**
+ * Cancel an order. The endpoint is a DELETE, but the server never deletes the
+ * row: it performs the cancel transition so stock and history stay correct.
+ */
 export function deleteOrder(id: number): Promise<void> {
   return api.delete<void>(`/tenant/orders/${id}`)
 }

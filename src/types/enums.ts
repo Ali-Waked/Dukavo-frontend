@@ -41,6 +41,7 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled'
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'refunded'
+export type PaymentMethod = 'cod' | 'bank_transfer' | 'online'
 export type CartStatus =
   | 'draft'
   | 'pending_confirmation'

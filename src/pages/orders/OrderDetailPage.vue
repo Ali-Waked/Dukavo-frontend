@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, RefreshCw, Trash2 } from '@/components/icons'
+import { RouterLink, useRoute } from 'vue-router'
+import { ArrowLeftRight, Banknote, RefreshCw, XCircle } from '@/components/icons'
 import { useI18n } from '@/i18n'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
@@ -11,18 +11,20 @@ import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import {
-  deleteOrder,
   fetchOrder,
   fetchTransitions,
+  recordOrderPayment,
   transitionOrder,
   type OrderTransitions,
 } from '@/services/orderService'
 import type { Order } from '@/types/commerce'
-import type { OrderStatus } from '@/types/enums'
+import type { OrderStatus, PaymentStatus } from '@/types/enums'
 import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
 
@@ -39,7 +41,6 @@ import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
  */
 
 const route = useRoute()
-const router = useRouter()
 const { t, tDynamic } = useI18n()
 const { store: auth } = useAuth()
 const toast = useToast()
@@ -50,7 +51,6 @@ const error = ref<string | null>(null)
 const notFound = ref(false)
 
 const canUpdate = computed(() => auth.can('orders.update'))
-const canDelete = computed(() => auth.can('orders.delete'))
 const canViewCustomers = computed(() => auth.can('customers.view'))
 
 const orderNumber = computed(() =>
@@ -59,6 +59,19 @@ const orderNumber = computed(() =>
 
 const items = computed(() => order.value?.items ?? [])
 const history = computed(() => order.value?.status_history ?? [])
+const paymentHistory = computed(() => order.value?.payment_history ?? [])
+
+const canCancel = computed(() => {
+  const current = order.value
+  if (!current) return false
+  return canUpdate.value && (current.is_cancellable ?? !['cancelled', 'delivered'].includes(current.status))
+})
+
+const paymentMethodLabel = computed(() => {
+  const method = order.value?.payment_method
+  if (!method) return '—'
+  return t(`orders.paymentMethod.${method}` as Parameters<typeof t>[0])
+})
 
 /* ------------------------------------------------------------- transition */
 
@@ -66,11 +79,15 @@ const transitionOpen = ref(false)
 const transitions = ref<OrderTransitions | null>(null)
 const transitionStatus = ref('')
 const transitionNote = ref('')
+const transitionCarrier = ref('')
+const transitionTracking = ref('')
 const transitionError = ref<string | null>(null)
 const loadingTransitions = ref(false)
 const transitioning = ref(false)
 
 const allowedStatuses = computed(() => transitions.value?.allowed ?? [])
+
+const showShipmentFields = computed(() => transitionStatus.value === 'shipped')
 
 const canTransition = computed(
   () =>
@@ -80,10 +97,60 @@ const canTransition = computed(
     transitions.value !== null,
 )
 
-/* ----------------------------------------------------------------- delete */
+/* ---------------------------------------------------------------- payment */
 
-const confirmingDelete = ref(false)
-const deleting = ref(false)
+const paymentOpen = ref(false)
+const paymentStatus = ref<string>('paid')
+const paymentAmount = ref('')
+const paymentReference = ref('')
+const paymentNote = ref('')
+const paymentError = ref<string | null>(null)
+const recordingPayment = ref(false)
+
+const paymentOptions = computed(() => {
+  const current = order.value?.payment_status
+  const options: Array<{ value: PaymentStatus; label: string }> = []
+  const candidates: PaymentStatus[] = ['unpaid', 'partially_paid', 'paid', 'refunded']
+
+  for (const status of candidates) {
+    // Offering a move the state machine will refuse would only produce a 422.
+    if (!canMovePayment(current, status)) continue
+    options.push({
+      value: status,
+      label: t(`status.payment.${status}` as Parameters<typeof t>[0]),
+    })
+  }
+
+  return options
+})
+
+const needsPaymentAmount = computed(() => paymentStatus.value === 'partially_paid')
+
+const canRecordPayment = computed(
+  () =>
+    paymentOpen.value &&
+    !recordingPayment.value &&
+    paymentOptions.value.length > 0 &&
+    (!needsPaymentAmount.value || Number(paymentAmount.value) > 0),
+)
+
+/**
+ * Mirror of the server payment state machine, so the dialog only lists legal
+ * moves. The server remains the authority; this merely avoids an obvious 422.
+ */
+function canMovePayment(from: PaymentStatus | undefined, to: PaymentStatus): boolean {
+  if (!from || from === to) return from !== to && to === 'paid'
+  if (from === 'refunded') return false
+  if (from === 'unpaid') return to === 'partially_paid' || to === 'paid'
+  if (from === 'partially_paid') return to === 'unpaid' || to === 'paid' || to === 'refunded'
+  if (from === 'paid') return to === 'unpaid' || to === 'refunded'
+  return false
+}
+
+/* ----------------------------------------------------------------- cancel */
+
+const confirmingCancel = ref(false)
+const cancelling = ref(false)
 
 /* -------------------------------------------------------------- addresses */
 
@@ -165,6 +232,8 @@ async function openTransition(): Promise<void> {
   transitions.value = null
   transitionStatus.value = ''
   transitionNote.value = ''
+  transitionCarrier.value = current.shipping_carrier ?? ''
+  transitionTracking.value = current.tracking_number ?? ''
   transitionError.value = null
   loadingTransitions.value = true
 
@@ -191,6 +260,8 @@ async function submitTransition(): Promise<void> {
     await transitionOrder(current.id, {
       status: next,
       note: transitionNote.value.trim() || null,
+      carrier: next === 'shipped' ? transitionCarrier.value.trim() || null : null,
+      tracking_number: next === 'shipped' ? transitionTracking.value.trim() || null : null,
     })
 
     const label =
@@ -209,22 +280,76 @@ async function submitTransition(): Promise<void> {
   }
 }
 
-/* ----------------------------------------------------------------- delete */
+/* ---------------------------------------------------------------- payment */
 
-async function confirmDelete(): Promise<void> {
+function openPayment(): void {
   const current = order.value
   if (!current) return
 
-  deleting.value = true
+  // Default to full settlement when it is legal; otherwise start on the first
+  // move the state machine actually allows. A blank or illegal starting value
+  // would make the dialog look broken.
+  const options = paymentOptions.value
+  paymentStatus.value = options.some((option) => option.value === 'paid')
+    ? 'paid'
+    : (options[0]?.value ?? 'paid')
+  paymentAmount.value = ''
+  paymentReference.value = ''
+  paymentNote.value = ''
+  paymentError.value = null
+  paymentOpen.value = true
+}
+
+function closePayment(): void {
+  paymentOpen.value = false
+}
+
+async function submitPayment(): Promise<void> {
+  const current = order.value
+  if (!current) return
+
+  recordingPayment.value = true
+  paymentError.value = null
+
   try {
-    await deleteOrder(current.id)
-    toast.success(t('orders.deleted'))
-    confirmingDelete.value = false
-    await router.push({ name: 'orders.index' })
+    await recordOrderPayment(current.id, {
+      payment_status: paymentStatus.value as PaymentStatus,
+      payment_amount: paymentStatus.value === 'partially_paid' ? Number(paymentAmount.value) : null,
+      payment_reference: paymentReference.value.trim() || null,
+      payment_note: paymentNote.value.trim() || null,
+    })
+
+    toast.success(t('orders.paymentRecorded'))
+    closePayment()
+    await load()
+  } catch (caught) {
+    paymentError.value = messageOf(caught)
+  } finally {
+    recordingPayment.value = false
+  }
+}
+
+/* ----------------------------------------------------------------- cancel */
+
+/**
+ * Cancel is a workflow, not a delete: the row, its stock movements and its
+ * history are the audit trail. The backend refuses an already-final order, so
+ * the button is only offered while the order can still be cancelled.
+ */
+async function confirmCancel(): Promise<void> {
+  const current = order.value
+  if (!current) return
+
+  cancelling.value = true
+  try {
+    await transitionOrder(current.id, { status: 'cancelled' })
+    toast.success(t('orders.cancelled'))
+    confirmingCancel.value = false
+    await load()
   } catch (caught) {
     toast.error(caught instanceof ApiError && caught.message ? caught.message : t('error.title'))
   } finally {
-    deleting.value = false
+    cancelling.value = false
   }
 }
 
@@ -280,12 +405,16 @@ onMounted(() => void load())
             {{ t('orders.backToList') }}
           </BaseButton>
 
+          <BaseButton v-if="canUpdate" variant="secondary" :icon="Banknote" @click="openPayment">
+            {{ t('orders.recordPayment') }}
+          </BaseButton>
+
           <BaseButton v-if="canUpdate" variant="secondary" :icon="ArrowLeftRight" @click="openTransition">
             {{ t('orders.transitionTitle') }}
           </BaseButton>
 
-          <BaseButton v-if="canDelete" variant="danger" :icon="Trash2" @click="confirmingDelete = true">
-            {{ t('action.delete') }}
+          <BaseButton v-if="canCancel" variant="danger" :icon="XCircle" @click="confirmingCancel = true">
+            {{ t('orders.cancelOrder') }}
           </BaseButton>
         </template>
       </PageHeader>
@@ -385,7 +514,54 @@ onMounted(() => void load())
                   {{ formatCurrency(order.grand_total, order.currency) }}
                 </dd>
               </div>
+
+              <div class="flex items-center justify-between gap-4 text-sm">
+                <dt class="text-muted">{{ t('orders.amountPaid') }}</dt>
+                <dd class="tabular-nums text-ink">{{ formatCurrency(order.amount_paid, order.currency) }}</dd>
+              </div>
+
+              <div class="flex items-center justify-between gap-4 text-sm">
+                <dt class="text-muted">{{ t('orders.amountDue') }}</dt>
+                <dd class="font-semibold tabular-nums text-ink">
+                  {{ formatCurrency(order.amount_due, order.currency) }}
+                </dd>
+              </div>
             </dl>
+          </section>
+
+          <!-- Payment history -->
+          <section class="surface p-5" :aria-label="t('orders.paymentHistory')">
+            <h2 class="text-h4 font-semibold text-ink">{{ t('orders.paymentHistory') }}</h2>
+
+            <ol v-if="paymentHistory.length > 0" class="mt-4 space-y-4">
+              <li
+                v-for="(entry, index) in paymentHistory"
+                :key="entry.id ?? index"
+                class="border-s-2 border-line ps-4"
+              >
+                <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                  <span>{{ entry.from_status_label ?? '—' }} → {{ entry.to_status_label ?? entry.to_status }}</span>
+                  <span v-if="entry.amount !== null && entry.amount !== undefined" class="tabular-nums">
+                    {{ formatCurrency(entry.amount, order.currency) }}
+                  </span>
+                </p>
+
+                <p v-if="entry.reference" class="mt-1 text-caption text-subtle">
+                  {{ t('orders.paymentReferenceLabel', { reference: entry.reference }) }}
+                </p>
+
+                <p v-if="entry.note" class="mt-1 whitespace-pre-wrap text-sm text-muted">
+                  {{ entry.note }}
+                </p>
+
+                <p class="mt-1 text-caption text-subtle">
+                  {{ formatDateTime(entry.created_at) }}
+                  <template v-if="entry.user"> · {{ entry.user.name }}</template>
+                </p>
+              </li>
+            </ol>
+
+            <p v-else class="mt-4 text-sm text-muted">{{ t('orders.paymentHistoryEmpty') }}</p>
           </section>
 
           <!-- Status history -->
@@ -443,6 +619,13 @@ onMounted(() => void load())
                 </dd>
               </div>
 
+              <div v-if="order.payment_method">
+                <dt class="text-caption font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('orders.paymentMethod') }}
+                </dt>
+                <dd class="mt-1 text-sm text-ink">{{ paymentMethodLabel }}</dd>
+              </div>
+
               <div>
                 <dt class="text-caption font-semibold uppercase tracking-wide text-subtle">
                   {{ t('orders.placedAt') }}
@@ -457,6 +640,34 @@ onMounted(() => void load())
                   {{ t('common.store') }}
                 </dt>
                 <dd class="mt-1 text-sm text-ink">{{ order.store.name }}</dd>
+              </div>
+
+              <div v-if="order.shipped_at">
+                <dt class="text-caption font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('orders.shippedAt') }}
+                </dt>
+                <dd class="mt-1 text-sm text-ink">{{ formatDateTime(order.shipped_at) }}</dd>
+              </div>
+
+              <div v-if="order.delivered_at">
+                <dt class="text-caption font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('orders.deliveredAt') }}
+                </dt>
+                <dd class="mt-1 text-sm text-ink">{{ formatDateTime(order.delivered_at) }}</dd>
+              </div>
+
+              <div v-if="order.shipping_carrier">
+                <dt class="text-caption font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('orders.carrier') }}
+                </dt>
+                <dd class="mt-1 text-sm text-ink">{{ order.shipping_carrier }}</dd>
+              </div>
+
+              <div v-if="order.tracking_number">
+                <dt class="text-caption font-semibold uppercase tracking-wide text-subtle">
+                  {{ t('orders.trackingNumber') }}
+                </dt>
+                <dd class="mt-1 break-all text-sm text-ink">{{ order.tracking_number }}</dd>
               </div>
 
               <div v-if="order.notes" class="sm:col-span-2">
@@ -564,6 +775,21 @@ onMounted(() => void load())
           </label>
         </fieldset>
 
+        <template v-if="showShipmentFields">
+          <BaseInput
+            v-model="transitionCarrier"
+            :label="t('orders.carrier')"
+            :placeholder="t('orders.carrierPlaceholder')"
+            :hint="t('orders.carrierHint')"
+          />
+
+          <BaseInput
+            v-model="transitionTracking"
+            :label="t('orders.trackingNumber')"
+            :placeholder="t('orders.trackingPlaceholder')"
+          />
+        </template>
+
         <BaseTextarea
           v-model="transitionNote"
           :label="t('orders.transitionNote')"
@@ -581,23 +807,76 @@ onMounted(() => void load())
       </template>
     </BaseModal>
 
-    <!-- Delete confirmation -->
+    <!-- Record payment -->
     <BaseModal
-      :open="confirmingDelete"
-      :title="t('orders.deleteTitle')"
+      :open="paymentOpen"
+      :title="t('orders.paymentTitle')"
+      @close="closePayment"
+    >
+      <div class="space-y-4">
+        <BaseAlert v-if="paymentError" tone="danger" dismissible @dismiss="paymentError = null">
+          {{ paymentError }}
+        </BaseAlert>
+
+        <BaseSelect
+          v-model="paymentStatus"
+          :label="t('orders.paymentStatus')"
+          :options="paymentOptions"
+        />
+
+        <BaseInput
+          v-if="needsPaymentAmount"
+          v-model="paymentAmount"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="0.01"
+          :label="t('orders.paymentAmount')"
+          :hint="t('orders.paymentAmountHint', {
+            due: formatCurrency(order?.amount_due ?? 0, order?.currency ?? ''),
+          })"
+        />
+
+        <BaseInput
+          v-model="paymentReference"
+          :label="t('orders.paymentReference')"
+          :hint="t('orders.paymentReferenceHint')"
+        />
+
+        <BaseTextarea
+          v-model="paymentNote"
+          :label="t('orders.paymentNote')"
+          :rows="3"
+        />
+      </div>
+
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="recordingPayment" @click="closePayment">
+          {{ t('action.cancel') }}
+        </BaseButton>
+        <BaseButton :loading="recordingPayment" :disabled="!canRecordPayment" @click="submitPayment">
+          {{ t('action.confirm') }}
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <!-- Cancel confirmation -->
+    <BaseModal
+      :open="confirmingCancel"
+      :title="t('orders.cancelTitle')"
       size="sm"
-      @close="confirmingDelete = false"
+      @close="confirmingCancel = false"
     >
       <p class="text-sm text-muted">
-        {{ t('orders.deleteBody', { number: order?.order_number ?? '' }) }}
+        {{ t('orders.cancelBody', { number: order?.order_number ?? '' }) }}
       </p>
 
       <template #footer>
-        <BaseButton variant="secondary" :disabled="deleting" @click="confirmingDelete = false">
-          {{ t('action.cancel') }}
+        <BaseButton variant="secondary" :disabled="cancelling" @click="confirmingCancel = false">
+          {{ t('orders.keepOrder') }}
         </BaseButton>
-        <BaseButton variant="danger" :loading="deleting" @click="confirmDelete">
-          {{ t('action.delete') }}
+        <BaseButton variant="danger" :loading="cancelling" @click="confirmCancel">
+          {{ t('orders.cancelOrder') }}
         </BaseButton>
       </template>
     </BaseModal>

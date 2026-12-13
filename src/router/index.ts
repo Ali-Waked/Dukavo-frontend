@@ -355,6 +355,12 @@ const router = createRouter({
           meta: { permission: 'orders.view', titleKey: 'orders.title' },
         },
         {
+          path: 'orders/new',
+          name: 'orders.create',
+          component: () => import('@/pages/orders/OrderCreatePage.vue'),
+          meta: { permission: 'orders.create', titleKey: 'pageTitle.orderCreate', breadcrumbKey: 'orders.title' },
+        },
+        {
           path: 'orders/:orderNumber',
           name: 'orders.show',
           component: () => import('@/pages/orders/OrderDetailPage.vue'),
