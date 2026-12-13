@@ -2,6 +2,7 @@ import type { MessageKey } from '@/i18n'
 import type { LucideIcon } from '@/components/icons'
 import {
   Activity,
+  ArrowLeftRight,
   BarChart3,
   Bot,
   Boxes,
@@ -125,6 +126,13 @@ export const TENANT_NAV_GROUPS: NavGroup[] = [
         to: '/orders',
         icon: ShoppingCart,
         permission: 'orders.view',
+      },
+      {
+        key: 'returns',
+        labelKey: 'nav.returns',
+        to: '/returns',
+        icon: ArrowLeftRight,
+        permission: 'returns.view',
       },
       {
         key: 'recovery',

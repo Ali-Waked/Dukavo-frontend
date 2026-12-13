@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   ArrowLeft,
+  ArrowLeftRight,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -18,18 +19,34 @@ import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSkeleton from '@/components/ui/BaseSkeleton.vue'
+import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { useI18n } from '@/i18n'
 import { useSeo } from '@/composables/useSeo'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
-import { fetchPublicOrder, retryPublicOrderPayment } from '@/services/storefrontService'
+import {
+  createPublicReturn,
+  fetchPublicOrder,
+  fetchPublicProducts,
+  fetchPublicReturnEligibility,
+  fetchPublicReturns,
+  retryPublicOrderPayment,
+} from '@/services/storefrontService'
 import { useStorefrontStore } from '@/stores/storefrontStore'
 import { listTrackedOrders, rememberTrackedOrder } from '@/utils/storefrontOrders'
-import { formatCurrency, formatDateTime } from '@/utils/format'
+import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
 import { statusTone } from '@/utils/status'
-import type { PublicOrder, PublicOrderPayment } from '@/types/storefront'
+import type {
+  PublicOrder,
+  PublicOrderPayment,
+  PublicProduct,
+  PublicReturn,
+  PublicReturnEligibility,
+  PublicReturnEligibilityLine,
+} from '@/types/storefront'
 
 /**
  * One order, addressed by its tracking token.
@@ -112,6 +129,224 @@ const contactChannels = computed(() => {
   ].filter((channel) => Boolean(channel.href && channel.label))
 })
 
+/* --------------------------------------------------------------- returns */
+
+const returns = ref<PublicReturn[]>([])
+const returnEligibility = ref<PublicReturnEligibility | null>(null)
+const returnsLoading = ref(false)
+const returnsError = ref<string | null>(null)
+
+const returnFormOpen = ref(false)
+const returnResolution = ref<string>('refund')
+const returnReason = ref<string>('damaged')
+const returnDescription = ref('')
+const returnQuantities = ref<Record<number, number>>({})
+const returnReplacements = ref<Record<number, { variant: string; quantity: number }>>({})
+const returnProducts = ref<PublicProduct[]>([])
+const returnProductsLoaded = ref(false)
+const returnProductsLoading = ref(false)
+const returnSubmitting = ref(false)
+const returnSubmitError = ref<string | null>(null)
+
+const returnEligibleLines = computed<PublicReturnEligibilityLine[]>(() =>
+  (returnEligibility.value?.returnable_items ?? []).filter((line) => line.eligible),
+)
+
+const returnReasonOptions = computed(() =>
+  (['wrong_item', 'damaged', 'defective', 'not_as_described', 'changed_mind', 'other'] as const).map(
+    (value) => ({ value, label: t(`returns.reason.${value}` as Parameters<typeof t>[0]) }),
+  ),
+)
+
+const returnResolutionOptions = computed(() => {
+  const options = [{ value: 'refund', label: t('returns.resolution.refund') }]
+
+  if (returnEligibility.value?.allow_exchanges) {
+    options.push({ value: 'exchange', label: t('returns.resolution.exchange') })
+  }
+
+  return options
+})
+
+const isReturnExchange = computed(() => returnResolution.value === 'exchange')
+
+const returnReplacementOptions = computed(() =>
+  returnProducts.value.flatMap((product) =>
+    product.variants.map((variant) => ({
+      value: String(variant.id),
+      label: `${product.name} — ${variant.name}`,
+    })),
+  ),
+)
+
+const canStartReturn = computed(
+  () => Boolean(returnEligibility.value?.eligible) && !returnFormOpen.value,
+)
+
+function returnReasonText(code: string | null | undefined): string {
+  switch (code) {
+    case 'returns_disabled':
+      return t('returns.eligibility.disabled')
+    case 'order_not_returnable':
+      return t('returns.eligibility.not_delivered')
+    case 'outside_return_window':
+      return t('returns.eligibility.expired')
+    case 'no_returnable_items':
+      return t('returns.eligibility.already_returned')
+    case 'category_excluded':
+      return t('returns.eligibility.item_excluded')
+    case 'already_returned':
+      return t('returns.eligibility.item_returned')
+    default:
+      return code ? code : t('shop.return.unavailable')
+  }
+}
+
+function resetReturnForm(): void {
+  returnResolution.value = 'refund'
+  returnReason.value = 'damaged'
+  returnDescription.value = ''
+  returnSubmitError.value = null
+
+  const quantities: Record<number, number> = {}
+  const replacements: Record<number, { variant: string; quantity: number }> = {}
+
+  for (const line of returnEligibility.value?.returnable_items ?? []) {
+    quantities[line.order_item_id] = 0
+    replacements[line.order_item_id] = { variant: '', quantity: 1 }
+  }
+
+  returnQuantities.value = quantities
+  returnReplacements.value = replacements
+}
+
+async function loadReturns(): Promise<void> {
+  returnsLoading.value = true
+  returnsError.value = null
+
+  try {
+    const [list, eligibility] = await Promise.all([
+      fetchPublicReturns(tenantSlug.value, storeSlug.value, token.value),
+      fetchPublicReturnEligibility(tenantSlug.value, storeSlug.value, token.value),
+    ])
+
+    returns.value = list
+    returnEligibility.value = eligibility
+    resetReturnForm()
+  } catch (caught) {
+    returnsError.value =
+      caught instanceof ApiError ? caught.message : t('shop.return.loadError')
+  } finally {
+    returnsLoading.value = false
+  }
+}
+
+function openReturnForm(): void {
+  resetReturnForm()
+  returnFormOpen.value = true
+}
+
+function setReturnQuantity(line: PublicReturnEligibilityLine, value: number | string): void {
+  const quantity = Math.max(0, Math.min(Number(value) || 0, line.returnable_quantity))
+  returnQuantities.value[line.order_item_id] = quantity
+
+  const replacement = returnReplacements.value[line.order_item_id]
+  if (replacement && quantity > 0) {
+    replacement.quantity = quantity
+  }
+}
+
+function setReturnReplacementQuantity(line: PublicReturnEligibilityLine, value: number | string): void {
+  const replacement = returnReplacements.value[line.order_item_id]
+  if (!replacement) return
+  replacement.quantity = Math.max(1, Number(value) || 1)
+}
+
+async function loadReturnProducts(): Promise<void> {
+  if (returnProductsLoaded.value || returnProductsLoading.value) return
+
+  returnProductsLoading.value = true
+
+  try {
+    const result = await fetchPublicProducts(tenantSlug.value, storeSlug.value, { per_page: 100 })
+    returnProducts.value = result.data
+    returnProductsLoaded.value = true
+  } catch {
+    returnProducts.value = []
+  } finally {
+    returnProductsLoading.value = false
+  }
+}
+
+watch(returnResolution, (next) => {
+  if (next === 'exchange') {
+    void loadReturnProducts()
+  }
+})
+
+function newReturnKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `return-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+async function submitPublicReturn(): Promise<void> {
+  const selected = returnEligibleLines.value.filter(
+    (line) => (returnQuantities.value[line.order_item_id] ?? 0) > 0,
+  )
+
+  if (selected.length === 0) {
+    returnSubmitError.value = t('shop.return.selectItem')
+    return
+  }
+
+  if (isReturnExchange.value) {
+    for (const line of selected) {
+      if (!returnReplacements.value[line.order_item_id]?.variant) {
+        returnSubmitError.value = t('shop.return.selectItem')
+        return
+      }
+    }
+  }
+
+  returnSubmitting.value = true
+  returnSubmitError.value = null
+
+  try {
+    const created = await createPublicReturn(
+      tenantSlug.value,
+      storeSlug.value,
+      token.value,
+      {
+        resolution: returnResolution.value as 'refund' | 'exchange',
+        reason: returnReason.value,
+        description: returnDescription.value.trim() || null,
+        items: selected.map((line) => ({
+          order_item_id: line.order_item_id,
+          quantity: returnQuantities.value[line.order_item_id],
+          ...(isReturnExchange.value
+            ? {
+                replacement_variant_id: Number(returnReplacements.value[line.order_item_id].variant),
+                replacement_quantity: returnReplacements.value[line.order_item_id].quantity,
+              }
+            : {}),
+        })),
+      },
+      newReturnKey(),
+    )
+
+    toast.success(t('shop.return.success', { reference: created.reference }))
+    returnFormOpen.value = false
+    await loadReturns()
+  } catch (caught) {
+    returnSubmitError.value =
+      caught instanceof ApiError ? caught.message : t('shop.common.error')
+  } finally {
+    returnSubmitting.value = false
+  }
+}
+
 function money(value: number): string {
   return formatCurrency(value, order.value?.currency, { decimals: currencyDecimals.value })
 }
@@ -183,6 +418,12 @@ async function load(): Promise<void> {
     })
 
     setSeo({ title: `${t('shop.order.title')} ${result.order_number}`, noindex: true })
+
+    // The return panel is only meaningful once the goods were delivered, but
+    // loading it also surfaces an earlier case on a still-open order.
+    if (result.status === 'delivered' || returns.value.length > 0) {
+      void loadReturns()
+    }
   } catch (caught) {
     if (caught instanceof ApiError && caught.status === 404) {
       notFound.value = true
@@ -558,6 +799,160 @@ onBeforeUnmount(stopPolling)
           </div>
         </section>
       </div>
+
+      <!-- Returns and exchanges -->
+      <section
+        v-if="order.status === 'delivered' || returns.length > 0"
+        class="surface mt-4 overflow-hidden"
+        :aria-label="t('shop.return.title')"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <div>
+            <h2 class="text-h4 font-semibold text-ink">{{ t('shop.return.title') }}</h2>
+            <p class="mt-0.5 text-caption text-muted">{{ t('shop.return.subtitle') }}</p>
+          </div>
+
+          <BaseButton
+            v-if="canStartReturn"
+            class="no-print"
+            variant="secondary"
+            size="sm"
+            :icon="ArrowLeftRight"
+            @click="openReturnForm"
+          >
+            {{ t('shop.return.open') }}
+          </BaseButton>
+        </div>
+
+        <div class="space-y-4 px-5 py-4">
+          <div v-if="returnsLoading" class="py-2">
+            <BaseSkeleton :rows="2" height="h-5" />
+          </div>
+
+          <BaseAlert v-else-if="returnsError" tone="danger" dismissible @dismiss="returnsError = null">
+            {{ returnsError }}
+          </BaseAlert>
+
+          <p
+            v-else-if="returnEligibility && !returnEligibility.eligible && returns.length === 0"
+            class="rounded-lg bg-surface-2 p-3 text-sm text-muted"
+          >
+            {{ returnReasonText(returnEligibility.reason) }}
+          </p>
+
+          <p
+            v-else-if="returnEligibility?.eligible && returnEligibility.window_ends_at"
+            class="text-caption text-subtle"
+          >
+            {{ t('shop.return.windowEnds', { date: formatDate(returnEligibility.window_ends_at) }) }}
+            <template v-if="returnEligibility.requires_approval"> · {{ t('shop.return.requiresApproval') }}</template>
+          </p>
+
+          <ul v-if="returns.length > 0" class="divide-y divide-line rounded-lg border border-line">
+            <li v-for="item in returns" :key="item.reference" class="space-y-1 px-4 py-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-medium text-ink" dir="ltr">{{ item.reference }}</p>
+                <BaseBadge :tone="statusTone(item.status)" dot>{{ item.status_label }}</BaseBadge>
+              </div>
+              <p class="text-caption text-muted">
+                {{ item.resolution_label }} · {{ item.reason_label }}
+                <template v-if="item.requested_at"> · {{ formatDateTime(item.requested_at) }}</template>
+              </p>
+              <p v-if="item.refunded_total > 0" class="text-caption text-ink">
+                {{ t('shop.return.refunded') }}: {{ formatCurrency(item.refunded_total, item.currency, { decimals: currencyDecimals }) }}
+              </p>
+              <p v-if="item.rejection_reason" class="text-caption text-danger-ink">{{ item.rejection_reason }}</p>
+            </li>
+          </ul>
+
+          <form v-if="returnFormOpen" class="space-y-4 border-t border-line pt-4" @submit.prevent="submitPublicReturn">
+            <BaseAlert v-if="returnSubmitError" tone="danger" dismissible @dismiss="returnSubmitError = null">
+              {{ returnSubmitError }}
+            </BaseAlert>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <BaseSelect
+                v-if="returnEligibility?.allow_exchanges"
+                v-model="returnResolution"
+                :label="t('shop.return.resolution')"
+                :options="returnResolutionOptions"
+              />
+
+              <BaseSelect
+                v-model="returnReason"
+                :label="t('shop.return.reason')"
+                :options="returnReasonOptions"
+              />
+            </div>
+
+            <BaseTextarea
+              v-model="returnDescription"
+              :label="t('shop.return.description')"
+              :hint="t('shop.return.descriptionHint')"
+              :rows="3"
+            />
+
+            <div class="space-y-3">
+              <p class="text-sm font-medium text-ink">{{ t('shop.return.items') }}</p>
+
+              <div
+                v-for="line in returnEligibleLines"
+                :key="line.order_item_id"
+                class="grid gap-3 border-b border-line pb-3 sm:grid-cols-12 sm:items-end"
+              >
+                <div class="sm:col-span-6">
+                  <p class="text-sm font-medium text-ink">{{ line.name }}</p>
+                  <p v-if="line.sku" class="text-caption text-subtle" dir="ltr">{{ line.sku }}</p>
+                  <p class="mt-0.5 text-caption text-muted">
+                    {{ formatCurrency(line.unit_price, order.currency, { decimals: currencyDecimals }) }}
+                    · {{ t('shop.order.quantityShort', { count: line.returnable_quantity }) }}
+                  </p>
+                </div>
+
+                <div class="sm:col-span-3">
+                  <BaseInput
+                    :model-value="String(returnQuantities[line.order_item_id] ?? 0)"
+                    type="number"
+                    min="0"
+                    :max="line.returnable_quantity"
+                    :label="t('shop.return.quantity')"
+                    @update:model-value="setReturnQuantity(line, $event)"
+                  />
+                </div>
+
+                <div
+                  v-if="isReturnExchange && (returnQuantities[line.order_item_id] ?? 0) > 0"
+                  class="sm:col-span-3"
+                >
+                  <BaseSelect
+                    v-model="returnReplacements[line.order_item_id].variant"
+                    :label="t('returns.createReplacement')"
+                    :options="returnReplacementOptions"
+                    :loading="returnProductsLoading"
+                  />
+                  <BaseInput
+                    :model-value="String(returnReplacements[line.order_item_id].quantity)"
+                    class="mt-2"
+                    type="number"
+                    min="1"
+                    :label="t('shop.return.quantity')"
+                    @update:model-value="setReturnReplacementQuantity(line, $event)"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="no-print flex flex-wrap justify-end gap-2">
+              <BaseButton variant="secondary" size="sm" @click="returnFormOpen = false">
+                {{ t('shop.return.cancel') }}
+              </BaseButton>
+              <BaseButton type="submit" size="sm" :loading="returnSubmitting">
+                {{ t('shop.return.submit') }}
+              </BaseButton>
+            </div>
+          </form>
+        </div>
+      </section>
 
       <div class="no-print mt-6 flex flex-wrap items-center justify-between gap-3">
         <RouterLink

@@ -51,6 +51,9 @@ const error = ref<string | null>(null)
 const notFound = ref(false)
 
 const canUpdate = computed(() => auth.can('orders.update'))
+const canCreateReturn = computed(
+  () => auth.can('returns.create') && order.value?.status === 'delivered',
+)
 const canViewCustomers = computed(() => auth.can('customers.view'))
 
 const orderNumber = computed(() =>
@@ -403,6 +406,15 @@ onMounted(() => void load())
 
           <BaseButton variant="secondary" to="/orders">
             {{ t('orders.backToList') }}
+          </BaseButton>
+
+          <BaseButton
+            v-if="canCreateReturn"
+            variant="secondary"
+            :icon="ArrowLeftRight"
+            :to="{ name: 'returns.create', params: { orderNumber: order.order_number } }"
+          >
+            {{ t('returns.create') }}
           </BaseButton>
 
           <BaseButton v-if="canUpdate" variant="secondary" :icon="Banknote" @click="openPayment">

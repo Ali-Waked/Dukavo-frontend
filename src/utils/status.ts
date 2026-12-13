@@ -19,6 +19,7 @@ export function statusTone(status: string | null | undefined): BadgeTone {
     case 'joined':
     case 'replied':
     case 'subscribed':
+    case 'completed':
       return 'success'
 
     case 'pending':
@@ -30,6 +31,9 @@ export function statusTone(status: string | null | undefined): BadgeTone {
     case 'confirmed':
     case 'partially_paid':
     case 'new':
+    case 'requested':
+    case 'under_review':
+    case 'refund_pending':
       return 'warning'
 
     case 'cancelled':
@@ -44,6 +48,10 @@ export function statusTone(status: string | null | undefined): BadgeTone {
     case 'shipped':
     case 'read':
     case 'invited':
+    case 'approved':
+    case 'awaiting_shipment':
+    case 'received':
+    case 'inspected':
       return 'info'
 
     case 'draft':

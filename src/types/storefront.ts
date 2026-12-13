@@ -340,6 +340,75 @@ export interface PublicOrder {
   tracking_token?: string
 }
 
+export interface PublicReturnLine {
+  name?: string | null
+  sku?: string | null
+  quantity: number
+  unit_price: number
+  refund_amount: number
+  condition?: string | null
+  condition_label?: string | null
+  inventory_outcome?: string | null
+  inventory_outcome_label?: string | null
+  replacement?: { name?: string | null; sku?: string | null; quantity: number } | null
+}
+
+export interface PublicReturnHistory {
+  to_status: string
+  to_status_label: string
+  note?: string | null
+  created_at?: string | null
+}
+
+/** A customer-safe return case; internal notes and reviewer identity never appear. */
+export interface PublicReturn {
+  reference: string
+  order_number?: string | null
+  status: string
+  status_label: string
+  resolution: string
+  resolution_label: string
+  reason: string
+  reason_label: string
+  description?: string | null
+  currency: string
+  refund_amount?: number | null
+  refunded_total: number
+  remaining_refundable: number
+  price_difference: number
+  shipping_responsibility: string
+  shipping_responsibility_label: string
+  rejection_reason?: string | null
+  items?: PublicReturnLine[]
+  status_history?: PublicReturnHistory[]
+  requested_at?: string | null
+  completed_at?: string | null
+  cancelled_at?: string | null
+}
+
+export interface PublicReturnEligibilityLine {
+  order_item_id: number
+  name: string
+  sku?: string | null
+  quantity: number
+  returnable_quantity: number
+  unit_price: number
+  line_total: number
+  eligible: boolean
+  reason?: string | null
+}
+
+export interface PublicReturnEligibility {
+  eligible: boolean
+  reason?: string | null
+  window_days: number
+  window_ends_at?: string | null
+  shipping_responsibility: string
+  requires_approval: boolean
+  allow_exchanges: boolean
+  returnable_items: PublicReturnEligibilityLine[]
+}
+
 /** A cart line is a local estimate; the server reprices every line on checkout. */
 export interface StorefrontCartLine {
   variantId: number

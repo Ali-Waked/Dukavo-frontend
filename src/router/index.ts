@@ -367,6 +367,30 @@ const router = createRouter({
           meta: { permission: 'orders.view', titleKey: 'pageTitle.orderDetail', breadcrumbKey: 'orders.title', titleParam: 'orderNumber' },
         },
         {
+          path: 'orders/:orderNumber/returns/new',
+          name: 'returns.create',
+          component: () => import('@/pages/returns/ReturnCreatePage.vue'),
+          meta: { permission: 'returns.create', titleKey: 'pageTitle.returnCreate', breadcrumbKey: 'orders.title', titleParam: 'orderNumber' },
+        },
+        {
+          path: 'returns',
+          name: 'returns.index',
+          component: () => import('@/pages/returns/ReturnListPage.vue'),
+          meta: { permission: 'returns.view', titleKey: 'returns.title' },
+        },
+        {
+          path: 'returns/policy',
+          name: 'returns.policy',
+          component: () => import('@/pages/returns/ReturnPolicyPage.vue'),
+          meta: { permission: 'returns.view', titleKey: 'returns.policy.title', breadcrumbKey: 'returns.title' },
+        },
+        {
+          path: 'returns/:id',
+          name: 'returns.show',
+          component: () => import('@/pages/returns/ReturnDetailPage.vue'),
+          meta: { permission: 'returns.view', titleKey: 'pageTitle.returnDetail', breadcrumbKey: 'returns.title', titleParam: 'id' },
+        },
+        {
           path: 'recovery',
           name: 'recovery.index',
           component: () => import('@/pages/recovery/RecoveryPage.vue'),

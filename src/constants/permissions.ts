@@ -50,6 +50,12 @@ export const PERMISSIONS = {
     update: 'orders.update',
     delete: 'orders.delete',
   },
+  returns: {
+    view: 'returns.view',
+    create: 'returns.create',
+    manage: 'returns.manage',
+    refund: 'returns.refund',
+  },
   customers: {
     view: 'customers.view',
     create: 'customers.create',

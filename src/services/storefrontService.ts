@@ -7,6 +7,8 @@ import type {
   PublicCategory,
   PublicOrder,
   PublicProduct,
+  PublicReturn,
+  PublicReturnEligibility,
   PublicProductFilters,
   PublicStorefront,
   ShippingZone,
@@ -106,6 +108,48 @@ export function fetchPublicOrder(
   token: string,
 ): Promise<PublicOrder> {
   return api.get<PublicOrder>(`${publicBase(tenantSlug, storeSlug)}/orders/${token}`)
+}
+
+export function fetchPublicReturns(
+  tenantSlug: string,
+  storeSlug: string,
+  token: string,
+): Promise<PublicReturn[]> {
+  return api.get<PublicReturn[]>(`${publicBase(tenantSlug, storeSlug)}/orders/${token}/returns`)
+}
+
+export function fetchPublicReturnEligibility(
+  tenantSlug: string,
+  storeSlug: string,
+  token: string,
+): Promise<PublicReturnEligibility> {
+  return api.get<PublicReturnEligibility>(
+    `${publicBase(tenantSlug, storeSlug)}/orders/${token}/return-eligibility`,
+  )
+}
+
+export function createPublicReturn(
+  tenantSlug: string,
+  storeSlug: string,
+  token: string,
+  payload: {
+    resolution: 'refund' | 'exchange'
+    reason: string
+    description?: string | null
+    items: Array<{
+      order_item_id: number
+      quantity: number
+      replacement_variant_id?: number | null
+      replacement_quantity?: number | null
+    }>
+  },
+  idempotencyKey?: string,
+): Promise<PublicReturn> {
+  return api.post<PublicReturn>(
+    `${publicBase(tenantSlug, storeSlug)}/orders/${token}/returns`,
+    payload,
+    idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+  )
 }
 
 export function fetchMerchantStorefront(storeId: number | string): Promise<MerchantStorefrontSettings> {
