@@ -56,6 +56,11 @@ onMounted(async () => {
       return
     }
 
+    if (caught instanceof ApiError && caught.code === 'google_account_unverified') {
+      error.value = t('auth.googleUnverifiedAccount')
+      return
+    }
+
     error.value =
       caught instanceof ApiError && caught.isNetworkError
         ? t('auth.networkError')

@@ -73,6 +73,8 @@ const googleError = computed(() => {
       return t('auth.accountSuspended')
     case 'google_account_already_linked':
       return t('auth.googleAlreadyLinked')
+    case 'google_account_unverified':
+      return t('auth.googleUnverifiedAccount')
     default:
       return t('auth.googleFailed')
   }

@@ -328,6 +328,7 @@ export const ar: Record<MessageKey, string> = {
   'auth.googleUnavailable': 'تسجيل الدخول عبر Google غير متاح الآن. استخدم بريدك وكلمة المرور.',
   'auth.googleCancelled': 'تم إلغاء تسجيل الدخول عبر Google.',
   'auth.googleAlreadyLinked': 'هذا البريد مرتبط بالفعل بحساب Google آخر.',
+  'auth.googleUnverifiedAccount': 'يوجد حساب بهذا البريد لكنه غير متحقق بعد. تحقق من بريدك ثم حاول عبر Google مجددًا.',
   'auth.accountSuspended': 'هذا الحساب موقوف. تواصل مع دعم دُكافو.',
   'auth.sessionExpired': 'انتهت جلستك. سجّل الدخول من جديد للمتابعة.',
   'auth.invalidCredentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',

@@ -333,6 +333,7 @@ export const en = {
   'auth.googleUnavailable': 'Google sign-in is not available right now. Use your email and password instead.',
   'auth.googleCancelled': 'Google sign-in was cancelled.',
   'auth.googleAlreadyLinked': 'This email is already connected to a different Google account.',
+  'auth.googleUnverifiedAccount': 'An account with this email exists but is not verified yet. Verify your email, then try Google again.',
   'auth.accountSuspended': 'This account is suspended. Contact Dukavo support.',
   'auth.sessionExpired': 'Your session expired. Sign in again to continue.',
   'auth.invalidCredentials': 'Email or password is incorrect.',
