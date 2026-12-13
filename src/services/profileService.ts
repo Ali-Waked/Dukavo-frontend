@@ -1,6 +1,9 @@
 import { api } from '@/lib/axiosClient'
 import type { Paginated } from '@/types/api'
 import type {
+  AccountDeletionEligibility,
+  AccountDeletionPayload,
+  AccountDeletionRequest,
   AccountOverview,
   CityList,
   CompleteOnboardingPayload,
@@ -223,4 +226,32 @@ export function updateNotificationPreferences(
   preferences: NotificationPreferences,
 ): Promise<NotificationPreferences> {
   return api.put<NotificationPreferences>(PATHS.notifications, preferences)
+}
+
+/* -------------------------------------------------------------------------
+ * Account deletion (self-service)
+ * ---------------------------------------------------------------------- */
+
+export function fetchAccountDeletionStatus(): Promise<AccountDeletionEligibility> {
+  return api.get<AccountDeletionEligibility>('/profile/deletion')
+}
+
+export function requestAccountDeletion(payload: AccountDeletionPayload): Promise<{
+  request: AccountDeletionRequest
+  eligibility: AccountDeletionEligibility
+}> {
+  return api.post<{
+    request: AccountDeletionRequest
+    eligibility: AccountDeletionEligibility
+  }>('/profile/deletion', payload)
+}
+
+export function cancelAccountDeletion(requestId: number): Promise<{
+  request: AccountDeletionRequest
+  eligibility: AccountDeletionEligibility
+}> {
+  return api.delete<{
+    request: AccountDeletionRequest
+    eligibility: AccountDeletionEligibility
+  }>(`/profile/deletion/${requestId}`)
 }

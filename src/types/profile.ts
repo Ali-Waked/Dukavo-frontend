@@ -380,3 +380,58 @@ export interface UpdateWorkspaceSettingsPayload {
   timezone?: string
   locale?: string | null
 }
+
+export type AccountDeletionStatus =
+  | 'requested'
+  | 'pending'
+  | 'processing'
+  | 'completed'
+  | 'cancelled'
+  | 'blocked'
+  | 'failed'
+
+export interface AccountDeletionRequest {
+  id: number
+  status: AccountDeletionStatus
+  status_label: string
+  requested_at: string | null
+  scheduled_for: string | null
+  cancelled_at: string | null
+  started_at: string | null
+  completed_at: string | null
+  failed_at: string | null
+  failure_reason: string | null
+  can_cancel: boolean
+}
+
+export interface AccountDeletionBlocker {
+  code: string
+  tenant_id?: number
+  tenant_name?: string
+}
+
+export interface AccountDeletionEligibility {
+  eligible: boolean
+  blockers: AccountDeletionBlocker[]
+  tenant_ownership: Array<{
+    tenant_id: number
+    tenant_name: string
+    is_owner: boolean
+    other_active_owners: number
+  }>
+  current_request: AccountDeletionRequest | null
+  policy: {
+    confirmation_phrase: string
+    requires_password: boolean
+    grace_period_days: number
+    deletes_business_records: boolean
+    anonymizes_personal_data: boolean
+    revokes_sessions: boolean
+  }
+}
+
+export interface AccountDeletionPayload {
+  current_password: string
+  confirmation: string
+  reason?: string
+}

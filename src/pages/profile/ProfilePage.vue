@@ -19,6 +19,7 @@ import CountrySelect from '@/components/ui/CountrySelect.vue'
 import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import TimezoneSelect from '@/components/ui/TimezoneSelect.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
+import AccountDeletionSection from '@/components/profile/AccountDeletionSection.vue'
 import { ApiError } from '@/lib/axiosClient'
 import {
   fetchAccountOverview,
@@ -722,6 +723,8 @@ function roleLabel(role: string): string {
           </BaseButton>
         </div>
       </section>
+
+      <AccountDeletionSection />
 
       <AvatarCropperModal
         :open="cropOpen"
