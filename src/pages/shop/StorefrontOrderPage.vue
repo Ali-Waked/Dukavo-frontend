@@ -324,11 +324,11 @@ async function submitPublicReturn(): Promise<void> {
         description: returnDescription.value.trim() || null,
         items: selected.map((line) => ({
           order_item_id: line.order_item_id,
-          quantity: returnQuantities.value[line.order_item_id],
+          quantity: returnQuantities.value[line.order_item_id] ?? 0,
           ...(isReturnExchange.value
             ? {
-                replacement_variant_id: Number(returnReplacements.value[line.order_item_id].variant),
-                replacement_quantity: returnReplacements.value[line.order_item_id].quantity,
+                replacement_variant_id: Number(returnReplacements.value[line.order_item_id]!.variant),
+                replacement_quantity: returnReplacements.value[line.order_item_id]!.quantity,
               }
             : {}),
         })),
@@ -925,13 +925,13 @@ onBeforeUnmount(stopPolling)
                   class="sm:col-span-3"
                 >
                   <BaseSelect
-                    v-model="returnReplacements[line.order_item_id].variant"
+                    v-model="returnReplacements[line.order_item_id]!.variant"
                     :label="t('returns.createReplacement')"
                     :options="returnReplacementOptions"
                     :loading="returnProductsLoading"
                   />
                   <BaseInput
-                    :model-value="String(returnReplacements[line.order_item_id].quantity)"
+                    :model-value="String(returnReplacements[line.order_item_id]!.quantity)"
                     class="mt-2"
                     type="number"
                     min="1"

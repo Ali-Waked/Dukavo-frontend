@@ -242,11 +242,11 @@ async function submit(): Promise<void> {
     idempotency_key: newIdempotencyKey(),
     items: selected.map((line) => ({
       order_item_id: line.order_item_id,
-      quantity: quantities.value[line.order_item_id],
+      quantity: quantities.value[line.order_item_id] ?? 0,
       ...(isExchange.value
         ? {
-            replacement_variant_id: Number(replacements.value[line.order_item_id].variant),
-            replacement_quantity: replacements.value[line.order_item_id].quantity,
+            replacement_variant_id: Number(replacements.value[line.order_item_id]!.variant),
+            replacement_quantity: replacements.value[line.order_item_id]!.quantity,
           }
         : {}),
     })),
@@ -382,14 +382,14 @@ onMounted(() => void load())
 
             <div v-if="line.eligible && isExchange && (quantities[line.order_item_id] ?? 0) > 0" class="sm:col-span-4">
               <BaseSelect
-                v-model="replacements[line.order_item_id].variant"
+                v-model="replacements[line.order_item_id]!.variant"
                 :label="t('returns.createReplacement')"
                 :options="replacementOptions"
                 :loading="productsLoading"
                 :hint="t('returns.createReplacementHint')"
               />
               <BaseInput
-                :model-value="String(replacements[line.order_item_id].quantity)"
+                :model-value="String(replacements[line.order_item_id]!.quantity)"
                 class="mt-3"
                 type="number"
                 min="1"

@@ -20,7 +20,7 @@ const tenantBlock = navigation.slice(
 const groupLabels = (text: string): string[] =>
   [...text.matchAll(/^    labelKey: '([^']+)'/gm)].map((match) => match[1]!)
 
-test('merchant navigation uses the requested nine intent groups in order', () => {
+test('merchant navigation uses the requested ten intent groups in order', () => {
   assert.deepEqual(groupLabels(tenantBlock), [
     'nav.overview',
     'nav.sales',
@@ -30,6 +30,7 @@ test('merchant navigation uses the requested nine intent groups in order', () =>
     'nav.aiAutomation',
     'nav.storefrontGroup',
     'nav.analytics',
+    'nav.financeGroup',
     'nav.settingsTeam',
   ])
 })
