@@ -302,6 +302,41 @@ const router = createRouter({
           meta: { permission: 'dashboard.view', titleKey: 'analytics.title' },
         },
         {
+          path: 'finance',
+          name: 'finance.overview',
+          component: () => import('@/pages/finance/FinanceOverviewPage.vue'),
+          meta: { permission: 'finance.view', titleKey: 'finance.title' },
+        },
+        {
+          path: 'finance/expenses',
+          name: 'finance.expenses',
+          component: () => import('@/pages/finance/ExpenseListPage.vue'),
+          meta: { permission: 'expenses.view', titleKey: 'expenses.title' },
+        },
+        {
+          path: 'finance/settlements',
+          name: 'finance.settlements',
+          component: () => import('@/pages/finance/SettlementListPage.vue'),
+          meta: { permission: 'finance.view', titleKey: 'settlements.title' },
+        },
+        {
+          path: 'finance/settlements/:id',
+          name: 'finance.settlements.show',
+          component: () => import('@/pages/finance/SettlementDetailPage.vue'),
+          meta: {
+            permission: 'finance.view',
+            titleKey: 'pageTitle.settlementDetail',
+            breadcrumbKey: 'settlements.title',
+            titleParam: 'id',
+          },
+        },
+        {
+          path: 'finance/payouts',
+          name: 'finance.payouts',
+          component: () => import('@/pages/finance/PayoutListPage.vue'),
+          meta: { permission: 'finance.view', titleKey: 'payouts.title' },
+        },
+        {
           path: 'products',
           name: 'catalogue.products',
           component: () => import('@/pages/products/ProductListPage.vue'),

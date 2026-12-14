@@ -56,6 +56,14 @@ export const PERMISSIONS = {
     manage: 'returns.manage',
     refund: 'returns.refund',
   },
+  expenses: {
+    view: 'expenses.view',
+    manage: 'expenses.manage',
+  },
+  finance: {
+    view: 'finance.view',
+    manage: 'finance.manage',
+  },
   customers: {
     view: 'customers.view',
     create: 'customers.create',
@@ -196,6 +204,8 @@ export const PERMISSION_MODULES: Array<{
 }> = [
   { module: 'dashboard', labelKey: 'permission.module.dashboard', permissions: [PERMISSIONS.dashboard.view] },
   { module: 'profit', labelKey: 'permission.module.profit', permissions: [PERMISSIONS.profit.view, PERMISSIONS.profit.export] },
+  { module: 'expenses', labelKey: 'permission.module.expenses', permissions: [PERMISSIONS.expenses.view, PERMISSIONS.expenses.manage] },
+  { module: 'finance', labelKey: 'permission.module.finance', permissions: [PERMISSIONS.finance.view, PERMISSIONS.finance.manage] },
   { module: 'products', labelKey: 'permission.module.products', permissions: [PERMISSIONS.products.view, PERMISSIONS.products.create, PERMISSIONS.products.update, PERMISSIONS.products.delete] },
   { module: 'categories', labelKey: 'permission.module.categories', permissions: [PERMISSIONS.categories.view, PERMISSIONS.categories.manage] },
   { module: 'inventory', labelKey: 'permission.module.inventory', permissions: [PERMISSIONS.inventory.view, PERMISSIONS.inventory.manage] },

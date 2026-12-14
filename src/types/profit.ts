@@ -9,11 +9,11 @@ import type { OrderStatus, PaymentStatus } from '@/types/enums'
  */
 
 export type ProfitLimitationCode =
-  | 'payment_amounts_not_recorded'
-  | 'refund_amounts_not_recorded'
-  | 'shipping_cost_not_recorded'
-  | 'operating_costs_not_recorded'
   | 'historical_cost_incomplete'
+  | 'payment_fees_estimated_not_confirmed'
+  | 'payment_fees_not_recorded'
+  | 'expenses_pending_approval'
+  | 'historical_currency_unconvertible'
 
 export interface ProfitLimitation {
   code: ProfitLimitationCode
@@ -25,13 +25,21 @@ export interface ProfitMethodology {
   revenue_recognition: string
   gross_sales: string
   net_sales: string
+  refunds: string
+  net_revenue: string
   cogs: string
   gross_profit: string
   gross_margin: string
+  payment_fees: string
+  shipping_cost: string
+  operating_expenses: string
+  net_profit: string
+  net_margin: string
   tax_treatment: string
   shipping_treatment: string
   cost_source: string
   currency: string
+  currency_policy: string
   timezone: string
   excluded_order_statuses: OrderStatus[]
   excluded_payment_statuses: PaymentStatus[]
@@ -52,6 +60,8 @@ export interface ProfitSummary {
   net_sales: number
   tax_collected: number
   shipping_revenue: number
+  refunds: number
+  net_revenue: number
   recognized_order_value: number
   average_order_value: number | null
   units_sold: number
@@ -62,9 +72,14 @@ export interface ProfitSummary {
   cost_coverage_percent: number | null
   gross_profit: number | null
   gross_margin_percent: number | null
-  shipping_cost: null
-  operating_costs: null
-  net_profit: null
+  payment_fees_confirmed: number
+  payment_fees_estimated: number
+  shipping_cost: number
+  operating_expenses: number
+  approved_expenses: number
+  pending_expenses: number
+  net_profit: number | null
+  net_margin_percent: number | null
   cancelled_orders: number
   cancelled_order_value: number
   cancellation_rate_percent: number | null
@@ -130,13 +145,13 @@ export interface ProfitPaymentStatusBreakdown {
 
 export interface ProfitPayments {
   marked_paid_value: number
+  collected_payments: number
+  outstanding_amount: number
   unpaid_value: number
   unpaid_orders: number
   partially_paid_value: number
   partially_paid_orders: number
   refunded_order_value: number
-  collected_payments: null
-  outstanding_amount: number | null
   statuses: ProfitPaymentStatusBreakdown[]
 }
 
@@ -144,7 +159,8 @@ export interface ProfitRefunds {
   refunded_orders: number
   refunded_order_value: number
   refund_rate_percent: number | null
-  refund_amount_recorded: false
+  refund_amount: number
+  refund_amount_recorded: true
 }
 
 export interface ProfitIntelligenceResponse {

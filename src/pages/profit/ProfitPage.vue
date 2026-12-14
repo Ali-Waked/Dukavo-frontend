@@ -257,6 +257,13 @@ const definitionKeys = [
   'cogs',
   'gross_profit',
   'gross_margin',
+  'net_revenue',
+  'refunds',
+  'payment_fees',
+  'shipping_cost',
+  'operating_expenses',
+  'net_profit',
+  'net_margin',
   'tax_treatment',
   'shipping_treatment',
   'cost_source',
@@ -353,6 +360,13 @@ onMounted(() => {
         :loading="loading && !summary"
       />
       <StatCard
+        :label="t('profit.netProfit')"
+        :value="summary?.net_profit === null || summary?.net_profit === undefined ? t('profit.notAvailable') : money(summary.net_profit)"
+        :hint="summary?.net_profit === null ? t('profit.netProfitHint') : t('profit.netProfitRecordedHint')"
+        :icon="TrendingDown"
+        :loading="loading && !summary"
+      />
+      <StatCard
         :label="t('profit.grossMargin')"
         :value="margin(summary?.gross_margin_percent)"
         :hint="t('profit.grossMarginHint')"
@@ -371,13 +385,6 @@ onMounted(() => {
         :value="money(summary ? data?.payments.marked_paid_value : null)"
         :hint="t('profit.markedPaidHint')"
         :icon="CircleDollarSign"
-        :loading="loading && !summary"
-      />
-      <StatCard
-        :label="t('profit.netProfit')"
-        :value="t('profit.notAvailable')"
-        :hint="t('profit.netProfitHint')"
-        :icon="TrendingDown"
         :loading="loading && !summary"
       />
     </div>
@@ -466,16 +473,42 @@ onMounted(() => {
             </dd>
           </div>
           <div class="flex items-center justify-between gap-3">
+            <dt class="text-muted">{{ t('profit.shippingRevenue') }}</dt>
+            <dd class="tabular-nums text-muted">+{{ money(summary?.shipping_revenue) }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-muted">{{ t('profit.refunds') }}</dt>
+            <dd class="tabular-nums text-muted">−{{ money(summary?.refunds) }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-muted">{{ t('finance.feeConfirmed') }}</dt>
+            <dd class="tabular-nums text-muted">−{{ money(summary?.payment_fees_confirmed) }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-muted">{{ t('profit.shippingCost') }}</dt>
+            <dd class="tabular-nums text-muted">−{{ money(summary?.shipping_cost) }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-muted">{{ t('profit.operatingExpenses') }}</dt>
+            <dd class="tabular-nums text-muted">−{{ money(summary?.operating_expenses) }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3 border-t border-line pt-2.5">
+            <dt class="font-medium text-ink">{{ t('profit.netProfit') }}</dt>
+            <dd class="font-semibold tabular-nums" :class="summary?.net_profit !== null && summary?.net_profit !== undefined && summary.net_profit < 0 ? 'text-danger' : 'text-ink'">
+              {{ summary?.net_profit === null || summary?.net_profit === undefined ? t('profit.notAvailable') : money(summary.net_profit) }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-3">
             <dt class="text-muted">{{ t('profit.grossMargin') }}</dt>
             <dd class="tabular-nums text-ink">{{ margin(summary?.gross_margin_percent) }}</dd>
           </div>
           <div class="flex items-center justify-between gap-3">
-            <dt class="text-muted">{{ t('profit.taxCollected') }}</dt>
-            <dd class="tabular-nums text-muted">{{ money(summary?.tax_collected) }}</dd>
+            <dt class="text-muted">{{ t('profit.netMargin') }}</dt>
+            <dd class="tabular-nums text-ink">{{ margin(summary?.net_margin_percent) }}</dd>
           </div>
           <div class="flex items-center justify-between gap-3">
-            <dt class="text-muted">{{ t('profit.shippingRevenue') }}</dt>
-            <dd class="tabular-nums text-muted">{{ money(summary?.shipping_revenue) }}</dd>
+            <dt class="text-muted">{{ t('profit.taxCollected') }}</dt>
+            <dd class="tabular-nums text-muted">{{ money(summary?.tax_collected) }}</dd>
           </div>
           <div class="flex items-center justify-between gap-3">
             <dt class="text-muted">{{ t('profit.averageOrderValue') }}</dt>
@@ -491,9 +524,12 @@ onMounted(() => {
           </div>
         </dl>
 
-        <BaseAlert class="mt-4" tone="info">
+        <BaseAlert v-if="summary?.net_profit === null" class="mt-4" tone="info">
           {{ t('profit.netProfitUnavailableBody') }}
         </BaseAlert>
+        <p v-else class="mt-4 text-caption text-subtle">
+          {{ t('profit.netProfitRecordedHint') }}
+        </p>
       </div>
     </div>
 

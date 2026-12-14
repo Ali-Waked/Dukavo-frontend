@@ -3,6 +3,7 @@ import type { LucideIcon } from '@/components/icons'
 import {
   Activity,
   ArrowLeftRight,
+  Banknote,
   BarChart3,
   Bot,
   Boxes,
@@ -351,6 +352,40 @@ export const TENANT_NAV_GROUPS: NavGroup[] = [
         to: '/profit',
         icon: TrendingUp,
         permission: 'profit.view',
+      },
+    ],
+  },
+  {
+    key: 'finance',
+    labelKey: 'nav.financeGroup',
+    items: [
+      {
+        key: 'finance-overview',
+        labelKey: 'nav.financeOverview',
+        to: '/finance',
+        icon: CircleDollarSign,
+        permission: 'finance.view',
+      },
+      {
+        key: 'expenses',
+        labelKey: 'nav.expenses',
+        to: '/finance/expenses',
+        icon: FileText,
+        permission: 'expenses.view',
+      },
+      {
+        key: 'settlements',
+        labelKey: 'nav.settlements',
+        to: '/finance/settlements',
+        icon: Wallet,
+        permission: 'finance.view',
+      },
+      {
+        key: 'payouts',
+        labelKey: 'nav.payouts',
+        to: '/finance/payouts',
+        icon: Banknote,
+        permission: 'finance.view',
       },
     ],
   },
