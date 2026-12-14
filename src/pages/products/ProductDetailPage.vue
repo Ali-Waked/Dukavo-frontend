@@ -57,6 +57,7 @@ const variantColumns = computed<TableColumn[]>(() => {
   const columns: TableColumn[] = [
     { key: 'name', label: t('common.name') },
     { key: 'sku', label: t('products.sku') },
+    { key: 'barcode', label: t('products.barcode') },
     { key: 'price', label: t('products.price'), align: 'end' },
     { key: 'cost', label: t('products.cost'), align: 'end' },
   ]
@@ -239,6 +240,8 @@ onMounted(() => void load())
                   <td class="px-4 py-3 font-medium text-ink">{{ variant.name }}</td>
 
                   <td class="px-4 py-3 text-muted">{{ variant.sku || '—' }}</td>
+
+                  <td class="px-4 py-3 text-muted tabular-nums">{{ variant.barcode || '—' }}</td>
 
                   <td class="px-4 py-3 text-end tabular-nums text-ink">
                     {{ formatCurrency(variant.price, product.currency) }}

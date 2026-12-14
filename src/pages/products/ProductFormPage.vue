@@ -1073,6 +1073,15 @@ onBeforeUnmount(revokePending)
                     <BaseInput v-model="variant.sku" :label="t('products.sku')" />
 
                     <BaseInput
+                      v-model="variant.barcode"
+                      :label="t('products.barcode')"
+                      :placeholder="t('products.barcodePlaceholder')"
+                      :hint="t('products.barcodeHint')"
+                      field-dir="ltr"
+                      autocomplete="off"
+                    />
+
+                    <BaseInput
                       v-model="variant.price"
                       type="number"
                       min="0"
