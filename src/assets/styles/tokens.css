@@ -178,6 +178,12 @@
   --bg-surface: #ffffff;
   --bg-surface-2: #f8fafc;
   --bg-surface-3: #f1f5f9;
+  /*
+   * The workspace sidebar is painted with the card surface (the colour of the
+   * order cards and panels), set apart from the canvas by its border. One
+   * token, so the sidebar never drifts from the cards.
+   */
+  --bg-sidebar: var(--bg-surface);
   --bg-inset: #f1f5f9;
   --bg-hover: #f1f5f9;
   --bg-active: #e2e8f0;
@@ -242,6 +248,7 @@
   --bg-surface: #111827;
   --bg-surface-2: #1e293b;
   --bg-surface-3: #243044;
+  --bg-sidebar: var(--bg-surface);
   --bg-inset: #0f172a;
   --bg-hover: #1e293b;
   --bg-active: #243044;
@@ -306,7 +313,10 @@
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
+  /* `surface-1` is the card surface; the dashboard used the name before it existed. */
+  --color-surface-1: var(--bg-surface);
   --color-surface-2: var(--bg-surface-2);
+  --color-sidebar: var(--bg-sidebar);
   --color-surface-3: var(--bg-surface-3);
   --color-inset: var(--bg-inset);
   --color-hover: var(--bg-hover);
