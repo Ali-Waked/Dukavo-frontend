@@ -276,6 +276,15 @@ const router = createRouter({
           component: VerifyEmailPage,
           meta: { titleKey: 'pageTitle.verifyEmail' },
         },
+        {
+          // Invitation emails link here (`TenantInvitationService`). The token
+          // is the authority and the invited email a second factor, so neither
+          // a session nor the guest-only redirect may stand in front of it.
+          path: 'accept-invitation',
+          name: 'auth.accept-invitation',
+          component: () => import('@/pages/auth/AcceptInvitationPage.vue'),
+          meta: { titleKey: 'invitation.eyebrow' },
+        },
       ],
     },
     {
