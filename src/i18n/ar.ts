@@ -1045,7 +1045,6 @@ export const ar: Record<MessageKey, string> = {
   'returns.policy.readOnly': 'يمكنك مراجعة هذه السياسة، لكن عضو الفريق المخوّل بإدارة الإرجاع فقط يمكنه تغييرها.',
   'returns.policy.saved': 'تم تحديث سياسة الإرجاع.',
 
-
   /* -------------------------------------------------------- conversations */
   'conversations.title': 'المحادثات',
   'conversations.subtitle': 'رسائل العملاء عبر كل القنوات.',
@@ -2702,7 +2701,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.home.heroSecondary': 'شاهد كيف يعمل Dukavo',
   'marketing.home.heroAlt': 'معاينة لوحة تحكم Dukavo',
   'marketing.home.tickArabic': 'العربية والإنجليزية بدعم كامل للـ RTL',
-  'marketing.home.tickWhatsapp': 'خمس قنوات مراسلة',
+  'marketing.home.tickWhatsapp': 'صندوق وارد واحد لقنواتك',
   'marketing.home.tickTeam': 'ذكاء اصطناعي اختياري تحت سيطرتك',
 
   /* home — interactive dashboard demo */
@@ -2764,7 +2763,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.home.storyPlay': 'تشغيل',
   'marketing.home.stepConversation': 'المحادثة',
   'marketing.home.stepConversationBody':
-    'يكتب العميل على واتساب أو Instagram أو Messenger أو Telegram أو البريد، وتصل رسالته إلى صندوق Dukavo المشترك.',
+    'يكتب العميل على Telegram أو البريد أو أي قناة مربوطة أخرى، وتصل رسالته إلى صندوق Dukavo المشترك. أما واتساب وInstagram وMessenger فهي في مرحلة الوصول المبكر.',
   'marketing.home.stepCustomer': 'العميل',
   'marketing.home.stepCustomerBody':
     'يتعرف Dukavo على العميل ويفتح ملفه مع كامل تاريخه.',
@@ -2864,8 +2863,9 @@ export const ar: Record<MessageKey, string> = {
   'marketing.home.channelSms': 'الرسائل النصية',
   'marketing.home.channelReady': 'متاحة',
   'marketing.home.channelPending': 'بانتظار بوابة',
+  'marketing.home.channelEarlyAccess': 'وصول مبكر',
   'marketing.home.channelsNote':
-    'تحتاج كل قناة إلى حساب مزوّد وبيانات اعتماد خاصة بها. ولا تتوفر TikTok وX بعد.',
+    'يمكن ربط Telegram والبريد اليوم، ولكل منهما إعداد خاص به. أما واتساب وInstagram وMessenger فهي في مرحلة الوصول المبكر وغير متاحة للجميع بعد. ولا تتوفر TikTok وX بعد.',
   'marketing.home.storefrontCardTitle': 'واجهة عامة',
   'marketing.home.storefrontCardBody':
     'انشر متجرًا لكل متجر، بكتالوجه وسياساته وقواعد توصيله. دون مشروع موقع منفصل.',
@@ -2892,7 +2892,7 @@ export const ar: Record<MessageKey, string> = {
     'ملف واحد يجمع طلباتهم ومحادثاتهم.',
   'marketing.home.featureConversationsTitle': 'صندوق وارد متعدد القنوات',
   'marketing.home.featureConversationsBody':
-    'واتساب وInstagram وMessenger وTelegram والبريد في صندوق واحد، يتحول إلى طلب بنقرة.',
+    'Telegram والبريد في صندوق وارد مشترك، مع واتساب وInstagram وMessenger في مرحلة الوصول المبكر. وحوّل المحادثة إلى طلب منظّم.',
   'marketing.home.featureTeamTitle': 'الفريق والصلاحيات',
   'marketing.home.featureTeamBody': 'حدد ما يستطيع كل موظف فعله.',
   'marketing.home.learnMore': 'اعرف أكثر',
@@ -4459,6 +4459,7 @@ export const ar: Record<MessageKey, string> = {
   'profit.operatingExpenses': 'المصروفات التشغيلية',
   'profit.netRevenue': 'صافي الإيراد',
   'profit.timezoneNote': 'تستخدم الأيام التقويمية المنطقة الزمنية لمساحة العمل، {timezone}.',
+
   'profit.limitation.payment_fees_estimated_not_confirmed':
     'رسوم مزود الدفع التقديرية معروضة لكنها غير مخصومة؛ فقط الرسوم المؤكدة تُقلل صافي الربح.',
   'profit.limitation.payment_fees_not_recorded':
@@ -5163,7 +5164,7 @@ export const ar: Record<MessageKey, string> = {
   'automation.platform.globalHint': 'القوالب عامة. يثبّت التاجر نسخة متوقفة داخل مساحته؛ ونشر إصدار جديد لا يعيد كتابة قاعدة مثبّتة أبدًا.',
 
   /* ------------------------------------------- الموقع العام (إضافات) */
-  'marketing.announcement.text': 'التسجيل الذاتي متاح على الخطة المجانية — دون بيانات دفع.',
+  'marketing.announcement.text': 'Dukavo في مرحلة الوصول المبكر. الخطة المجانية لا تحتاج إلى بيانات دفع.',
   'marketing.announcement.action': 'انضم',
   'marketing.announcement.dismiss': 'إغلاق الإعلان',
   'marketing.nav.home': 'الرئيسية',
@@ -5210,7 +5211,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.features.categories.operations.title': 'العمليات والفريق',
   'marketing.features.categories.operations.body': 'اربط القنوات التي تستخدمها، وأتمت المتابعة، وامنح كل شخص الصلاحيات التي يحتاجها فقط.',
   'marketing.features.categories.channels.title': 'قنوات المراسلة',
-  'marketing.features.categories.channels.body': 'اجمع واتساب وInstagram وMessenger وTelegram والبريد في صندوق وارد مشترك. وتحتاج كل قناة إلى حساب مزوّد وبيانات اعتماد خاصة بها.',
+  'marketing.features.categories.channels.body': 'اجمع Telegram والبريد في صندوق وارد مشترك اليوم. أما واتساب وInstagram وMessenger فهي في مرحلة الوصول المبكر وغير متاحة للجميع بعد. وتحتاج كل قناة إلى حساب مزوّد وبيانات اعتماد خاصة بها.',
   'marketing.features.categories.storefront.title': 'الواجهة العامة والمدفوعات',
   'marketing.features.categories.storefront.body': 'انشر متجرًا عامًا لكل متجر مع الدفع كزائر ومناطق الشحن وتتبع الطلبات. وتحتاج مدفوعات البطاقات إلى مزوّد دفع معتمد.',
   'marketing.features.categories.automation.title': 'الأتمتة',
@@ -5220,23 +5221,23 @@ export const ar: Record<MessageKey, string> = {
   'marketing.features.categories.workspace.title': 'مساحة العمل والوصول',
   'marketing.features.categories.workspace.body': 'شغّل عدة متاجر تحت مستأجر واحد، وترجم المحتوى باعتماد، وأبلغ الأشخاص المناسبين، وتحكّم فيما يستطيع كل دور فعله.',
   'marketing.features.categories.ai.title': 'ذكاء اصطناعي بمراجعة بشرية',
-  'marketing.features.categories.ai.body': 'الذكاء الاصطناعي يصوغ العمل المتكرر. أنت تراجع وتوافق على كل تغيير قبل أن يمس طلبًا أو عميلًا أو كتالوجًا.',
+  'marketing.features.categories.ai.body': 'الذكاء الاصطناعي يصوغ العمل المتكرر. وتنتظر التغييرات على الطلب أو العميل أو الكتالوج موافقتك، ما لم تكن قد سمحت صراحةً بإجراء تلقائي.',
   'marketing.features.item.products.name': 'المنتجات',
   'marketing.features.item.products.description': 'كتالوج منتجات مع المتغيرات والصور والتصنيفات وأسعار لكل SKU.',
   'marketing.features.item.inventory.name': 'المخزون',
   'marketing.features.item.inventory.description': 'مستويات المخزون لكل متجر، وحجوزات، وتنبيهات نقص، وسجل حركات كامل.',
   'marketing.features.item.bundles.name': 'الحزم',
-  'marketing.features.item.bundles.description': 'بِع حزم منتجات بسعر خاص مع خصم مخزون دقيق لكل مكوّن.',
+  'marketing.features.item.bundles.description': 'جهّز حزم منتجات بسعر خاص مع معاينة للمخزون. ولا تدخل الحزم بعد في الدفع عبر الواجهة العامة.',
   'marketing.features.item.orders.name': 'الطلبات',
   'marketing.features.item.orders.description': 'دورة حياة الطلب من الانتظار إلى التسليم، مع حالات الدفع وسجل الحالات الكامل.',
   'marketing.features.item.customers.name': 'العملاء',
   'marketing.features.item.customers.description': 'ملفات العملاء بالعناوين وسجل الطلبات وسياق المحادثات في ملف واحد.',
   'marketing.features.item.conversations.name': 'المحادثات',
-  'marketing.features.item.conversations.description': 'صندوق وارد مشترك يربط كل رسالة عميل بالطلب المعني.',
+  'marketing.features.item.conversations.description': 'صندوق وارد مشترك يربط كل رسالة بالعميل الذي تخصّه.',
   'marketing.features.item.recovery.name': 'استعادة المبيعات',
   'marketing.features.item.recovery.description': 'أظهر الفرص المتروكة وتابعها بمسودة مدعومة بالذكاء الاصطناعي توافق عليها.',
   'marketing.features.item.whatsapp.name': 'تكامل واتساب',
-  'marketing.features.item.whatsapp.description': 'اربط حساب واتساب للأعمال وردّ على العملاء من الصندوق المشترك نفسه.',
+  'marketing.features.item.whatsapp.description': 'وصول مبكر وغير متاح للجميع بعد: اربط حساب واتساب للأعمال وردّ على العملاء من الصندوق المشترك.',
   'marketing.features.item.analytics.name': 'التحليلات',
   'marketing.features.item.analytics.description': 'لوحات للإيرادات والطلبات والمخزون خلال آخر 30 يومًا، مع الاتجاهات التي تستحق الانتباه.',
   'marketing.features.item.automation.name': 'الأتمتة',
@@ -5244,13 +5245,13 @@ export const ar: Record<MessageKey, string> = {
   'marketing.features.item.team.name': 'الفريق والصلاحيات',
   'marketing.features.item.team.description': 'أدوار للتاجر والموظفين بصلاحيات لكل وحدة، ومحددة لكل نشاط.',
   'marketing.features.item.ai-copilot.name': 'مساعد المبيعات الذكي',
-  'marketing.features.item.ai-copilot.description': 'يصوغ ردودًا ومقترحات طلبات من سياق المحادثة الحي، بانتظار موافقتك دائمًا.',
+  'marketing.features.item.ai-copilot.description': 'يصوغ ردودًا ومقترحات طلبات من سياق المحادثة الحي. ولا يُرسَل أو يُنشأ شيء من تلقاء نفسه ما لم تفعّل الردود أو الطلبات التلقائية صراحةً.',
   'marketing.features.item.stock-transfers.name': 'تحويلات المخزون',
   'marketing.features.item.stock-transfers.description': 'انقل المخزون بين المتاجر بحركات مزدوجة، فيبقى كلا الموقعين دقيقًا.',
   'marketing.features.item.instagram.name': 'Instagram Messaging',
-  'marketing.features.item.instagram.description': 'اجلب رسائل حساب Instagram الاحترافي إلى الصندوق نفسه الذي تجمع فيه كل القنوات.',
+  'marketing.features.item.instagram.description': 'وصول مبكر وغير متاح للجميع بعد: اجلب رسائل حساب Instagram الاحترافي إلى الصندوق المشترك.',
   'marketing.features.item.messenger.name': 'Facebook Messenger',
-  'marketing.features.item.messenger.description': 'أدر محادثات Messenger إلى جانب واتساب وInstagram والبريد دون تبديل الأدوات.',
+  'marketing.features.item.messenger.description': 'وصول مبكر وغير متاح للجميع بعد: أدر محادثات Messenger من الصندوق المشترك.',
   'marketing.features.item.telegram.name': 'Telegram',
   'marketing.features.item.telegram.description': 'اربط بوت Telegram وأدر رسائل العملاء ووسائطهم وملاحظاتهم الصوتية من الصندوق المشترك.',
   'marketing.features.item.email-channel.name': 'قناة البريد الإلكتروني',
@@ -5305,7 +5306,7 @@ export const ar: Record<MessageKey, string> = {
     'معاينة لوحة دوكافو مع بيانات تجريبية للطلبات ومستويات المخزون والمحادثات المفتوحة',
   'marketing.how.heroVisualLabel': 'مساحة عمل دوكافو',
   'marketing.how.heroVisualCaption': 'بيانات تجريبية',
-  'marketing.how.heroChannels': 'خمس قنوات',
+  'marketing.how.heroChannels': 'قنواتك',
   'marketing.how.heroInbox': 'صندوق وارد مشترك',
   'marketing.how.heroInboxNew': '{count} جديدة',
   'marketing.how.heroCustomer': 'عميل معروف',
@@ -5325,19 +5326,19 @@ export const ar: Record<MessageKey, string> = {
 
   'marketing.how.journeyConnectTitle': 'اربط قنواتك',
   'marketing.how.journeyConnectBody':
-    'اجمع واتساب للأعمال وInstagram Messaging وFacebook Messenger وTelegram والبريد في صندوق وارد مشترك، فلا تنتظر رسالة في تطبيق منفصل.',
+    'اجمع Telegram والبريد في صندوق وارد مشترك، فلا تنتظر رسالة في تطبيق منفصل. أما واتساب للأعمال وInstagram Messaging وFacebook Messenger فهي في مرحلة الوصول المبكر وغير متاحة للجميع بعد.',
   'marketing.how.journeyConnectDetail':
     'تحتاج كل قناة إلى حساب مزوّد وبيانات اعتماد خاصة بها؛ أما الرسائل النصية فتبقى بانتظار تهيئة بوابة.',
-  'marketing.how.connectPoint1': 'واتساب للأعمال وInstagram وMessenger وTelegram والبريد',
+  'marketing.how.connectPoint1': 'Telegram والبريد اليوم؛ وواتساب وInstagram وMessenger في الوصول المبكر',
   'marketing.how.connectPoint2': 'صندوق وارد واحد مع قناة العميل على كل رسالة',
-  'marketing.how.connectPoint3': 'وزّع ووسّم وردّ دون التنقل بين التطبيقات',
+  'marketing.how.connectPoint3': 'وزّع وأضف ملاحظات داخلية وردّ دون التنقل بين التطبيقات',
 
   'marketing.how.journeyCustomerTitle': 'اعرف عملاءك',
   'marketing.how.journeyCustomerBody':
-    'يتعرّف دوكافو على العميل عبر القنوات ويحفظ طلباته وعناوينه ومحادثاته في ملف واحد.',
+    'يحفظ دوكافو طلبات العميل وعناوينه ومحادثاته في ملف واحد، ولا يربط قناةً بعميل إلا عند تطابق تام في رقم الهاتف أو البريد الإلكتروني.',
   'marketing.how.journeyCustomerDetail':
     'سجل العميل نفسه يتابع المحادثة وطلب الواجهة العامة والشراء المتكرر.',
-  'marketing.how.customerPoint1': 'ملف واحد لكل عميل، معروف عبر القنوات',
+  'marketing.how.customerPoint1': 'ملف واحد لكل عميل، لا يُدمج بالاسم وحده أبدًا',
   'marketing.how.customerPoint2': 'الطلبات والعناوين وسجل الشراء في مكان واحد',
   'marketing.how.customerPoint3': 'السياق ينتقل مع المحادثة إلى كل طلب',
 
@@ -5391,7 +5392,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.how.setupStorefrontBody':
     'حدّد معرّف المتجر ومناطق الشحن وطرق الدفع، ثم شارك متجرًا عامًا يستقبل طلبات الزوار.',
   'marketing.how.setupNote':
-    'التسجيل متاح. لا تحتاج إلى بيانات دفع لإنشاء مساحة عملك.',
+    'لا تحتاج إلى بيانات دفع لإنشاء مساحة عمل على الخطة المجانية. وتوضح صفحة التسجيل ما إذا كان التسجيل متاحًا.',
 
   'marketing.how.trustEyebrow': 'الثقة والوصول',
   'marketing.how.trustTitle': 'كل مساحة عمل تبقى منفصلة.',
@@ -5408,7 +5409,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.how.trustPoint4Body': 'يرى كل عضو الوحدات التي يمنحها دوره — لا أكثر.',
 
   'marketing.how.visualConnectLabel': 'صندوق وارد مشترك',
-  'marketing.how.visualConnectBadge': 'كل القنوات',
+  'marketing.how.visualConnectBadge': 'القنوات المربوطة',
   'marketing.how.visualConnectNote': 'تحتفظ كل قناة بحساب مزوّدها وإعداداتها الخاصة.',
 
   'marketing.how.visualCustomerLabel': 'ملف العميل',
@@ -5453,7 +5454,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.how.visualAutomateApprove': 'موافقة',
   'marketing.how.visualAutomateEdit': 'تعديل',
   'marketing.how.visualAutomateNote':
-    'المسودات تنتظر إنسانًا. لا يُرسل أو يُنشر أو يُغيَّر شيء تلقائيًا.',
+    'المسودات تنتظر إنسانًا. لا يُرسل أو يُنشر أو يُغيَّر شيء تلقائيًا ما لم تفعّل ذلك صراحةً.',
 
   'marketing.how.visualTeamLabel': 'وصول الفريق',
   'marketing.how.visualTeamModules': 'الوصول إلى الوحدات',
@@ -5485,7 +5486,7 @@ export const ar: Record<MessageKey, string> = {
   'marketing.home.aiInsightsTitle': 'رؤى الأعمال',
   'marketing.home.aiInsightsBody': 'يكشف بطء المخزون والمبيعات الضائعة وأنماط الإيراد بلغة واضحة.',
   'marketing.home.aiApprovalTitle': 'إجراءات تبدأ بالموافقة',
-  'marketing.home.aiApprovalBody': 'كل مقترح ينتظر في قائمة مراجعة واحدة قبل أن يمس البيانات الفعلية.',
+  'marketing.home.aiApprovalBody': 'تنتظر المقترحات في قائمة مراجعة واحدة قبل أن تمس البيانات الفعلية، ما لم تكن قد فعّلت إجراءً تلقائيًا بشكل صريح.',
   'marketing.home.aiApprovalItem1': 'ردّ على سارة بخصوص الجاكيت الأسود',
   'marketing.home.aiApprovalItem2': 'جهّز طلبًا لقطعتين كاب من رسالة عميل',
   'marketing.home.aiApprovalItem3': 'أشر إلى 3 منتجات تتباطأ مبيعاتها',
@@ -5520,7 +5521,7 @@ export const ar: Record<MessageKey, string> = {
   'pricing.faqBody': 'الإجابات التي تُسأل قبل فتح مساحة العمل.',
   'pricing.faqMore': 'تبحث عن شيء آخر؟',
   'pricing.ctaTitle': 'لست متأكدًا من الخطة المناسبة؟',
-  'pricing.ctaBody': 'أخبرنا بما تبيعه وكيف يعمل فريقك. سنقترح أصغر خطة تنجز المطلوب.',
+  'pricing.ctaBody': 'أخبرنا بما تبيعه وكيف يعمل فريقك. وسنوضح لك ما تغطيه الخطة المجانية اليوم وما لا يزال مخطّطًا له.',
 
   /* المدونة */
   'blog.eyebrow': 'كتابات وملاحظات المنتج',
@@ -5798,7 +5799,6 @@ export const ar: Record<MessageKey, string> = {
   'shop.return.cancel': 'إلغاء',
   'shop.return.selectItem': 'اختر بندًا واحدًا على الأقل للإرجاع.',
   'shop.return.loadError': 'تعذّر تحميل خيارات الإرجاع لهذا الطلب.',
-
 
   'shop.track.title': 'تتبع طلبك',
   'shop.track.subtitle': 'افتح طلبًا باستخدام رابط التتبع أو الرمز الذي حصلت عليه.',
@@ -7850,7 +7850,7 @@ export const ar: Record<MessageKey, string> = {
 
   /* pricing — split clarity hero */
   'pricing.hero.clarityTitle': 'مجموعة قدرات واحدة خلال الوصول المبكر',
-  'pricing.hero.clarityBody': 'تختلف الخطط في الحجم والدعم، لا في حجب مساحة العمل الأساسية.',
+  'pricing.hero.clarityBody': 'كل ميزة متاحة اليوم مشمولة في الخطة المجانية. ولم تُنشر بعد شروط الخطط المدفوعة.',
   'pricing.hero.availableNow': 'متاح الآن',
   'pricing.hero.afterSetup': 'بعد التهيئة',
   'pricing.hero.partial': 'متاح جزئيًا',

@@ -10,25 +10,27 @@ import HowVisualFrame from '../HowVisualFrame.vue'
  *
  * The channel list is the closed `CHANNELS` set, and the caption repeats that
  * each one still needs its own provider account, so the illustration never
- * promises a connection the product cannot make.
+ * promises a connection the product cannot make. Early-access channels carry
+ * an "Early access" label instead of the connected dot, and the sample
+ * conversations use only generally available channels.
  */
 const { t } = useI18n()
 
 const CONVERSATIONS = [
   {
-    channel: 'whatsapp' as const,
+    channel: 'telegram' as const,
     nameKey: 'marketing.home.demoCustomerAhmed' as const,
     messageKey: 'marketing.home.demoMsgJackets' as const,
     time: '09:24',
   },
   {
-    channel: 'instagram' as const,
+    channel: 'email' as const,
     nameKey: 'marketing.home.demoCustomerSara' as const,
     messageKey: 'marketing.home.demoMsgWhereIsMyOrder' as const,
     time: '09:31',
   },
   {
-    channel: 'messenger' as const,
+    channel: 'telegram' as const,
     nameKey: 'marketing.home.demoCustomerLayla' as const,
     messageKey: 'marketing.home.demoMsgThanks' as const,
     time: '09:46',
@@ -61,7 +63,13 @@ const CONVERSATIONS = [
               <span class="min-w-0 truncate text-small font-medium text-ink">
                 {{ t(channel.nameKey) }}
               </span>
-              <span class="ms-auto size-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+              <span
+                v-if="channel.earlyAccess"
+                class="ms-auto shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-caption text-muted"
+              >
+                {{ t('marketing.home.channelEarlyAccess') }}
+              </span>
+              <span v-else class="ms-auto size-1.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
             </li>
           </ul>
 

@@ -1055,7 +1055,6 @@ export const en = {
   'returns.policy.readOnly': 'You can review this policy, but only a teammate with return management can change it.',
   'returns.policy.saved': 'Return policy updated.',
 
-
   /* -------------------------------------------------------- conversations */
   'conversations.title': 'Conversations',
   'conversations.subtitle': 'Customer messages across every channel.',
@@ -2734,7 +2733,7 @@ export const en = {
   'marketing.home.heroSecondary': 'See how Dukavo works',
   'marketing.home.heroAlt': 'Dukavo dashboard preview',
   'marketing.home.tickArabic': 'Arabic and English, full RTL',
-  'marketing.home.tickWhatsapp': 'Five messaging channels',
+  'marketing.home.tickWhatsapp': 'One inbox for your channels',
   'marketing.home.tickTeam': 'Optional AI, under your control',
 
   /* home — interactive dashboard demo */
@@ -2796,7 +2795,7 @@ export const en = {
   'marketing.home.storyPlay': 'Play',
   'marketing.home.stepConversation': 'The conversation',
   'marketing.home.stepConversationBody':
-    'The customer writes on WhatsApp, Instagram, Messenger, Telegram or email, and the message lands in one shared Dukavo inbox.',
+    'The customer writes on Telegram, email or another connected channel, and the message lands in one shared Dukavo inbox. WhatsApp, Instagram and Messenger are in early access.',
   'marketing.home.stepCustomer': 'The customer',
   'marketing.home.stepCustomerBody':
     'Dukavo recognises the customer and opens their profile with their history.',
@@ -2896,8 +2895,9 @@ export const en = {
   'marketing.home.channelSms': 'SMS',
   'marketing.home.channelReady': 'Available',
   'marketing.home.channelPending': 'Awaiting gateway',
+  'marketing.home.channelEarlyAccess': 'Early access',
   'marketing.home.channelsNote':
-    'Each channel needs its own provider account and credentials. TikTok and X are not available yet.',
+    'Telegram and email can be connected today; each needs its own setup. WhatsApp, Instagram and Messenger are in early access and not generally available. TikTok and X are not available yet.',
   'marketing.home.storefrontCardTitle': 'A public storefront',
   'marketing.home.storefrontCardBody':
     'Publish a shop for each store, with its own catalogue, policies and delivery rules. No separate website project needed.',
@@ -2924,7 +2924,7 @@ export const en = {
     'One profile, with their orders and their conversations.',
   'marketing.home.featureConversationsTitle': 'Omnichannel inbox',
   'marketing.home.featureConversationsBody':
-    'WhatsApp, Instagram, Messenger, Telegram and email in one inbox, turned into an order in one click.',
+    'Telegram and email in one shared inbox, with WhatsApp, Instagram and Messenger in early access. Turn a conversation into a structured order.',
   'marketing.home.featureTeamTitle': 'Team & permissions',
   'marketing.home.featureTeamBody': 'Decide what each staff member can do.',
   'marketing.home.learnMore': 'Learn more',
@@ -5222,7 +5222,7 @@ export const en = {
   'automation.platform.globalHint': 'Templates are global. A merchant installs a paused copy inside their workspace; publishing a new version never rewrites an installed rule.',
 
   /* ------------------------------------------- public website (extended) */
-  'marketing.announcement.text': 'Self-service registration is open on the free plan — no payment details required.',
+  'marketing.announcement.text': 'Dukavo is in early access. The free plan needs no payment details.',
   'marketing.announcement.action': 'Join',
   'marketing.announcement.dismiss': 'Dismiss announcement',
   'marketing.nav.home': 'Home',
@@ -5269,7 +5269,7 @@ export const en = {
   'marketing.features.categories.operations.title': 'Operations and team',
   'marketing.features.categories.operations.body': 'Connect the channels you already use, automate the follow-up and give each person exactly the access they need.',
   'marketing.features.categories.channels.title': 'Messaging channels',
-  'marketing.features.categories.channels.body': 'Bring WhatsApp, Instagram, Messenger, Telegram and email into one shared inbox. Each channel needs its own provider account and credentials.',
+  'marketing.features.categories.channels.body': 'Bring Telegram and email into one shared inbox today. WhatsApp, Instagram and Messenger are in early access and not generally available. Each channel needs its own provider account and credentials.',
   'marketing.features.categories.storefront.title': 'Storefront and payments',
   'marketing.features.categories.storefront.body': 'Publish a public shop per store with guest checkout, shipping zones and order tracking. Card payments need an approved payment provider.',
   'marketing.features.categories.automation.title': 'Automation',
@@ -5279,23 +5279,23 @@ export const en = {
   'marketing.features.categories.workspace.title': 'Workspace and access',
   'marketing.features.categories.workspace.body': 'Run several stores under one tenant, translate content with approval, notify the right people and control what each role can do.',
   'marketing.features.categories.ai.title': 'AI with a human in the loop',
-  'marketing.features.categories.ai.body': 'AI drafts the repetitive work. You review and approve every change before it touches an order, a customer or your catalogue.',
+  'marketing.features.categories.ai.body': 'AI drafts the repetitive work. Changes to an order, a customer or your catalogue wait for your approval unless you have explicitly allowed an automatic action.',
   'marketing.features.item.products.name': 'Products',
   'marketing.features.item.products.description': 'A product catalogue with variants, images, categories and SKU-level pricing.',
   'marketing.features.item.inventory.name': 'Inventory',
   'marketing.features.item.inventory.description': 'Per-store stock levels, reservations, low-stock alerts and a full movement ledger.',
   'marketing.features.item.bundles.name': 'Bundles',
-  'marketing.features.item.bundles.description': 'Sell product bundles with their own price while stock is deducted accurately.',
+  'marketing.features.item.bundles.description': 'Prepare product bundles with their own price and a stock preview. Bundles are not yet part of storefront checkout.',
   'marketing.features.item.orders.name': 'Orders',
   'marketing.features.item.orders.description': 'Order lifecycle from pending to delivered, with payment states and full status history.',
   'marketing.features.item.customers.name': 'Customers',
   'marketing.features.item.customers.description': 'Customer records with addresses, order history and conversation context in one profile.',
   'marketing.features.item.conversations.name': 'Conversations',
-  'marketing.features.item.conversations.description': 'A shared inbox that ties every customer message to the order it is about.',
+  'marketing.features.item.conversations.description': 'A shared inbox that ties every customer message to the customer it belongs to.',
   'marketing.features.item.recovery.name': 'Lost-sales recovery',
   'marketing.features.item.recovery.description': 'Surface abandoned opportunities and follow up with an AI-assisted draft that you approve.',
   'marketing.features.item.whatsapp.name': 'WhatsApp integration',
-  'marketing.features.item.whatsapp.description': 'Connect a WhatsApp Business account and reply to customers from the same shared inbox.',
+  'marketing.features.item.whatsapp.description': 'Early access, not generally available: connect a WhatsApp Business account and reply to customers from the shared inbox.',
   'marketing.features.item.analytics.name': 'Analytics',
   'marketing.features.item.analytics.description': 'Revenue, order and stock dashboards over the last 30 days, with the trends that need attention.',
   'marketing.features.item.automation.name': 'Automations',
@@ -5303,13 +5303,13 @@ export const en = {
   'marketing.features.item.team.name': 'Team and permissions',
   'marketing.features.item.team.description': 'Merchant and staff roles with per-module permissions, scoped to each business.',
   'marketing.features.item.ai-copilot.name': 'AI sales copilot',
-  'marketing.features.item.ai-copilot.description': 'Drafts replies and order proposals from live conversation context, always waiting for your approval.',
+  'marketing.features.item.ai-copilot.description': 'Drafts replies and order proposals from live conversation context. Nothing is sent or created on its own unless you explicitly turn on automatic replies or orders.',
   'marketing.features.item.stock-transfers.name': 'Stock transfers',
   'marketing.features.item.stock-transfers.description': 'Move stock between stores with paired ledger entries, so both locations stay accurate.',
   'marketing.features.item.instagram.name': 'Instagram Messaging',
-  'marketing.features.item.instagram.description': 'Bring Instagram professional-account messages into the same inbox as every other channel.',
+  'marketing.features.item.instagram.description': 'Early access, not generally available: bring Instagram professional-account messages into the shared inbox.',
   'marketing.features.item.messenger.name': 'Facebook Messenger',
-  'marketing.features.item.messenger.description': 'Handle Messenger conversations beside WhatsApp, Instagram and email without switching tools.',
+  'marketing.features.item.messenger.description': 'Early access, not generally available: handle Messenger conversations in the shared inbox.',
   'marketing.features.item.telegram.name': 'Telegram',
   'marketing.features.item.telegram.description': 'Connect a Telegram bot and manage customer messages, media and voice notes in the shared inbox.',
   'marketing.features.item.email-channel.name': 'Email channel',
@@ -5364,7 +5364,7 @@ export const en = {
     'Dukavo dashboard preview with sample orders, stock levels and open conversations',
   'marketing.how.heroVisualLabel': 'Dukavo workspace',
   'marketing.how.heroVisualCaption': 'Sample data',
-  'marketing.how.heroChannels': 'Five channels',
+  'marketing.how.heroChannels': 'Your channels',
   'marketing.how.heroInbox': 'Shared inbox',
   'marketing.how.heroInboxNew': '{count} new',
   'marketing.how.heroCustomer': 'Customer recognised',
@@ -5384,19 +5384,19 @@ export const en = {
 
   'marketing.how.journeyConnectTitle': 'Connect your channels',
   'marketing.how.journeyConnectBody':
-    'Bring WhatsApp Business, Instagram Messaging, Facebook Messenger, Telegram and email into one shared inbox, so a message never waits in a separate app.',
+    'Bring Telegram and email into one shared inbox, so a message never waits in a separate app. WhatsApp Business, Instagram Messaging and Facebook Messenger are in early access and not generally available.',
   'marketing.how.journeyConnectDetail':
     'Each channel needs its own provider account and credentials; SMS waits for a configured gateway.',
-  'marketing.how.connectPoint1': 'WhatsApp Business, Instagram, Messenger, Telegram and email',
+  'marketing.how.connectPoint1': 'Telegram and email today; WhatsApp, Instagram and Messenger in early access',
   'marketing.how.connectPoint2': 'One shared inbox with the customer’s channel on every message',
-  'marketing.how.connectPoint3': 'Assign, tag and reply without switching apps',
+  'marketing.how.connectPoint3': 'Assign, add internal notes and reply without switching apps',
 
   'marketing.how.journeyCustomerTitle': 'Know your customers',
   'marketing.how.journeyCustomerBody':
-    'Dukavo recognises the customer across channels and keeps their orders, addresses and conversations on one profile.',
+    'Dukavo keeps a customer’s orders, addresses and conversations on one profile, and links a channel to a customer only on an exact phone number or email match.',
   'marketing.how.journeyCustomerDetail':
     'The same customer record follows a chat, a storefront order and a repeat purchase.',
-  'marketing.how.customerPoint1': 'One profile per customer, recognised across channels',
+  'marketing.how.customerPoint1': 'One profile per customer, never merged by name alone',
   'marketing.how.customerPoint2': 'Orders, addresses and purchase history in view',
   'marketing.how.customerPoint3': 'Context follows the conversation into every order',
 
@@ -5451,7 +5451,7 @@ export const en = {
   'marketing.how.setupStorefrontBody':
     'Set a store slug, shipping zones and payment methods, then share a public shop that takes guest orders.',
   'marketing.how.setupNote':
-    'Registration is open. No payment details are needed to create your workspace.',
+    'No payment details are needed to create a workspace on the free plan. The registration page shows whether sign-up is open.',
 
   'marketing.how.trustEyebrow': 'Trust and access',
   'marketing.how.trustTitle': 'Every workspace stays separate.',
@@ -5469,7 +5469,7 @@ export const en = {
     'Each teammate sees the modules their role grants — nothing more.',
 
   'marketing.how.visualConnectLabel': 'Shared inbox',
-  'marketing.how.visualConnectBadge': 'All channels',
+  'marketing.how.visualConnectBadge': 'Connected channels',
   'marketing.how.visualConnectNote':
     'Each channel keeps its own provider account and setup.',
 
@@ -5515,7 +5515,7 @@ export const en = {
   'marketing.how.visualAutomateApprove': 'Approve',
   'marketing.how.visualAutomateEdit': 'Edit',
   'marketing.how.visualAutomateNote':
-    'Drafts wait for a person. Nothing is sent, published or changed automatically.',
+    'Drafts wait for a person. Nothing is sent, published or changed automatically unless you explicitly turn it on.',
 
   'marketing.how.visualTeamLabel': 'Team access',
   'marketing.how.visualTeamModules': 'Module access',
@@ -5546,7 +5546,7 @@ export const en = {
   'marketing.home.aiInsightsTitle': 'Business insights',
   'marketing.home.aiInsightsBody': 'Surfaces slow stock, lost sales and revenue patterns in plain language.',
   'marketing.home.aiApprovalTitle': 'Approval-first actions',
-  'marketing.home.aiApprovalBody': 'Every proposal waits in one review queue before it touches real data.',
+  'marketing.home.aiApprovalBody': 'Proposals wait in one review queue before they touch real data, unless you have explicitly turned on an automatic action.',
   'marketing.home.aiApprovalItem1': 'Reply to Sara about the black jacket',
   'marketing.home.aiApprovalItem2': 'Prepare an order for 2 caps from a customer message',
   'marketing.home.aiApprovalItem3': 'Flag 3 products with slowing sales',
@@ -5581,7 +5581,7 @@ export const en = {
   'pricing.faqBody': 'The answers we get asked before a workspace is opened.',
   'pricing.faqMore': 'Looking for something else?',
   'pricing.ctaTitle': 'Not sure which plan fits?',
-  'pricing.ctaBody': 'Tell us what you sell and how your team works. We’ll recommend the smallest plan that does the job.',
+  'pricing.ctaBody': 'Tell us what you sell and how your team works. We’ll tell you what the free plan covers today and what is still planned.',
 
   /* blog */
   'blog.eyebrow': 'Writing and product notes',
@@ -5859,7 +5859,6 @@ export const en = {
   'shop.return.cancel': 'Cancel',
   'shop.return.selectItem': 'Choose at least one item to return.',
   'shop.return.loadError': 'We could not load the return options for this order.',
-
 
   'shop.track.title': 'Track your order',
   'shop.track.subtitle': 'Open an order using the tracking link or code you received.',
@@ -7942,7 +7941,7 @@ export const en = {
 
   /* pricing — split clarity hero */
   'pricing.hero.clarityTitle': 'One capability set during early access',
-  'pricing.hero.clarityBody': 'Plans differ by scale and support, not by withholding the core workspace.',
+  'pricing.hero.clarityBody': 'Every capability that ships today is on the free plan. Terms for paid plans are not published yet.',
   'pricing.hero.availableNow': 'Available now',
   'pricing.hero.afterSetup': 'After setup',
   'pricing.hero.partial': 'Partially available',

@@ -6,17 +6,19 @@ import { useI18n, type MessageKey } from '@/i18n'
  * The two public-facing surfaces of the platform: the channels a merchant
  * already sells on, and the storefront they can publish themselves.
  *
- * The channel list names only what is implemented. SMS is shown as waiting for
- * a gateway, and TikTok/X are not listed at all, so the section never implies a
+ * The channel list names only what is implemented. WhatsApp, Instagram and
+ * Messenger are labelled early access because the Meta multi-merchant
+ * connection is not generally available; SMS is shown as waiting for a
+ * gateway, and TikTok/X are not listed at all, so the section never implies a
  * channel that cannot be connected today.
  */
 
 const { t } = useI18n()
 
 const CHANNELS: { nameKey: MessageKey; stateKey: MessageKey }[] = [
-  { nameKey: 'marketing.home.channelWhatsapp', stateKey: 'marketing.home.channelReady' },
-  { nameKey: 'marketing.home.channelInstagram', stateKey: 'marketing.home.channelReady' },
-  { nameKey: 'marketing.home.channelMessenger', stateKey: 'marketing.home.channelReady' },
+  { nameKey: 'marketing.home.channelWhatsapp', stateKey: 'marketing.home.channelEarlyAccess' },
+  { nameKey: 'marketing.home.channelInstagram', stateKey: 'marketing.home.channelEarlyAccess' },
+  { nameKey: 'marketing.home.channelMessenger', stateKey: 'marketing.home.channelEarlyAccess' },
   { nameKey: 'marketing.home.channelTelegram', stateKey: 'marketing.home.channelReady' },
   { nameKey: 'marketing.home.channelEmail', stateKey: 'marketing.home.channelReady' },
   { nameKey: 'marketing.home.channelSms', stateKey: 'marketing.home.channelPending' },
