@@ -12,7 +12,12 @@ import { LoaderCircle } from '@/components/icons'
  * keeps its width, so the button never jumps under the cursor mid-click.
  */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
+/**
+ * `accent` is the lime call to action: at most one per view (v4 rule), with
+ * dark-teal `on-accent` text, never lime text on a light surface. `dark` is
+ * the near-black hero colour, for a strong action that is not the primary one.
+ */
+export type ButtonVariant = 'primary' | 'accent' | 'dark' | 'secondary' | 'ghost' | 'danger' | 'link'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const props = withDefaults(
@@ -56,6 +61,8 @@ const classes = computed(() => {
 
   const variants: Record<ButtonVariant, string[]> = {
     primary: ['bg-brand-700 text-white shadow-xs hover:bg-brand-800 active:bg-brand-800'],
+    accent: ['bg-accent-400 font-semibold text-on-accent hover:bg-accent-500 active:bg-accent-500'],
+    dark: ['bg-hero text-on-hero hover:opacity-90 active:opacity-85 dark:border dark:border-line-strong'],
     secondary: [
       'border border-line bg-surface text-ink shadow-xs hover:bg-surface-2 active:bg-surface-3',
     ],

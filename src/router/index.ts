@@ -95,7 +95,9 @@ const router = createRouter({
           path: '',
           name: 'marketing.home',
           component: HomePage,
-          meta: { titleKey: 'app.name', hideFooterNewsletter: true },
+          // The landing page has no newsletter block of its own, so the
+          // footer's signup stays visible here.
+          meta: { titleKey: 'app.name' },
         },
         { path: 'features', name: 'marketing.features', component: FeaturesPage, meta: { titleKey: 'marketing.features.title', publicAssistant: true } },
         { path: 'how-it-works', name: 'marketing.how-it-works', component: HowItWorksPage, meta: { titleKey: 'marketing.how.title', publicAssistant: true } },
