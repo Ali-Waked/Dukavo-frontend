@@ -5,63 +5,41 @@ import { ar } from '../src/i18n/ar.ts'
 import { en } from '../src/i18n/en.ts'
 
 /*
- * The registry imports Vue components, so it is read as text here (node cannot
- * resolve `@/`). Each row has the shape
- *   value: { tone: 'x', icon: Name, key: 'status.group.value' },
+ * Every backend status value has a translated label `status.<group>.<value>`
+ * in English and Arabic, read by `utils/statusLabel.ts`, so Arabic pages never
+ * fall back to the API's English `*_label`. Group names follow the enum name
+ * (`ReturnRequestStatus` → `returnRequest`) unless listed below.
  */
-const source = readFileSync(new URL('../src/constants/statusRegistry.ts', import.meta.url), 'utf8')
-const rows = [...source.matchAll(/^ {4}(\w+): \{ tone: '(\w+)', icon: (\w+), key: '([\w.]+)' \},$/gm)].map(
-  ([, value, tone, icon, key]) => ({ value: value!, tone: tone!, icon: icon!, key: key! }),
-)
-const groups = [...source.matchAll(/^ {2}(\w+): \{$/gm)].map(([, group]) => group!)
+const GROUP_NAME: Record<string, string> = {
+  OrderStatus: 'order', CartStatus: 'cart', PaymentStatus: 'payment', ProductStatus: 'product',
+  ConversationStatus: 'conversation', UserStatus: 'user', StoreStatus: 'store', TenantStatus: 'tenant',
+  TenantInvitationStatus: 'invitation', TenantSubscriptionStatus: 'subscription',
+  WhatsAppAccountStatus: 'whatsapp', AiActionStatus: 'aiAction', ContactStatus: 'contact',
+  NewsletterStatus: 'newsletter', AppReleaseStatus: 'appRelease', BundleStatus: 'bundle',
+  ExpenseStatus: 'expense', PayoutStatus: 'payout', ReconciliationStatus: 'reconciliation',
+  ReturnRequestStatus: 'return', SettlementStatus: 'settlement',
+}
 
-const TONES = new Set(['neutral', 'brand', 'success', 'warning', 'danger', 'info', 'accent'])
-
-test('the registry has rows for every group', () => {
-  assert.ok(groups.length >= 67, `expected 65 backend groups + 2 frontend groups, got ${groups.length}`)
-  assert.ok(rows.length >= 300)
-})
-
-test('every status key exists in English and Arabic', () => {
-  const enKeys = en as Record<string, string>
-  const arKeys = ar as Record<string, string>
-  for (const row of rows) {
-    assert.ok(enKeys[row.key], `missing en ${row.key}`)
-    assert.ok(arKeys[row.key], `missing ar ${row.key}`)
-    assert.ok(row.key.endsWith(`.${row.value}`), `key ${row.key} does not end with its value`)
-  }
-})
-
-test('tones come only from the brand-compatible families', () => {
-  for (const row of rows) {
-    assert.ok(TONES.has(row.tone), `${row.key} uses tone ${row.tone}`)
-  }
-})
-
-test('every icon used is imported from the shared icon module', () => {
-  const imported = new Set(
-    (source.match(/import \{\n([\s\S]*?)\n\} from '@\/components\/icons'/)?.[1] ?? '')
-      .split(',')
-      .map((name) => name.trim())
-      .filter(Boolean),
-  )
-  for (const row of rows) {
-    assert.ok(imported.has(row.icon), `${row.key} uses ${row.icon}, which is not imported`)
-  }
-})
+function groupOf(enumName: string): string {
+  if (GROUP_NAME[enumName]) return GROUP_NAME[enumName]!
+  const base = enumName.replace(/(Status|State)$/, '')
+  return base.charAt(0).toLowerCase() + base.slice(1)
+}
 
 const enumDir = new URL('../../backend/app/Enums/', import.meta.url)
 
-test('every backend status enum case is in the registry', { skip: !existsSync(enumDir) }, () => {
-  const known = new Set(rows.map((row) => row.key.split('.').slice(1).join('.')))
-  const values = new Set(rows.map((row) => row.value))
+test('every backend status value has an English and Arabic label', { skip: !existsSync(enumDir) }, () => {
+  const enKeys = en as Record<string, string>
+  const arKeys = ar as Record<string, string>
   const files = readdirSync(enumDir).filter((name) => /(Status|State)\.php$/.test(name))
-  assert.equal(files.length, 65, 'the registry documents 65 backend status enums')
+  assert.ok(files.length >= 65)
   for (const file of files) {
+    const group = groupOf(file.replace(/\.php$/, ''))
     const php = readFileSync(new URL(file, enumDir), 'utf8')
     for (const [, value] of php.matchAll(/case \w+ = '([a-z_]+)'/g)) {
-      assert.ok(values.has(value!), `${file}: '${value}' has no registry row`)
+      const key = `status.${group}.${value}`
+      assert.ok(enKeys[key], `missing en ${key} (${file})`)
+      assert.ok(arKeys[key], `missing ar ${key} (${file})`)
     }
   }
-  assert.ok(known.size > 0)
 })

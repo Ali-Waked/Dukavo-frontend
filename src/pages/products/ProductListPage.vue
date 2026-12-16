@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
+import { statusLabel } from '@/utils/statusLabel'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import ContextualHelpLink from '@/components/help/ContextualHelpLink.vue'
@@ -10,6 +10,7 @@ import { useDebounce } from '@/composables/useDebounce'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseDropdown from '@/components/ui/BaseDropdown.vue'
@@ -23,6 +24,7 @@ import { deleteProduct, fetchProducts } from '@/services/productService'
 import type { Product } from '@/types/catalogue'
 import type { Paginated } from '@/types/api'
 import type { ProductStatus } from '@/types/enums'
+import { statusTone } from '@/utils/status'
 import { formatCurrency, formatNumber } from '@/utils/format'
 
 /**
@@ -245,7 +247,9 @@ onMounted(load)
           </td>
 
           <td class="px-4 py-3">
-            <BaseStatusBadge group="product" :value="product.status" :fallback-label="product.status_label" variant="dot" />
+            <BaseBadge :tone="statusTone(product.status)" dot>
+              {{ statusLabel('product', product.status, product.status_label) }}
+            </BaseBadge>
           </td>
 
           <td class="px-4 py-3">

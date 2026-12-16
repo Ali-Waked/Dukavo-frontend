@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
+import { statusLabel } from '@/utils/statusLabel'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, MoreHorizontal, Package, Pencil, RefreshCw, Trash2 } from '@/components/icons'
@@ -18,6 +18,7 @@ import BaseTable, { type TableColumn } from '@/components/ui/BaseTable.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { deleteProduct, fetchProduct } from '@/services/productService'
 import type { Product } from '@/types/catalogue'
+import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
 
 /**
@@ -173,7 +174,9 @@ onMounted(() => void load())
             {{ t('products.backToList') }}
           </RouterLink>
 
-          <BaseStatusBadge group="product" :value="product.status" :fallback-label="product.status_label" variant="dot" />
+          <BaseBadge :tone="statusTone(product.status)" dot>
+            {{ statusLabel('product', product.status, product.status_label) }}
+          </BaseBadge>
 
           <BaseButton
             v-if="canUpdate"

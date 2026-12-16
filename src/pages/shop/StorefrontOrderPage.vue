@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
+import { statusLabel } from '@/utils/statusLabel'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
@@ -17,6 +17,7 @@ import {
   ShoppingBag,
 } from '@/components/icons'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -38,6 +39,7 @@ import {
 import { useStorefrontStore } from '@/stores/storefrontStore'
 import { listTrackedOrders, rememberTrackedOrder } from '@/utils/storefrontOrders'
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format'
+import { statusTone } from '@/utils/status'
 import type {
   PublicOrder,
   PublicOrderPayment,
@@ -576,8 +578,10 @@ onBeforeUnmount(stopPolling)
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <BaseStatusBadge group="order" :value="order.status" :fallback-label="order.status_label" variant="dot" />
-              <BaseStatusBadge group="payment" :value="order.payment_status" :fallback-label="order.payment_status_label" variant="dot" />
+              <BaseBadge :tone="statusTone(order.status)" dot>{{ statusLabel('order', order.status, order.status_label) }}</BaseBadge>
+              <BaseBadge :tone="statusTone(order.payment_status)" dot>
+                {{ statusLabel('payment', order.payment_status, order.payment_status_label) }}
+              </BaseBadge>
             </div>
           </div>
 
@@ -690,7 +694,9 @@ onBeforeUnmount(stopPolling)
             <p class="text-sm font-medium text-ink">
               {{ order.payment_method_label ?? t('shop.order.paymentUnknown') }}
             </p>
-            <BaseStatusBadge group="payment" :value="order.payment_status" :fallback-label="order.payment_status_label" variant="dot" />
+            <BaseBadge :tone="statusTone(order.payment_status)" dot>
+              {{ statusLabel('payment', order.payment_status, order.payment_status_label) }}
+            </BaseBadge>
           </div>
 
           <dl v-if="payment" class="space-y-1 text-caption text-muted">
@@ -847,7 +853,7 @@ onBeforeUnmount(stopPolling)
             <li v-for="item in returns" :key="item.reference" class="space-y-1 px-4 py-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <p class="font-medium text-ink" dir="ltr">{{ item.reference }}</p>
-                <BaseStatusBadge group="return" :value="item.status" :fallback-label="item.status_label" variant="dot" />
+                <BaseBadge :tone="statusTone(item.status)" dot>{{ statusLabel('return', item.status, item.status_label) }}</BaseBadge>
               </div>
               <p class="text-caption text-muted">
                 {{ item.resolution_label }} · {{ item.reason_label }}

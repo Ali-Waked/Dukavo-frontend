@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
-import { statusEntry } from '@/constants/statusRegistry'
+import { statusLabel } from '@/utils/statusLabel'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeftRight, Banknote, RefreshCw, XCircle } from '@/components/icons'
@@ -9,6 +8,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -26,6 +26,7 @@ import {
 } from '@/services/orderService'
 import type { Order } from '@/types/commerce'
 import type { OrderStatus, PaymentStatus } from '@/types/enums'
+import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
 
 /**
@@ -362,13 +363,6 @@ watch(orderNumber, () => {
 })
 
 onMounted(() => void load())
-
-/** History rows carry English labels from the API; translate through the status registry. */
-function orderStatusLabel(value: string | null | undefined, fallback?: string | null): string {
-  const entry = statusEntry('order', value)
-  if (entry) return t(entry.key)
-  return fallback ?? value ?? '—'
-}
 </script>
 
 <template>
@@ -403,9 +397,13 @@ function orderStatusLabel(value: string | null | undefined, fallback?: string | 
     <template v-else-if="order">
       <PageHeader :title="order.order_number">
         <template #actions>
-          <BaseStatusBadge group="order" :value="order.status" :fallback-label="order.status_label" variant="dot" />
+          <BaseBadge :tone="statusTone(order.status)" dot>
+            {{ statusLabel('order', order.status, order.status_label) }}
+          </BaseBadge>
 
-          <BaseStatusBadge group="payment" :value="order.payment_status" :fallback-label="order.payment_status_label" variant="dot" />
+          <BaseBadge :tone="statusTone(order.payment_status)" dot>
+            {{ statusLabel('payment', order.payment_status, order.payment_status_label) }}
+          </BaseBadge>
 
           <BaseButton variant="secondary" to="/orders">
             {{ t('orders.backToList') }}
@@ -555,7 +553,7 @@ function orderStatusLabel(value: string | null | undefined, fallback?: string | 
                 class="border-s-2 border-line ps-4"
               >
                 <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-                  <span>{{ orderStatusLabel(entry.from_status, entry.from_status_label) }} → {{ orderStatusLabel(entry.to_status, entry.to_status_label) }}</span>
+                  <span>{{ entry.from_status ? statusLabel('order', entry.from_status, entry.from_status_label) : (entry.from_status_label ?? '—') }} → {{ statusLabel('order', entry.to_status, entry.to_status_label) }}</span>
                   <span v-if="entry.amount !== null && entry.amount !== undefined" class="tabular-nums">
                     {{ formatCurrency(entry.amount, order.currency) }}
                   </span>
@@ -619,7 +617,7 @@ function orderStatusLabel(value: string | null | undefined, fallback?: string | 
                   {{ t('common.status') }}
                 </dt>
                 <dd class="mt-1">
-                  <BaseStatusBadge group="order" :value="order.status" :fallback-label="order.status_label" variant="dot" />
+                  <BaseBadge :tone="statusTone(order.status)" dot>{{ statusLabel('order', order.status, order.status_label) }}</BaseBadge>
                 </dd>
               </div>
 
@@ -628,7 +626,9 @@ function orderStatusLabel(value: string | null | undefined, fallback?: string | 
                   {{ t('orders.paymentStatus') }}
                 </dt>
                 <dd class="mt-1">
-                  <BaseStatusBadge group="payment" :value="order.payment_status" :fallback-label="order.payment_status_label" variant="dot" />
+                  <BaseBadge :tone="statusTone(order.payment_status)" dot>
+                    {{ statusLabel('payment', order.payment_status, order.payment_status_label) }}
+                  </BaseBadge>
                 </dd>
               </div>
 
