@@ -690,7 +690,7 @@ const nextSteps = computed(() => {
           <ShieldCheck class="size-7" aria-hidden="true" />
         </span>
         <div class="mt-7 flex w-full flex-wrap justify-center gap-3">
-          <BaseButton size="lg" to="/contact">{{ t('registrationStatus.contactSupport') }}</BaseButton>
+          <BaseButton variant="accent" size="lg" to="/contact">{{ t('registrationStatus.contactSupport') }}</BaseButton>
           <BaseButton size="lg" variant="secondary" to="/login">{{ t('register.signIn') }}</BaseButton>
         </div>
       </div>
@@ -972,7 +972,7 @@ const nextSteps = computed(() => {
       </BaseAlert>
 
       <div v-else-if="lifecycle?.status === 'pending_payment'" class="space-y-3">
-        <BaseButton v-if="subscription?.checkout_url" :icon="CreditCard" size="lg" @click="openCheckout">
+        <BaseButton v-if="subscription?.checkout_url" variant="accent" :icon="CreditCard" size="lg" @click="openCheckout">
           {{ t('registrationStatus.checkout') }}
         </BaseButton>
         <BaseAlert v-else tone="warning">
@@ -995,7 +995,7 @@ const nextSteps = computed(() => {
       </div>
 
       <div class="flex flex-wrap gap-3">
-        <BaseButton v-if="lifecycle?.status === 'active'" size="lg" to="/dashboard">
+        <BaseButton v-if="lifecycle?.status === 'active'" variant="accent" size="lg" to="/dashboard">
           {{ t('auth.success.dashboard') }}
         </BaseButton>
         <BaseButton v-if="statusDestination" size="lg" variant="secondary" :to="statusDestination">

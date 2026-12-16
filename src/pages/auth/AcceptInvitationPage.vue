@@ -137,7 +137,7 @@ onMounted(() => void load())
         <p class="mx-auto mt-2 max-w-md text-body text-muted">
           {{ t('invitation.successBody', { workspace: workspaceName }) }}
         </p>
-        <BaseButton class="mt-6" to="/login">{{ t('invitation.signIn') }}</BaseButton>
+        <BaseButton variant="accent" class="mt-6" to="/login">{{ t('invitation.signIn') }}</BaseButton>
       </div>
     </template>
 
@@ -227,7 +227,7 @@ onMounted(() => void load())
           />
         </div>
 
-        <BaseButton type="submit" block :loading="submitting" :icon="UserPlus">
+        <BaseButton variant="accent" type="submit" block :loading="submitting" :icon="UserPlus">
           {{ submitting ? t('invitation.accepting') : t('invitation.accept') }}
         </BaseButton>
       </form>

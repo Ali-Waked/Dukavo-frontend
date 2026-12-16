@@ -9078,9 +9078,6 @@ export const en = {
   'auth.layout.benefit1': 'Open your first store in minutes',
   'auth.layout.benefit2': 'Keep stock and orders in step',
   'auth.layout.benefit3': 'Meet customers on their channel',
-  'auth.layout.quote':
-    'We stopped copying orders between apps. Everything the team needs is in one workspace.',
-  'auth.layout.quoteAuthor': 'A merchant using Dukavo',
   'auth.layout.terms': 'Terms',
   'auth.layout.privacy': 'Privacy',
   'auth.layout.help': 'Help centre',

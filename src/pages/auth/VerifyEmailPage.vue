@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
             <CheckCircle2 class="auth-check-pop size-7" aria-hidden="true" />
           </span>
           <div class="mt-7 flex w-full flex-wrap justify-center gap-3">
-            <BaseButton size="lg" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
+            <BaseButton variant="accent" size="lg" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
             <BaseButton size="lg" variant="secondary" to="/registration-status">
               {{ t('registrationStatus.title') }}
             </BaseButton>
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
             <ShieldAlert class="size-7" aria-hidden="true" />
           </span>
           <div class="mt-7 flex w-full flex-wrap justify-center gap-3">
-            <BaseButton size="lg" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
+            <BaseButton variant="accent" size="lg" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
             <BaseButton size="lg" variant="ghost" to="/contact">
               {{ t('registrationStatus.contactSupport') }}
             </BaseButton>
@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
               {{ t('auth.verifyCodeExpires', { minutes: ttlMinutes }) }}
             </p>
 
-            <BaseButton
+            <BaseButton variant="accent"
               type="submit"
               size="lg"
               class="w-full"
@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
 
         <template v-else>
           <div class="mt-7 w-full">
-            <BaseButton size="lg" class="w-full" to="/login">
+            <BaseButton variant="accent" size="lg" class="w-full" to="/login">
               {{ t('registrationStatus.goToSignIn') }}
             </BaseButton>
           </div>
@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
       <span class="mb-5 grid size-16 place-items-center rounded-2xl bg-brand-soft text-brand-ink ring-1 ring-brand-soft-border">
         <MailCheck class="size-7" aria-hidden="true" />
       </span>
-      <BaseButton size="lg" class="mt-2" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
+      <BaseButton variant="accent" size="lg" class="mt-2" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
     </div>
   </div>
 </template>

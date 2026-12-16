@@ -8980,9 +8980,6 @@ export const ar: Record<MessageKey, string> = {
   'auth.layout.benefit1': 'افتح متجرك الأول خلال دقائق',
   'auth.layout.benefit2': 'حافظ على توافق المخزون مع الطلبات',
   'auth.layout.benefit3': 'قابل عملاءك في القناة التي يفضلونها',
-  'auth.layout.quote':
-    'توقفنا عن نسخ الطلبات بين التطبيقات. كل ما يحتاجه الفريق موجود في مساحة عمل واحدة.',
-  'auth.layout.quoteAuthor': 'تاجر يستخدم دوكافو',
   'auth.layout.terms': 'الشروط',
   'auth.layout.privacy': 'الخصوصية',
   'auth.layout.help': 'مركز المساعدة',
