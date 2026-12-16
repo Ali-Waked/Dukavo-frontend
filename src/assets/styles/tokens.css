@@ -53,27 +53,36 @@
   --color-accent-700: #4d7c0f;
 
   /* Semantic states. These describe outcomes, not brand. */
-  --color-success: #16a34a;
-  --color-success-soft: #f0fdf4;
-  --color-warning: #d97706;
-  --color-warning-soft: #fffbeb;
+  /*
+   * Semantic states. These describe outcomes, not brand. Values match the
+   * Flutter v4 tokens (`mobile/lib/app/theme/design_tokens.dart`). "Info" is
+   * olive, not blue: the product has no blue or purple anywhere.
+   */
+  --color-success: #047857;
+  --color-success-soft: #d1fae5;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
   --color-danger: #dc2626;
-  --color-danger-soft: #fef2f2;
-  --color-info: #2563eb;
-  --color-info-soft: #eff6ff;
+  --color-danger-soft: #fee2e2;
+  --color-info: #4d7c0f;
+  --color-info-soft: #ecf7d6;
 
-  /* Neutral ramp, used for chrome that is not a semantic surface. */
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #111827;
-  --color-slate-950: #0b1120;
+  /*
+   * Neutral ramp, tinted toward the brand green so greys sit with the teal
+   * instead of reading blue. Kept under the `slate` name so existing
+   * utilities follow automatically.
+   */
+  --color-slate-50: #f7f9f8;
+  --color-slate-100: #f0f5f3;
+  --color-slate-200: #e3ece8;
+  --color-slate-300: #c9d6d2;
+  --color-slate-400: #97a8a3;
+  --color-slate-500: #5f6d6a;
+  --color-slate-600: #4b5956;
+  --color-slate-700: #33423e;
+  --color-slate-800: #22332e;
+  --color-slate-900: #142522;
+  --color-slate-950: #101816;
 
   /* Typographic roles. Sizes are fixed so hierarchy never drifts per page. */
   --text-display: 2.125rem;
@@ -174,32 +183,43 @@
   --select-duration: var(--duration-fast);
   --select-disabled-opacity: 0.55;
 
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #f7f9f8;
   --bg-surface: #ffffff;
-  --bg-surface-2: #f8fafc;
-  --bg-surface-3: #f1f5f9;
+  --bg-surface-2: #f0f5f3;
+  --bg-surface-3: #eaf1ee;
   /*
    * The workspace sidebar is painted with the card surface (the colour of the
    * order cards and panels), set apart from the canvas by its border. One
    * token, so the sidebar never drifts from the cards.
    */
   --bg-sidebar: var(--bg-surface);
-  --bg-inset: #f1f5f9;
-  --bg-hover: #f1f5f9;
-  --bg-active: #e2e8f0;
-  --bg-scrim: rgb(11 17 32 / 0.45);
+  --bg-inset: #f0f5f3;
+  --bg-hover: #f0f5f3;
+  --bg-active: #e3ece8;
+  --bg-scrim: rgb(11 31 28 / 0.5);
 
-  --text-ink: #0f172a;
-  --text-muted: #64748b;
-  --text-subtle: #94a3b8;
+  /*
+   * The near-black green hero band (dark marketing heroes, auth brand panel,
+   * mobile headers). Text on it is white; key figures and the single primary
+   * action use lime, whose own text is `--text-on-accent`.
+   */
+  --bg-hero: #0b1f1c;
+  --text-on-hero: #ffffff;
+  --text-hero-muted: #b6c7c2;
+  --text-on-accent: #134e4a;
+
+  --text-ink: #142522;
+  --text-muted: #4b5956;
+  /* #5F6D6A keeps 5.5:1 on white, so "subtle" text is still readable text. */
+  --text-subtle: #5f6d6a;
   --text-on-brand: #ffffff;
 
-  --border-line: #e2e8f0;
-  --border-line-strong: #cbd5e1;
+  --border-line: #e5ece9;
+  --border-line-strong: #d3deda;
   --border-focus: #0f766e;
 
   /* Brand in context: soft fills that stay legible at 12px. */
-  --brand-soft: #f0fdfa;
+  --brand-soft: #e1f3f0;
   --brand-soft-border: #99f6e4;
   --brand-ink: #0f766e;
   --brand-hover: #115e59;
@@ -212,31 +232,32 @@
   --accent-ink: #4d7c0f;
   --accent-soft: #f7fee7;
 
-  --success-ink: #15803d;
-  --success-soft: #f0fdf4;
-  --success-border: #bbf7d0;
+  --success-ink: #047857;
+  --success-soft: #d1fae5;
+  --success-border: #a7f3d0;
   --warning-ink: #b45309;
-  --warning-soft: #fffbeb;
+  --warning-soft: #fef3c7;
   --warning-border: #fde68a;
   --danger-ink: #dc2626;
-  --danger-soft: #fef2f2;
+  --danger-soft: #fee2e2;
   --danger-border: #fecaca;
-  --info-ink: #1d4ed8;
-  --info-soft: #eff6ff;
-  --info-border: #bfdbfe;
+  --info-ink: #3f6212;
+  --info-soft: #ecf7d6;
+  --info-border: #d9f99d;
 
   /* Elevation stays almost invisible on light; borders do most of the work. */
-  --elev-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
-  --elev-sm: 0 1px 2px -1px rgb(15 23 42 / 0.06), 0 1px 3px 0 rgb(15 23 42 / 0.05);
-  --elev-md: 0 4px 6px -1px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.05);
-  --elev-lg: 0 10px 15px -3px rgb(15 23 42 / 0.08), 0 4px 6px -4px rgb(15 23 42 / 0.05);
-  --elev-xl: 0 20px 25px -5px rgb(15 23 42 / 0.1), 0 8px 10px -6px rgb(15 23 42 / 0.05);
+  --elev-xs: 0 1px 2px 0 rgb(15 42 37 / 0.05);
+  --elev-sm: 0 1px 2px -1px rgb(15 42 37 / 0.06), 0 1px 3px 0 rgb(15 42 37 / 0.05);
+  --elev-md: 0 4px 6px -1px rgb(15 42 37 / 0.07), 0 2px 4px -2px rgb(15 42 37 / 0.05);
+  --elev-lg: 0 10px 15px -3px rgb(15 42 37 / 0.08), 0 4px 6px -4px rgb(15 42 37 / 0.05);
+  --elev-xl: 0 20px 25px -5px rgb(15 42 37 / 0.1), 0 8px 10px -6px rgb(15 42 37 / 0.05);
 }
 
 /* ---------------------------------------------------------------------------
  * Semantic surfaces — dark
  *
- * Chosen luminance steps, not inverted hexes: canvas is deep navy, surface sits
+ * Chosen luminance steps, not inverted hexes: canvas is deep green-black (the
+ * Flutter v4 dark palette), surface sits
  * one clear step above it, surface-2 is the interactive/hover step. Borders are
  * lighter than any surface they separate so structure survives at 1px.
  * ------------------------------------------------------------------------- */
@@ -244,28 +265,33 @@
 .dark {
   color-scheme: dark;
 
-  --bg-canvas: #0b1120;
-  --bg-surface: #111827;
-  --bg-surface-2: #1e293b;
-  --bg-surface-3: #243044;
+  --bg-canvas: #101816;
+  --bg-surface: #17211e;
+  --bg-surface-2: #1d2a26;
+  --bg-surface-3: #22332e;
   --bg-sidebar: var(--bg-surface);
-  --bg-inset: #0f172a;
-  --bg-hover: #1e293b;
-  --bg-active: #243044;
-  --bg-scrim: rgb(2 6 23 / 0.7);
+  --bg-inset: #131c19;
+  --bg-hover: #1d2a26;
+  --bg-active: #22332e;
+  --bg-scrim: rgb(4 10 9 / 0.7);
 
-  --text-ink: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-subtle: #64748b;
+  --bg-hero: #0d2723;
+  --text-on-hero: #ffffff;
+  --text-hero-muted: #b6c7c2;
+  --text-on-accent: #134e4a;
+
+  --text-ink: #f1f7f4;
+  --text-muted: #b4c3be;
+  --text-subtle: #97a8a3;
   --text-on-brand: #ffffff;
 
-  --border-line: #334155;
-  --border-line-strong: #475569;
+  --border-line: #2b3d36;
+  --border-line-strong: #3a5048;
   --border-focus: #2dd4bf;
 
-  --brand-soft: rgb(15 118 110 / 0.16);
+  --brand-soft: #1c3b37;
   --brand-soft-border: rgb(45 212 191 / 0.3);
-  --brand-ink: #5eead4;
+  --brand-ink: #2dd4bf;
   --brand-hover: #0d9488;
   --brand-ring: rgb(45 212 191 / 0.35);
 
@@ -275,23 +301,23 @@
    * clearly visible, and still well above the contrast floor.
    */
   --selection-bg: #5eead4;
-  --selection-text: #0b1120;
+  --selection-text: #101816;
 
   --accent-ink: #a3e635;
   --accent-soft: rgb(132 204 22 / 0.14);
 
-  --success-ink: #4ade80;
-  --success-soft: rgb(22 163 74 / 0.16);
-  --success-border: rgb(74 222 128 / 0.3);
+  --success-ink: #34d399;
+  --success-soft: #123b2e;
+  --success-border: rgb(52 211 153 / 0.3);
   --warning-ink: #fbbf24;
-  --warning-soft: rgb(217 119 6 / 0.18);
+  --warning-soft: #3e2e0b;
   --warning-border: rgb(251 191 36 / 0.3);
   --danger-ink: #f87171;
-  --danger-soft: rgb(220 38 38 / 0.16);
+  --danger-soft: #401c1c;
   --danger-border: rgb(248 113 113 / 0.3);
-  --info-ink: #60a5fa;
-  --info-soft: rgb(37 99 235 / 0.18);
-  --info-border: rgb(96 165 250 / 0.3);
+  --info-ink: #bef264;
+  --info-soft: #26330f;
+  --info-border: rgb(190 242 100 / 0.3);
 
   /*
    * On dark, a shadow cannot separate anything — it only muddies. Elevation is
@@ -322,6 +348,10 @@
   --color-hover: var(--bg-hover);
   --color-active: var(--bg-active);
   --color-scrim: var(--bg-scrim);
+  --color-hero: var(--bg-hero);
+  --color-on-hero: var(--text-on-hero);
+  --color-hero-muted: var(--text-hero-muted);
+  --color-on-accent: var(--text-on-accent);
 
   --color-ink: var(--text-ink);
   --color-muted: var(--text-muted);
@@ -343,12 +373,12 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
 
-  --color-success: #16a34a;
+  --color-success: #047857;
   --color-success-ink: var(--success-ink);
   --color-success-soft: var(--success-soft);
   --color-success-border: var(--success-border);
 
-  --color-warning: #d97706;
+  --color-warning: #b45309;
   --color-warning-ink: var(--warning-ink);
   --color-warning-soft: var(--warning-soft);
   --color-warning-border: var(--warning-border);
@@ -358,7 +388,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-danger-border: var(--danger-border);
 
-  --color-info: #2563eb;
+  --color-info: #4d7c0f;
   --color-info-ink: var(--info-ink);
   --color-info-soft: var(--info-soft);
   --color-info-border: var(--info-border);
