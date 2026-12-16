@@ -175,11 +175,11 @@ async function signOut(): Promise<void> {
     <BaseAlert v-else-if="notice" tone="success" class="mt-5 text-start">{{ notice }}</BaseAlert>
 
     <div class="mt-7 flex flex-wrap justify-center gap-3">
-      <BaseButton variant="accent" v-if="status === 'invited'" @click="goToReset">
+      <BaseButton v-if="status === 'invited'" @click="goToReset">
         {{ t('accountStatus.acceptInvitation') }}
       </BaseButton>
 
-      <BaseButton variant="accent"
+      <BaseButton
         v-else-if="status === 'tenant-pending-email'"
         :loading="sending"
         @click="resendEmailVerification"

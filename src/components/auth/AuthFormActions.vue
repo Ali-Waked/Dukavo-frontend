@@ -8,7 +8,6 @@ import BaseButton from '@/components/ui/BaseButton.vue'
  * Inside a form it submits through the `form` attribute, which keeps the Enter
  * key working and lets the row become a sticky, safe-area-aware bar on mobile.
  * Outside a form it emits `submit` instead (used by success states).
- * The primary button is the screen's single lime (`accent`) action.
  */
 
 const props = withDefaults(
@@ -48,9 +47,7 @@ const emit = defineEmits<{ back: []; submit: [] }>()
       </BaseButton>
       <span v-else />
 
-      <!-- The form's one primary action: lime with dark-teal text (v4). -->
       <BaseButton
-        variant="accent"
         size="lg"
         :type="formId ? 'submit' : 'button'"
         :form="formId"

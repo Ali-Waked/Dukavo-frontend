@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
 
       <div class="mt-6 flex flex-wrap justify-center gap-3">
         <template v-if="lifecycle.status === 'pending_payment'">
-          <BaseButton variant="accent" v-if="subscription?.checkout_url" @click="openCheckout">
+          <BaseButton v-if="subscription?.checkout_url" @click="openCheckout">
             {{ t('registrationStatus.checkout') }}
           </BaseButton>
           <BaseAlert v-else tone="warning" class="w-full">
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
           </BaseAlert>
         </template>
 
-        <BaseButton variant="accent" v-else-if="lifecycle.status === 'active'" to="/login">
+        <BaseButton v-else-if="lifecycle.status === 'active'" to="/login">
           {{ t('registrationStatus.goToSignIn') }}
         </BaseButton>
 
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
         </span>
 
         <div class="flex flex-wrap justify-center gap-3">
-          <BaseButton variant="accent" to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
+          <BaseButton to="/login">{{ t('registrationStatus.goToSignIn') }}</BaseButton>
           <BaseButton to="/contact" variant="secondary">{{ t('registrationStatus.contactSupport') }}</BaseButton>
         </div>
       </div>
