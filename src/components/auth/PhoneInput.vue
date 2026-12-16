@@ -56,7 +56,10 @@ const list = ref<HTMLElement | null>(null)
 const open = ref(false)
 const query = ref('')
 const activeIndex = ref(-1)
-const selectedIso = ref(props.countryIso || props.countries[0]?.iso2 || '')
+// No arbitrary preselection: the first entry of an alphabetical list is not
+// a sensible dial code (in Arabic it is Iceland). The configured default or
+// the merchant's own choice sets it.
+const selectedIso = ref(props.countryIso || '')
 
 const selected = computed(() => props.countries.find((country) => country.iso2 === selectedIso.value) ?? null)
 
@@ -98,6 +101,15 @@ watch(
   () => props.countryIso,
   (iso) => {
     if (iso && props.countries.some((country) => country.iso2 === iso)) selectedIso.value = iso
+  },
+)
+// The list often arrives after the configured default; apply it then.
+watch(
+  () => props.countries,
+  (list) => {
+    if (!selectedIso.value && props.countryIso && list.some((country) => country.iso2 === props.countryIso)) {
+      selectedIso.value = props.countryIso
+    }
   },
 )
 watch(selectedIso, () => {
