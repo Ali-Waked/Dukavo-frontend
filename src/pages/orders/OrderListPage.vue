@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Eye, ListFilter, MoreHorizontal, Plus, RefreshCw, ShoppingCart } from '@/components/icons'
@@ -7,7 +8,6 @@ import { useAuth } from '@/composables/useAuth'
 import { useDebounce } from '@/composables/useDebounce'
 import { ApiError } from '@/lib/axiosClient'
 import BaseAlert from '@/components/ui/BaseAlert.vue'
-import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseEmptyState from '@/components/ui/BaseEmptyState.vue'
 import BaseDropdown from '@/components/ui/BaseDropdown.vue'
@@ -22,7 +22,6 @@ import type { Order } from '@/types/commerce'
 import type { Store } from '@/types/catalogue'
 import type { Paginated } from '@/types/api'
 import type { OrderStatus } from '@/types/enums'
-import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
 
 /**
@@ -281,15 +280,11 @@ onMounted(() => {
           </td>
 
           <td class="px-4 py-3">
-            <BaseBadge :tone="statusTone(order.payment_status)" dot>
-              {{ order.payment_status_label }}
-            </BaseBadge>
+            <BaseStatusBadge group="payment" :value="order.payment_status" :fallback-label="order.payment_status_label" variant="dot" />
           </td>
 
           <td class="px-4 py-3">
-            <BaseBadge :tone="statusTone(order.status)" dot>
-              {{ order.status_label }}
-            </BaseBadge>
+            <BaseStatusBadge group="order" :value="order.status" :fallback-label="order.status_label" variant="dot" />
           </td>
 
           <td class="px-4 py-3">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ArrowLeftRight, Eye, ListFilter, MoreHorizontal, RefreshCw } from '@/components/icons'
@@ -18,7 +19,6 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { fetchReturns } from '@/services/returnService'
 import type { ReturnRequest, ReturnResolution, ReturnStatus } from '@/types/returns'
 import type { Paginated } from '@/types/api'
-import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime } from '@/utils/format'
 
 /**
@@ -225,7 +225,7 @@ onMounted(() => void load())
           </td>
 
           <td class="px-4 py-3">
-            <BaseBadge :tone="statusTone(entry.status)" dot>{{ entry.status_label }}</BaseBadge>
+            <BaseStatusBadge group="return" :value="entry.status" :fallback-label="entry.status_label" variant="dot" />
           </td>
 
           <td class="px-4 py-3 text-end font-medium tabular-nums text-ink">

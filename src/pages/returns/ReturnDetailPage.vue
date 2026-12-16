@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseStatusBadge from '@/components/ui/BaseStatusBadge.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeftRight, CheckCircle2, ClipboardCheck, Banknote, RefreshCw } from '@/components/icons'
@@ -33,7 +34,6 @@ import type {
   ReturnStatus,
   ReturnTransitions,
 } from '@/types/returns'
-import { statusTone } from '@/utils/status'
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
 
 /**
@@ -318,7 +318,7 @@ onMounted(() => void load())
     <template v-else-if="entry">
       <PageHeader :title="entry.reference">
         <template #actions>
-          <BaseBadge :tone="statusTone(entry.status)" dot>{{ entry.status_label }}</BaseBadge>
+          <BaseStatusBadge group="return" :value="entry.status" :fallback-label="entry.status_label" variant="dot" />
           <BaseBadge tone="neutral">{{ entry.resolution_label }}</BaseBadge>
 
           <BaseButton variant="secondary" to="/returns">{{ t('returns.backToList') }}</BaseButton>
