@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
 <template>
   <!-- Desktop rail -->
   <aside
-    class="fixed inset-y-0 start-0 z-40 hidden flex-col border-e border-line bg-sidebar transition-[width] duration-200 lg:flex"
+    class="fixed inset-y-0 start-0 z-40 hidden flex-col border-e border-line bg-surface transition-[width] duration-200 lg:flex"
     :class="ui.sidebarCollapsed ? 'w-20' : 'w-72'"
   >
     <SidebarBody
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
         v-if="isOpen"
         id="mobile-sidebar-drawer"
         ref="drawer"
-        class="absolute inset-y-0 start-0 flex w-80 max-w-[85vw] flex-col border-e border-line bg-sidebar shadow-2xl"
+        class="absolute inset-y-0 start-0 flex w-80 max-w-[85vw] flex-col border-e border-line bg-surface shadow-2xl"
         role="dialog"
         aria-modal="true"
         :aria-label="t('nav.section')"
